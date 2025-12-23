@@ -37,7 +37,7 @@ const Transfer = () => {
     userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
 
-    // Check for pre-filled data from QR scan
+    // Check for pre-filled data from URL params
     const recipient = searchParams.get('to');
     const amount = searchParams.get('amount');
     if (recipient) {
@@ -175,19 +175,19 @@ const Transfer = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-6 text-center">
-          <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6">
-            <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg">
+          <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6 animate-fade-in">
+            <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg animate-scale-in">
               <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 6L9 17l-5-5" />
               </svg>
             </div>
             
-            <div className="space-y-1">
+            <div className="space-y-1 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
               <h1 className="text-2xl font-bold text-foreground">Transfer Successful</h1>
               <p className="text-muted-foreground">Your money has been sent</p>
             </div>
 
-            <div className="glass-card rounded-2xl p-6 space-y-4 text-left">
+            <div className="glass-card rounded-2xl p-6 space-y-4 text-left animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Amount</span>
                 <span className="font-semibold text-foreground">${amount.toLocaleString()}</span>
@@ -211,12 +211,12 @@ const Transfer = () => {
             </div>
 
             <div className="flex items-center justify-center gap-3 pt-2">
-              <PhonixLogo size="sm" />
+              <PhonixLogo size="md" />
               <span className="text-sm font-semibold text-muted-foreground">PhonixPay</span>
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex gap-3 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
             <HapticButton 
               variant="outline"
               className="flex-1 h-12 rounded-xl glass-card gap-2"
@@ -237,7 +237,8 @@ const Transfer = () => {
           </div>
 
           <HapticButton 
-            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold" 
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up" 
+            style={{ animationDelay: '0.4s' }}
             onClick={() => navigate('/home')}
           >
             Done
@@ -250,7 +251,7 @@ const Transfer = () => {
   return (
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-8">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between animate-fade-in">
           <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
@@ -271,7 +272,7 @@ const Transfer = () => {
         </div>
 
         <div className="space-y-6">
-          <div className="space-y-2">
+          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
             <Label htmlFor="recipient" className="text-sm font-medium">Recipient Username</Label>
             <Input
               id="recipient"
@@ -283,7 +284,7 @@ const Transfer = () => {
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
             <Label htmlFor="amount" className="text-sm font-medium">Amount</Label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
@@ -304,7 +305,8 @@ const Transfer = () => {
           </div>
 
           <HapticButton
-            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up"
+            style={{ animationDelay: '0.2s' }}
             disabled={!isFormValid}
             onClick={handleSubmit}
           >

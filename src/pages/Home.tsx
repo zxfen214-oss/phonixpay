@@ -28,7 +28,7 @@ const Home = () => {
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between animate-fade-in">
           <div className="flex items-center gap-4">
             <PhonixLogo size="lg" />
             <div>
@@ -46,7 +46,7 @@ const Home = () => {
         </div>
 
         {/* Balance Card */}
-        <div className="gradient-primary text-primary-foreground rounded-2xl p-8 space-y-3 shadow-xl">
+        <div className="gradient-primary text-primary-foreground rounded-2xl p-8 space-y-3 shadow-xl animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <p className="text-sm opacity-90 font-medium">Current Balance</p>
           <p className="text-4xl font-bold tracking-tight">{formatBalance(user.balance)}</p>
           <p className="text-xs opacity-75">{user.clubName}</p>
@@ -56,7 +56,8 @@ const Home = () => {
         <div className="grid grid-cols-3 gap-3">
           <HapticButton
             variant="outline"
-            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all"
+            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            style={{ animationDelay: '0.2s' }}
             onClick={() => navigate('/transfer')}
           >
             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -67,7 +68,8 @@ const Home = () => {
 
           <HapticButton
             variant="outline"
-            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all"
+            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            style={{ animationDelay: '0.25s' }}
             onClick={() => navigate('/receive')}
           >
             <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
@@ -78,7 +80,8 @@ const Home = () => {
 
           <HapticButton
             variant="outline"
-            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all"
+            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            style={{ animationDelay: '0.3s' }}
             onClick={() => navigate('/transactions')}
           >
             <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">

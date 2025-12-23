@@ -27,7 +27,7 @@ const Receive = () => {
 
   const numericAmount = getNumericValue(amount);
   
-  // Create payment data for QR code
+  // Create payment data for QR code - structured for easy parsing
   const paymentData = {
     app: 'PhonixPay',
     recipient: user.username,
@@ -36,7 +36,6 @@ const Receive = () => {
   };
   
   const qrValue = JSON.stringify(paymentData);
-  const paymentLink = `phonixpay://pay?to=${user.username}${numericAmount > 0 ? `&amount=${numericAmount}` : ''}`;
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawValue = e.target.value.replace(/,/g, '');
@@ -103,7 +102,7 @@ const Receive = () => {
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between animate-fade-in">
           <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
@@ -114,18 +113,18 @@ const Receive = () => {
         </div>
 
         {/* QR Code Card */}
-        <div ref={qrRef} className="bg-card rounded-2xl p-6 space-y-6">
+        <div ref={qrRef} className="bg-card rounded-2xl p-6 space-y-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <div className="text-center space-y-2">
-            <PhonixLogo size="sm" className="mx-auto" />
+            <PhonixLogo size="lg" className="mx-auto" />
             <p className="text-sm text-muted-foreground">Scan to pay</p>
           </div>
 
           {/* QR Code */}
-          <div className="flex justify-center">
+          <div className="flex justify-center animate-scale-in" style={{ animationDelay: '0.2s' }}>
             <div className="bg-white p-4 rounded-2xl shadow-lg">
               <QRCodeSVG
                 value={qrValue}
-                size={200}
+                size={220}
                 level="H"
                 includeMargin={false}
                 fgColor="#0aaaf7"
@@ -146,7 +145,7 @@ const Receive = () => {
         </div>
 
         {/* Amount Input */}
-        <div className="space-y-2">
+        <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
           <Label htmlFor="amount" className="text-sm font-medium">Request Amount (Optional)</Label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
@@ -165,7 +164,8 @@ const Receive = () => {
         {/* Copy Username */}
         <HapticButton
           variant="outline"
-          className="w-full h-12 rounded-xl glass-card gap-2"
+          className="w-full h-12 rounded-xl glass-card gap-2 animate-fade-in-up"
+          style={{ animationDelay: '0.35s' }}
           onClick={copyUsername}
         >
           {copied ? (
@@ -182,7 +182,7 @@ const Receive = () => {
         </HapticButton>
 
         {/* Share/Download buttons */}
-        <div className="flex gap-3">
+        <div className="flex gap-3 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
           <HapticButton 
             variant="outline"
             className="flex-1 h-12 rounded-xl glass-card gap-2"

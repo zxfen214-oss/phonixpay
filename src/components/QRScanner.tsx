@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { X, Camera, ScanLine } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
+import { triggerHaptic } from '@/lib/haptics';
 
 interface QRScannerProps {
   onScan: (data: { recipient: string; amount?: number }) => void;
@@ -12,7 +13,14 @@ const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
   const [scanning, setScanning] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animationRef = useRef<number>();
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+  };
 
   useEffect(() => {
     const startCamera = async () => {
@@ -20,6 +28,7 @@ const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'environment', width: 640, height: 480 }
         });
+        streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           setHasCamera(true);
@@ -32,44 +41,37 @@ const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
     startCamera();
 
     return () => {
-      if (videoRef.current?.srcObject) {
-        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
-        tracks.forEach(track => track.stop());
-      }
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
+      stopCamera();
     };
   }, []);
 
-  // Simulated QR code scanning (in production, use a library like @zxing/browser)
-  useEffect(() => {
-    if (!hasCamera || !scanning) return;
+  const handleClose = () => {
+    stopCamera();
+    onClose();
+  };
 
-    const scanInterval = setInterval(() => {
-      // In production, this would be actual QR code detection
-      // For demo, we'll simulate a successful scan after 3 seconds
-    }, 100);
-
-    return () => clearInterval(scanInterval);
-  }, [hasCamera, scanning]);
+  const handleScanResult = (data: { recipient: string; amount?: number }) => {
+    triggerHaptic('success');
+    stopCamera();
+    onScan(data);
+  };
 
   const handleManualInput = () => {
-    // Demo: simulate scanning a QR code
+    // Demo: simulate scanning a QR code with PhonixPay format
     const demoData = {
       app: 'PhonixPay',
       recipient: 'demo_user',
-      amount: 50,
+      amount: 150,
     };
-    onScan({ recipient: demoData.recipient, amount: demoData.amount });
+    handleScanResult({ recipient: demoData.recipient, amount: demoData.amount });
   };
 
   return (
-    <div className="fixed inset-0 bg-background z-50 flex flex-col">
+    <div className="fixed inset-0 bg-background z-50 flex flex-col animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between p-4 bg-background/80 backdrop-blur-sm">
         <h2 className="text-lg font-semibold text-foreground">Scan QR Code</h2>
-        <HapticButton variant="ghost" size="icon" onClick={onClose} className="rounded-full">
+        <HapticButton variant="ghost" size="icon" onClick={handleClose} className="rounded-full">
           <X className="w-5 h-5" />
         </HapticButton>
       </div>
@@ -88,7 +90,7 @@ const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
             <canvas ref={canvasRef} className="hidden" />
           </>
         ) : (
-          <div className="flex flex-col items-center gap-4 text-white">
+          <div className="flex flex-col items-center gap-4 text-white animate-fade-in">
             <Camera className="w-16 h-16 opacity-50" />
             <p className="text-sm opacity-75">Camera not available</p>
           </div>
@@ -111,13 +113,13 @@ const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
         {/* Overlay text */}
         <div className="absolute bottom-8 left-0 right-0 text-center">
           <p className="text-white text-sm font-medium bg-black/50 py-2 px-4 rounded-full inline-block">
-            Point camera at QR code
+            Point camera at PhonixPay QR code
           </p>
         </div>
       </div>
 
       {/* Demo button for testing */}
-      <div className="p-4 bg-background">
+      <div className="p-4 bg-background animate-fade-in">
         <HapticButton
           variant="outline"
           className="w-full h-12 rounded-xl glass-card"
