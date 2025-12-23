@@ -9,6 +9,7 @@ import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
+import { notifyTransactionSuccess } from '@/lib/notifications';
 import html2canvas from 'html2canvas';
 
 const Transfer = () => {
@@ -78,6 +79,9 @@ const Transfer = () => {
       ]
     };
     localStorage.setItem('phoenixpay_user', JSON.stringify(updatedUser));
+    
+    // Send push notification
+    notifyTransactionSuccess(formData.recipient, amount);
     setUser(updatedUser);
     setPhase('success');
   };

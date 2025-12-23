@@ -4,6 +4,7 @@ import { ArrowUpRight, History, LogOut } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
+import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
 
 const Home = () => {
@@ -39,7 +40,8 @@ const Home = () => {
               <p className="font-semibold text-lg text-foreground">{user.username}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <NotificationToggle />
             <ThemeToggle />
             <HapticButton variant="ghost" size="icon" onClick={handleLogout} className="rounded-full">
               <LogOut className="w-5 h-5" />
@@ -79,6 +81,9 @@ const Home = () => {
           </HapticButton>
         </div>
       </div>
+
+      {/* Notification Permission Prompt */}
+      <NotificationPrompt />
     </div>
   );
 };
