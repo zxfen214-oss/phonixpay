@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, History, LogOut } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, History, Settings } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -22,10 +22,6 @@ const Home = () => {
     setUser(userData);
   }, [navigate]);
 
-  const handleLogout = () => {
-    navigate('/');
-  };
-
   if (!user) return null;
 
   return (
@@ -43,8 +39,8 @@ const Home = () => {
           <div className="flex items-center gap-1">
             <NotificationToggle />
             <ThemeToggle />
-            <HapticButton variant="ghost" size="icon" onClick={handleLogout} className="rounded-full">
-              <LogOut className="w-5 h-5" />
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/settings')} className="rounded-full">
+              <Settings className="w-5 h-5" />
             </HapticButton>
           </div>
         </div>

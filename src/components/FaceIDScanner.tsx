@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { triggerHaptic } from '@/lib/haptics';
 
 interface FaceIDScannerProps {
   onComplete: () => void;
@@ -10,7 +11,18 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
   const [scanProgress, setScanProgress] = useState(0);
   const [faceDetected, setFaceDetected] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  // Stop camera function
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
 
   useEffect(() => {
     const startCamera = async () => {
@@ -18,6 +30,7 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
         const stream = await navigator.mediaDevices.getUserMedia({ 
           video: { facingMode: 'user', width: 300, height: 300 } 
         });
+        streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
         }
@@ -28,17 +41,17 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
     startCamera();
 
     return () => {
-      if (videoRef.current?.srcObject) {
-        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
-        tracks.forEach(track => track.stop());
-      }
+      stopCamera();
     };
-  }, []);
+  }, [stopCamera]);
 
   useEffect(() => {
     if (phase === 'scanning') {
       // Simulate face detection after 1 second
-      const detectTimeout = setTimeout(() => setFaceDetected(true), 1000);
+      const detectTimeout = setTimeout(() => {
+        setFaceDetected(true);
+        triggerHaptic('light');
+      }, 1000);
       
       // Progress the scan
       const progressInterval = setInterval(() => {
@@ -46,6 +59,7 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
           if (prev >= 100) {
             clearInterval(progressInterval);
             setPhase('processing');
+            triggerHaptic('medium');
             return 100;
           }
           return prev + 2;
@@ -63,11 +77,19 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
     if (phase === 'processing') {
       const timer = setTimeout(() => {
         setPhase('complete');
+        triggerHaptic('success');
+        // Stop camera when complete
+        stopCamera();
         setTimeout(onComplete, 800);
       }, 800);
       return () => clearTimeout(timer);
     }
-  }, [phase, onComplete]);
+  }, [phase, onComplete, stopCamera]);
+
+  const handleCancel = () => {
+    stopCamera();
+    onCancel?.();
+  };
 
   return (
     <div className="fixed inset-0 bg-background/95 backdrop-blur-sm z-50 flex items-center justify-center">
@@ -88,7 +110,6 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
             muted 
             className="absolute inset-0 w-full h-full object-cover rounded-full opacity-80"
           />
-          <canvas ref={canvasRef} className="hidden" />
           
           {/* Fallback gradient if no camera */}
           <div className="absolute inset-0 rounded-full bg-gradient-to-br from-muted to-muted/50" />
@@ -96,7 +117,7 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
           {/* Scanning overlay */}
           <div className={`absolute inset-0 rounded-full border-4 transition-all duration-500 ${
             phase === 'complete' 
-              ? 'border-green-500' 
+              ? 'border-success' 
               : faceDetected 
                 ? 'border-primary' 
                 : 'border-muted-foreground/30'
@@ -106,28 +127,28 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
               <path 
                 d="M25 10 L10 10 L10 25" 
                 fill="none" 
-                stroke={phase === 'complete' ? '#22c55e' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
+                stroke={phase === 'complete' ? 'hsl(var(--success))' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
                 strokeWidth="2"
                 strokeLinecap="round"
               />
               <path 
                 d="M75 10 L90 10 L90 25" 
                 fill="none" 
-                stroke={phase === 'complete' ? '#22c55e' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
+                stroke={phase === 'complete' ? 'hsl(var(--success))' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
                 strokeWidth="2"
                 strokeLinecap="round"
               />
               <path 
                 d="M25 90 L10 90 L10 75" 
                 fill="none" 
-                stroke={phase === 'complete' ? '#22c55e' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
+                stroke={phase === 'complete' ? 'hsl(var(--success))' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
                 strokeWidth="2"
                 strokeLinecap="round"
               />
               <path 
                 d="M75 90 L90 90 L90 75" 
                 fill="none" 
-                stroke={phase === 'complete' ? '#22c55e' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
+                stroke={phase === 'complete' ? 'hsl(var(--success))' : faceDetected ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground))'}
                 strokeWidth="2"
                 strokeLinecap="round"
               />
@@ -144,18 +165,18 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
             {/* Rotating circles for processing */}
             {phase === 'processing' && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <div className="absolute w-full h-full rounded-full border-2 border-transparent border-t-green-500 animate-spin" />
+                <div className="absolute w-full h-full rounded-full border-2 border-transparent border-t-success animate-spin" />
                 <div className="absolute w-[90%] h-[90%] rounded-full border-2 border-transparent border-b-primary animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }} />
-                <div className="absolute w-[80%] h-[80%] rounded-full border-2 border-transparent border-l-purple-500 animate-spin" style={{ animationDuration: '2s' }} />
+                <div className="absolute w-[80%] h-[80%] rounded-full border-2 border-transparent border-l-primary/50 animate-spin" style={{ animationDuration: '2s' }} />
               </div>
             )}
 
             {/* Checkmark for complete */}
             {phase === 'complete' && (
               <div className="absolute inset-0 flex items-center justify-center">
-                <svg className="w-20 h-20 text-green-500" viewBox="0 0 80 80">
+                <svg className="w-20 h-20 text-success" viewBox="0 0 80 80">
                   <path 
-                    className="animate-[dash_0.5s_ease-in-out_forwards]"
+                    className="animate-dash"
                     stroke="currentColor" 
                     strokeWidth="5" 
                     fill="none" 
@@ -201,7 +222,7 @@ const FaceIDScanner = ({ onComplete, onCancel }: FaceIDScannerProps) => {
 
         {onCancel && phase === 'scanning' && (
           <button 
-            onClick={onCancel}
+            onClick={handleCancel}
             className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             Cancel
