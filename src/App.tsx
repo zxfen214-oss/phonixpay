@@ -8,6 +8,7 @@ import Register from "./pages/Register";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
 import Transfer from "./pages/Transfer";
+import Receive from "./pages/Receive";
 import Transactions from "./pages/Transactions";
 import NotFound from "./pages/NotFound";
 
@@ -25,6 +26,7 @@ const App = () => (
           <Route path="/login" element={<Login />} />
           <Route path="/home" element={<Home />} />
           <Route path="/transfer" element={<Transfer />} />
+          <Route path="/receive" element={<Receive />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -1,0 +1,209 @@
+import { useState, useRef } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
+import { ArrowLeft, Download, Share2, Copy, Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import ThemeToggle from '@/components/ThemeToggle';
+import PhonixLogo from '@/components/PhonixLogo';
+import { HapticButton } from '@/components/HapticButton';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
+import html2canvas from 'html2canvas';
+
+const Receive = () => {
+  const navigate = useNavigate();
+  const qrRef = useRef<HTMLDivElement>(null);
+  const [amount, setAmount] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const storedUser = localStorage.getItem('phoenixpay_user');
+  const user = storedUser ? JSON.parse(storedUser) : null;
+
+  if (!user) {
+    navigate('/');
+    return null;
+  }
+
+  const numericAmount = getNumericValue(amount);
+  
+  // Create payment data for QR code
+  const paymentData = {
+    app: 'PhonixPay',
+    recipient: user.username,
+    amount: numericAmount > 0 ? numericAmount : undefined,
+    timestamp: Date.now(),
+  };
+  
+  const qrValue = JSON.stringify(paymentData);
+  const paymentLink = `phonixpay://pay?to=${user.username}${numericAmount > 0 ? `&amount=${numericAmount}` : ''}`;
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawValue = e.target.value.replace(/,/g, '');
+    if (/^\d*\.?\d*$/.test(rawValue)) {
+      const formatted = formatNumberWithCommas(rawValue);
+      setAmount(formatted);
+    }
+  };
+
+  const copyUsername = async () => {
+    try {
+      await navigator.clipboard.writeText(user.username);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const downloadQR = async () => {
+    if (!qrRef.current) return;
+    setIsDownloading(true);
+    try {
+      const canvas = await html2canvas(qrRef.current, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+      });
+      const link = document.createElement('a');
+      link.download = `PhonixPay-${user.username}-QR.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Failed to download QR:', err);
+    }
+    setIsDownloading(false);
+  };
+
+  const shareQR = async () => {
+    if (!qrRef.current) return;
+    try {
+      const canvas = await html2canvas(qrRef.current, {
+        backgroundColor: '#ffffff',
+        scale: 2,
+      });
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `PhonixPay-${user.username}-QR.png`, { type: 'image/png' });
+        if (navigator.share && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'PhonixPay Payment QR',
+            text: `Pay ${user.username} on PhonixPay${numericAmount > 0 ? ` - $${numericAmount.toLocaleString()}` : ''}`,
+          });
+        } else {
+          downloadQR();
+        }
+      });
+    } catch (err) {
+      console.error('Failed to share QR:', err);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4 md:p-6">
+      <div className="max-w-md mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
+              <ArrowLeft className="w-5 h-5" />
+            </HapticButton>
+            <h1 className="text-xl font-bold text-foreground">Receive Payment</h1>
+          </div>
+          <ThemeToggle />
+        </div>
+
+        {/* QR Code Card */}
+        <div ref={qrRef} className="bg-card rounded-2xl p-6 space-y-6">
+          <div className="text-center space-y-2">
+            <PhonixLogo size="sm" className="mx-auto" />
+            <p className="text-sm text-muted-foreground">Scan to pay</p>
+          </div>
+
+          {/* QR Code */}
+          <div className="flex justify-center">
+            <div className="bg-white p-4 rounded-2xl shadow-lg">
+              <QRCodeSVG
+                value={qrValue}
+                size={200}
+                level="H"
+                includeMargin={false}
+                fgColor="#0aaaf7"
+                bgColor="#ffffff"
+              />
+            </div>
+          </div>
+
+          {/* Username */}
+          <div className="text-center space-y-2">
+            <p className="text-2xl font-bold text-foreground">@{user.username}</p>
+            {numericAmount > 0 && (
+              <p className="text-lg text-primary font-semibold">
+                ${numericAmount.toLocaleString()}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Amount Input */}
+        <div className="space-y-2">
+          <Label htmlFor="amount" className="text-sm font-medium">Request Amount (Optional)</Label>
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
+            <Input
+              id="amount"
+              type="text"
+              inputMode="decimal"
+              placeholder="0.00"
+              className="pl-8 h-12 rounded-xl text-lg font-semibold"
+              value={amount}
+              onChange={handleAmountChange}
+            />
+          </div>
+        </div>
+
+        {/* Copy Username */}
+        <HapticButton
+          variant="outline"
+          className="w-full h-12 rounded-xl glass-card gap-2"
+          onClick={copyUsername}
+        >
+          {copied ? (
+            <>
+              <Check className="w-5 h-5 text-success" />
+              Copied!
+            </>
+          ) : (
+            <>
+              <Copy className="w-5 h-5" />
+              Copy Username
+            </>
+          )}
+        </HapticButton>
+
+        {/* Share/Download buttons */}
+        <div className="flex gap-3">
+          <HapticButton 
+            variant="outline"
+            className="flex-1 h-12 rounded-xl glass-card gap-2"
+            onClick={downloadQR}
+            disabled={isDownloading}
+          >
+            <Download className="w-5 h-5" />
+            Save QR
+          </HapticButton>
+          <HapticButton 
+            variant="outline"
+            className="flex-1 h-12 rounded-xl glass-card gap-2"
+            onClick={shareQR}
+          >
+            <Share2 className="w-5 h-5" />
+            Share
+          </HapticButton>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Receive;
