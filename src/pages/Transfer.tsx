@@ -5,29 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft } from 'lucide-react';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
+import ThemeToggle from '@/components/ThemeToggle';
+import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
 import phonixpayLogo from '@/assets/phonixpay-logo.png';
-
-const getBalanceByClub = (clubName: string): number => {
-  const club = clubName.toLowerCase().trim();
-  
-  if (club === 'adb' || club === 'adb club') {
-    return 600_000_000_000;
-  }
-  if (club === 'cc' || club === 'cc club') {
-    return 400_000_000_000;
-  }
-  if (club === 'cv' || club === 'cv club') {
-    return 150_000_000_000;
-  }
-  if (club === 'bcc' || club === 'bcc club') {
-    return 80_000_000_000;
-  }
-  if (club === 'qi' || club === 'qi club') {
-    return 120_000_000_000;
-  }
-  
-  return 1000;
-};
 
 const Transfer = () => {
   const navigate = useNavigate();
@@ -46,7 +26,7 @@ const Transfer = () => {
       return;
     }
     const userData = JSON.parse(storedUser);
-    userData.balance = getBalanceByClub(userData.clubName);
+    userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
   }, [navigate]);
 
@@ -63,13 +43,11 @@ const Transfer = () => {
   };
 
   const handleSoundTrigger = () => {
-    // Play sound 0.2 seconds before animation completes
     audioRef.current = new Audio('https://www.myinstants.com/media/sounds/apple-pay.mp3');
     audioRef.current.play().catch(() => {});
   };
 
   const handleVerificationComplete = () => {
-    // Update balance and transactions
     const amount = parseFloat(formData.amount);
     const updatedUser = {
       ...user,
@@ -104,8 +82,8 @@ const Transfer = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-6 text-center">
-          <div className="w-20 h-20 mx-auto rounded-full bg-green-500 flex items-center justify-center">
-            <svg className="w-10 h-10 text-background" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg">
+            <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 6L9 17l-5-5" />
             </svg>
           </div>
@@ -115,7 +93,7 @@ const Transfer = () => {
             <p className="text-muted-foreground">Your money has been sent</p>
           </div>
 
-          <div className="bg-muted/50 rounded-xl p-6 space-y-4 text-left">
+          <div className="glass-card rounded-2xl p-6 space-y-4 text-left">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Amount</span>
               <span className="font-semibold text-foreground">${amount.toLocaleString()}</span>
@@ -138,16 +116,19 @@ const Transfer = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2 pt-2">
-            <img src={phonixpayLogo} alt="PhonixPay" className="w-6 h-6 rounded object-cover" />
-            <span className="text-sm font-medium text-muted-foreground">PhonixPay</span>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <img src={phonixpayLogo} alt="PhonixPay" className="w-8 h-8 rounded-lg object-cover" />
+            <span className="text-sm font-semibold text-muted-foreground">PhonixPay</span>
           </div>
 
           <p className="text-xs text-muted-foreground">
             Screenshot this page as proof of payment
           </p>
 
-          <Button className="w-full" onClick={() => navigate('/home')}>
+          <Button 
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold" 
+            onClick={() => navigate('/home')}
+          >
             Done
           </Button>
         </div>
@@ -156,52 +137,56 @@ const Transfer = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-sm mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/home')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="text-xl font-semibold text-foreground">Transfer</h1>
+    <div className="min-h-screen bg-background p-4 md:p-6">
+      <div className="max-w-md mx-auto space-y-8">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <h1 className="text-xl font-bold text-foreground">Transfer</h1>
+          </div>
+          <ThemeToggle />
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="recipient">Recipient Username</Label>
+            <Label htmlFor="recipient" className="text-sm font-medium">Recipient Username</Label>
             <Input
               id="recipient"
               name="recipient"
               placeholder="Enter username"
               value={formData.recipient}
               onChange={handleInputChange}
+              className="h-12 rounded-xl"
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount" className="text-sm font-medium">Amount</Label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
               <Input
                 id="amount"
                 name="amount"
                 type="number"
                 placeholder="0.00"
-                className="pl-7"
+                className="pl-8 h-12 rounded-xl"
                 value={formData.amount}
                 onChange={handleInputChange}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
-              Available: ${user.balance.toLocaleString()}
+            <p className="text-sm text-muted-foreground">
+              Available: {formatBalance(user.balance)}
             </p>
           </div>
 
           <Button
-            className="w-full"
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
             disabled={!isFormValid}
             onClick={handleSubmit}
           >
-            Done
+            Continue
           </Button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 
 interface Transaction {
   id: number;
@@ -26,38 +27,45 @@ const Transactions = () => {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="max-w-sm mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/home')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="text-xl font-semibold text-foreground">Transactions</h1>
+    <div className="min-h-screen bg-background p-4 md:p-6">
+      <div className="max-w-md mx-auto space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+            <h1 className="text-xl font-bold text-foreground">Transactions</h1>
+          </div>
+          <ThemeToggle />
         </div>
 
         {transactions.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No transactions yet</p>
+          <div className="text-center py-16">
+            <div className="w-16 h-16 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
+              <ArrowUpRight className="w-8 h-8 text-muted-foreground" />
+            </div>
+            <p className="text-muted-foreground font-medium">No transactions yet</p>
+            <p className="text-sm text-muted-foreground mt-1">Your transfers will appear here</p>
           </div>
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => (
               <div 
                 key={tx.id}
-                className="flex items-center gap-4 p-4 bg-muted/30 rounded-xl"
+                className="flex items-center gap-4 p-4 glass-card rounded-xl"
               >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <ArrowUpRight className="w-5 h-5 text-primary" />
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <ArrowUpRight className="w-6 h-6 text-primary" />
                 </div>
-                <div className="flex-1">
-                  <p className="font-medium text-foreground">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-foreground truncate">
                     Sent to {tx.recipient}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(tx.date).toLocaleDateString()}
+                    {new Date(tx.date).toLocaleDateString()} · {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
                 </div>
-                <p className="font-semibold text-foreground">
+                <p className="font-bold text-foreground">
                   -${tx.amount.toLocaleString()}
                 </p>
               </div>
