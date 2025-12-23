@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { triggerHaptic } from '@/lib/haptics';
 
 interface FaceIDAnimationProps {
   onComplete: () => void;
@@ -9,8 +10,12 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
   const [phase, setPhase] = useState<'scanning' | 'completed'>('scanning');
 
   useEffect(() => {
-    // Play sound 0.2 seconds before animation completes
-    const soundTimer = setTimeout(() => {
+    // Trigger haptic when starting
+    triggerHaptic('light');
+
+    // Haptic feedback before animation completes
+    const hapticTimer = setTimeout(() => {
+      triggerHaptic('success');
       onSoundTrigger?.();
     }, 1400);
 
@@ -25,7 +30,7 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
     }, 1800);
 
     return () => {
-      clearTimeout(soundTimer);
+      clearTimeout(hapticTimer);
       clearTimeout(completeTimer);
       clearTimeout(finishTimer);
     };
@@ -41,7 +46,7 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
           }`}
           viewBox="0 0 30 30"
           fill="none"
-          stroke="#0aaaf7"
+          stroke="hsl(var(--primary))"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -62,14 +67,14 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
             <div 
               className="absolute inset-0 rounded-full animate-rotate-ring"
               style={{ 
-                border: '4px solid #6fd1ff',
+                border: '4px solid hsl(var(--primary) / 0.4)',
                 transformStyle: 'preserve-3d',
               }}
             />
             <div 
               className="absolute inset-0 rounded-full animate-rotate-ring"
               style={{ 
-                border: '4px solid #3fc0ff',
+                border: '4px solid hsl(var(--primary) / 0.6)',
                 transformStyle: 'preserve-3d',
                 animationDelay: '0.15s',
               }}
@@ -77,7 +82,7 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
             <div 
               className="absolute inset-0 rounded-full animate-rotate-ring"
               style={{ 
-                border: '4px solid #0aaaf7',
+                border: '4px solid hsl(var(--primary))',
                 transformStyle: 'preserve-3d',
                 animationDelay: '0.3s',
               }}
@@ -91,7 +96,7 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
             <div 
               className="absolute inset-0 rounded-full transition-all duration-300 animate-pulse-glow"
               style={{ 
-                border: '4px solid #0aaaf7',
+                border: '4px solid hsl(var(--primary))',
               }}
             />
             <svg 
@@ -100,7 +105,7 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
             >
               <path 
                 className="animate-dash"
-                stroke="#0aaaf7"
+                stroke="hsl(var(--primary))"
                 strokeWidth="5"
                 fill="none"
                 strokeLinecap="round"

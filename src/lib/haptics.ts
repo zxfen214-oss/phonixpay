@@ -10,27 +10,9 @@ export const playHaptic = (style: 'light' | 'medium' | 'heavy' = 'light') => {
   }
 };
 
-// Play button click sound
-const clickSoundUrl = 'https://www.soundjay.com/buttons/sounds/button-09a.mp3';
-let clickAudio: HTMLAudioElement | null = null;
-
-export const playClickSound = () => {
-  try {
-    if (!clickAudio) {
-      clickAudio = new Audio(clickSoundUrl);
-      clickAudio.volume = 0.3;
-    }
-    clickAudio.currentTime = 0;
-    clickAudio.play().catch(() => {});
-  } catch {
-    // Silent fail
-  }
-};
-
-// Combined haptic + sound feedback
+// Combined haptic feedback (no sound - haptic only)
 export const playButtonFeedback = () => {
   playHaptic('light');
-  playClickSound();
 };
 
 // Trigger haptic feedback with different styles
@@ -45,4 +27,9 @@ export const triggerHaptic = (style: 'light' | 'medium' | 'heavy' | 'success' | 
     };
     navigator.vibrate(patterns[style]);
   }
+};
+
+// Play button click sound (deprecated - kept for compatibility)
+export const playClickSound = () => {
+  // Sound removed - using haptic only
 };

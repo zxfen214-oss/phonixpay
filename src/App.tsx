@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import Transfer from "./pages/Transfer";
 import Receive from "./pages/Receive";
 import Transactions from "./pages/Transactions";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -28,6 +29,7 @@ const App = () => (
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/receive" element={<Receive />} />
           <Route path="/transactions" element={<Transactions />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
