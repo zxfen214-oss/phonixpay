@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import FaceIDScanner from '@/components/FaceIDScanner';
+import VerificationSelector from '@/components/VerificationSelector';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -13,7 +13,7 @@ const Login = () => {
     username: '',
     password: '',
   });
-  const [showFaceID, setShowFaceID] = useState(false);
+  const [showVerification, setShowVerification] = useState(false);
   const [error, setError] = useState('');
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -23,8 +23,8 @@ const Login = () => {
 
   const isFormValid = formData.username && formData.password;
 
-  const handleFaceIDComplete = () => {
-    setShowFaceID(false);
+  const handleVerificationComplete = () => {
+    setShowVerification(false);
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (storedUser) {
       const user = JSON.parse(storedUser);
@@ -37,6 +37,23 @@ const Login = () => {
       setError('User not found');
     }
   };
+
+  const handleContinue = () => {
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (storedUser) {
+      const user = JSON.parse(storedUser);
+      if (user.username === formData.username && user.password === formData.password) {
+        setShowVerification(true);
+      } else {
+        setError('Invalid credentials');
+      }
+    } else {
+      setError('User not found');
+    }
+  };
+
+  const storedUser = localStorage.getItem('phoenixpay_user');
+  const userData = storedUser ? JSON.parse(storedUser) : null;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative">
@@ -86,9 +103,9 @@ const Login = () => {
           <HapticButton
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
             disabled={!isFormValid}
-            onClick={() => setShowFaceID(true)}
+            onClick={handleContinue}
           >
-            Verify with Face ID
+            Continue
           </HapticButton>
 
           <p className="text-center text-sm text-muted-foreground pt-2">
@@ -100,10 +117,12 @@ const Login = () => {
         </div>
       </div>
 
-      {showFaceID && (
-        <FaceIDScanner 
-          onComplete={handleFaceIDComplete}
-          onCancel={() => setShowFaceID(false)}
+      {showVerification && (
+        <VerificationSelector
+          onComplete={handleVerificationComplete}
+          onCancel={() => setShowVerification(false)}
+          userPasscode={userData?.passcode}
+          verificationMethod={userData?.verificationMethod || 'faceid'}
         />
       )}
     </div>

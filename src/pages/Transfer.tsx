@@ -1,19 +1,21 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Download, Share2 } from 'lucide-react';
-import FaceIDAnimation from '@/components/FaceIDAnimation';
+import { ArrowLeft, Download, Share2, ScanLine } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { notifyTransactionSuccess } from '@/lib/notifications';
+import VerificationSelector from '@/components/VerificationSelector';
+import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
 
 const Transfer = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
@@ -23,6 +25,7 @@ const Transfer = () => {
   const [phase, setPhase] = useState<'form' | 'verifying' | 'success'>('form');
   const [user, setUser] = useState<any>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -33,7 +36,18 @@ const Transfer = () => {
     const userData = JSON.parse(storedUser);
     userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
-  }, [navigate]);
+
+    // Check for pre-filled data from QR scan
+    const recipient = searchParams.get('to');
+    const amount = searchParams.get('amount');
+    if (recipient) {
+      setFormData(prev => ({
+        ...prev,
+        recipient,
+        amount: amount ? formatNumberWithCommas(amount) : prev.amount,
+      }));
+    }
+  }, [navigate, searchParams]);
 
   const handleRecipientChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, recipient: e.target.value }));
@@ -41,7 +55,6 @@ const Transfer = () => {
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawValue = e.target.value.replace(/,/g, '');
-    // Only allow numbers and decimal
     if (/^\d*\.?\d*$/.test(rawValue)) {
       const formatted = formatNumberWithCommas(rawValue);
       setFormData(prev => ({ ...prev, amount: formatted }));
@@ -80,10 +93,17 @@ const Transfer = () => {
     };
     localStorage.setItem('phoenixpay_user', JSON.stringify(updatedUser));
     
-    // Send push notification
     notifyTransactionSuccess(formData.recipient, amount);
     setUser(updatedUser);
     setPhase('success');
+  };
+
+  const handleScanResult = (data: { recipient: string; amount?: number }) => {
+    setFormData({
+      recipient: data.recipient,
+      amount: data.amount ? formatNumberWithCommas(data.amount.toString()) : '',
+    });
+    setShowScanner(false);
   };
 
   const downloadReceipt = async () => {
@@ -121,7 +141,6 @@ const Transfer = () => {
             text: 'Payment confirmation from PhonixPay',
           });
         } else {
-          // Fallback to download
           downloadReceipt();
         }
       });
@@ -132,8 +151,20 @@ const Transfer = () => {
 
   if (!user) return null;
 
+  if (showScanner) {
+    return <QRScanner onScan={handleScanResult} onClose={() => setShowScanner(false)} />;
+  }
+
   if (phase === 'verifying') {
-    return <FaceIDAnimation onComplete={handleVerificationComplete} onSoundTrigger={handleSoundTrigger} />;
+    return (
+      <VerificationSelector
+        onComplete={handleVerificationComplete}
+        onCancel={() => setPhase('form')}
+        onSoundTrigger={handleSoundTrigger}
+        userPasscode={user.passcode}
+        verificationMethod={user.verificationMethod || 'faceid'}
+      />
+    );
   }
 
   if (phase === 'success') {
@@ -144,7 +175,6 @@ const Transfer = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-6 text-center">
-          {/* Receipt Card - this will be captured */}
           <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6">
             <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg">
               <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
@@ -186,7 +216,6 @@ const Transfer = () => {
             </div>
           </div>
 
-          {/* Share/Download buttons */}
           <div className="flex gap-3">
             <HapticButton 
               variant="outline"
@@ -228,7 +257,17 @@ const Transfer = () => {
             </HapticButton>
             <h1 className="text-xl font-bold text-foreground">Transfer</h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <HapticButton 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setShowScanner(true)} 
+              className="rounded-full"
+            >
+              <ScanLine className="w-5 h-5" />
+            </HapticButton>
+            <ThemeToggle />
+          </div>
         </div>
 
         <div className="space-y-6">

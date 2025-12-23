@@ -32,3 +32,17 @@ export const playButtonFeedback = () => {
   playHaptic('light');
   playClickSound();
 };
+
+// Trigger haptic feedback with different styles
+export const triggerHaptic = (style: 'light' | 'medium' | 'heavy' | 'success' | 'error' = 'light') => {
+  if ('vibrate' in navigator) {
+    const patterns: Record<string, number | number[]> = {
+      light: 10,
+      medium: 25,
+      heavy: 50,
+      success: [10, 50, 10],
+      error: [50, 50, 50],
+    };
+    navigator.vibrate(patterns[style]);
+  }
+};
