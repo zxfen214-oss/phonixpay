@@ -1,23 +1,27 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download, Share2 } from 'lucide-react';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
 import ThemeToggle from '@/components/ThemeToggle';
+import PhonixLogo from '@/components/PhonixLogo';
+import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
-import phonixpayLogo from '@/assets/phonixpay-logo.png';
+import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
+import html2canvas from 'html2canvas';
 
 const Transfer = () => {
   const navigate = useNavigate();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const receiptRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
     recipient: '',
     amount: '',
   });
   const [phase, setPhase] = useState<'form' | 'verifying' | 'success'>('form');
   const [user, setUser] = useState<any>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -30,11 +34,21 @@ const Transfer = () => {
     setUser(userData);
   }, [navigate]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleRecipientChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData(prev => ({ ...prev, recipient: e.target.value }));
   };
 
-  const isFormValid = formData.recipient && formData.amount && parseFloat(formData.amount) > 0;
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const rawValue = e.target.value.replace(/,/g, '');
+    // Only allow numbers and decimal
+    if (/^\d*\.?\d*$/.test(rawValue)) {
+      const formatted = formatNumberWithCommas(rawValue);
+      setFormData(prev => ({ ...prev, amount: formatted }));
+    }
+  };
+
+  const numericAmount = getNumericValue(formData.amount);
+  const isFormValid = formData.recipient && numericAmount > 0;
 
   const handleSubmit = () => {
     if (isFormValid) {
@@ -48,7 +62,7 @@ const Transfer = () => {
   };
 
   const handleVerificationComplete = () => {
-    const amount = parseFloat(formData.amount);
+    const amount = numericAmount;
     const updatedUser = {
       ...user,
       balance: user.balance - amount,
@@ -68,6 +82,50 @@ const Transfer = () => {
     setPhase('success');
   };
 
+  const downloadReceipt = async () => {
+    if (!receiptRef.current) return;
+    setIsDownloading(true);
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        backgroundColor: null,
+        scale: 2,
+      });
+      const link = document.createElement('a');
+      link.download = `PhonixPay-Receipt-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Failed to download receipt:', err);
+    }
+    setIsDownloading(false);
+  };
+
+  const shareReceipt = async () => {
+    if (!receiptRef.current) return;
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        backgroundColor: null,
+        scale: 2,
+      });
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], 'PhonixPay-Receipt.png', { type: 'image/png' });
+        if (navigator.share && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'PhonixPay Receipt',
+            text: 'Payment confirmation from PhonixPay',
+          });
+        } else {
+          // Fallback to download
+          downloadReceipt();
+        }
+      });
+    } catch (err) {
+      console.error('Failed to share receipt:', err);
+    }
+  };
+
   if (!user) return null;
 
   if (phase === 'verifying') {
@@ -75,62 +133,82 @@ const Transfer = () => {
   }
 
   if (phase === 'success') {
-    const amount = parseFloat(formData.amount);
+    const amount = numericAmount;
     const now = new Date();
     const transactionId = `PX${Date.now().toString().slice(-8)}`;
     
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-6 text-center">
-          <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg">
-            <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 6L9 17l-5-5" />
-            </svg>
-          </div>
-          
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold text-foreground">Transfer Successful</h1>
-            <p className="text-muted-foreground">Your money has been sent</p>
+          {/* Receipt Card - this will be captured */}
+          <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6">
+            <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg">
+              <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </div>
+            
+            <div className="space-y-1">
+              <h1 className="text-2xl font-bold text-foreground">Transfer Successful</h1>
+              <p className="text-muted-foreground">Your money has been sent</p>
+            </div>
+
+            <div className="glass-card rounded-2xl p-6 space-y-4 text-left">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-semibold text-foreground">${amount.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">To</span>
+                <span className="font-semibold text-foreground">{formData.recipient}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Date</span>
+                <span className="font-semibold text-foreground">{now.toLocaleDateString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Time</span>
+                <span className="font-semibold text-foreground">{now.toLocaleTimeString()}</span>
+              </div>
+              <div className="border-t border-border pt-4 flex justify-between">
+                <span className="text-muted-foreground">Transaction ID</span>
+                <span className="font-mono text-sm text-foreground">{transactionId}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <PhonixLogo size="sm" />
+              <span className="text-sm font-semibold text-muted-foreground">PhonixPay</span>
+            </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-6 space-y-4 text-left">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Amount</span>
-              <span className="font-semibold text-foreground">${amount.toLocaleString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">To</span>
-              <span className="font-semibold text-foreground">{formData.recipient}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Date</span>
-              <span className="font-semibold text-foreground">{now.toLocaleDateString()}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Time</span>
-              <span className="font-semibold text-foreground">{now.toLocaleTimeString()}</span>
-            </div>
-            <div className="border-t border-border pt-4 flex justify-between">
-              <span className="text-muted-foreground">Transaction ID</span>
-              <span className="font-mono text-sm text-foreground">{transactionId}</span>
-            </div>
+          {/* Share/Download buttons */}
+          <div className="flex gap-3">
+            <HapticButton 
+              variant="outline"
+              className="flex-1 h-12 rounded-xl glass-card gap-2"
+              onClick={downloadReceipt}
+              disabled={isDownloading}
+            >
+              <Download className="w-5 h-5" />
+              Save
+            </HapticButton>
+            <HapticButton 
+              variant="outline"
+              className="flex-1 h-12 rounded-xl glass-card gap-2"
+              onClick={shareReceipt}
+            >
+              <Share2 className="w-5 h-5" />
+              Share
+            </HapticButton>
           </div>
 
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <img src={phonixpayLogo} alt="PhonixPay" className="w-8 h-8 rounded-lg object-cover" />
-            <span className="text-sm font-semibold text-muted-foreground">PhonixPay</span>
-          </div>
-
-          <p className="text-xs text-muted-foreground">
-            Screenshot this page as proof of payment
-          </p>
-
-          <Button 
+          <HapticButton 
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold" 
             onClick={() => navigate('/home')}
           >
             Done
-          </Button>
+          </HapticButton>
         </div>
       </div>
     );
@@ -141,9 +219,9 @@ const Transfer = () => {
       <div className="max-w-md mx-auto space-y-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
+            </HapticButton>
             <h1 className="text-xl font-bold text-foreground">Transfer</h1>
           </div>
           <ThemeToggle />
@@ -157,7 +235,7 @@ const Transfer = () => {
               name="recipient"
               placeholder="Enter username"
               value={formData.recipient}
-              onChange={handleInputChange}
+              onChange={handleRecipientChange}
               className="h-12 rounded-xl"
             />
           </div>
@@ -169,11 +247,12 @@ const Transfer = () => {
               <Input
                 id="amount"
                 name="amount"
-                type="number"
+                type="text"
+                inputMode="decimal"
                 placeholder="0.00"
-                className="pl-8 h-12 rounded-xl"
+                className="pl-8 h-12 rounded-xl text-lg font-semibold"
                 value={formData.amount}
-                onChange={handleInputChange}
+                onChange={handleAmountChange}
               />
             </div>
             <p className="text-sm text-muted-foreground">
@@ -181,13 +260,13 @@ const Transfer = () => {
             </p>
           </div>
 
-          <Button
+          <HapticButton
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
             disabled={!isFormValid}
             onClick={handleSubmit}
           >
             Continue
-          </Button>
+          </HapticButton>
         </div>
       </div>
     </div>

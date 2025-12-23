@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import ThemeToggle from '@/components/ThemeToggle';
-import phonixpayLogo from '@/assets/phonixpay-logo.png';
+import PhonixLogo from '@/components/PhonixLogo';
+import { HapticButton } from '@/components/HapticButton';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -14,13 +14,9 @@ const Index = () => {
       
       <div className="w-full max-w-sm space-y-10 text-center">
         <div className="space-y-6">
-          <div className="relative">
-            <img 
-              src={phonixpayLogo} 
-              alt="PhonixPay" 
-              className="w-28 h-28 mx-auto rounded-3xl object-cover shadow-2xl" 
-            />
-            <div className="absolute inset-0 w-28 h-28 mx-auto rounded-3xl animate-pulse-glow" />
+          <div className="relative inline-block">
+            <PhonixLogo size="xl" className="mx-auto" />
+            <div className="absolute inset-0 rounded-3xl animate-pulse-glow pointer-events-none" />
           </div>
           <div className="space-y-2">
             <h1 className="text-4xl font-bold text-foreground tracking-tight">PhonixPay</h1>
@@ -29,19 +25,19 @@ const Index = () => {
         </div>
 
         <div className="space-y-4">
-          <Button 
+          <HapticButton 
             className="w-full h-12 text-base font-semibold rounded-xl gradient-primary hover:opacity-90 transition-opacity" 
             onClick={() => navigate('/register')}
           >
             Create Account
-          </Button>
-          <Button 
+          </HapticButton>
+          <HapticButton 
             variant="outline" 
             className="w-full h-12 text-base font-semibold rounded-xl glass-card hover:border-primary/50" 
             onClick={() => navigate('/login')}
           >
             Log In
-          </Button>
+          </HapticButton>
         </div>
       </div>
     </div>
