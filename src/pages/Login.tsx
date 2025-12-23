@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import FaceIDScanner from '@/components/FaceIDScanner';
 import ThemeToggle from '@/components/ThemeToggle';
-import phonixpayLogo from '@/assets/phonixpay-logo.png';
+import PhonixLogo from '@/components/PhonixLogo';
+import { HapticButton } from '@/components/HapticButton';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -46,11 +46,7 @@ const Login = () => {
       
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-4">
-          <img 
-            src={phonixpayLogo} 
-            alt="PhonixPay" 
-            className="w-20 h-20 mx-auto rounded-2xl object-cover shadow-xl" 
-          />
+          <PhonixLogo size="lg" className="mx-auto" />
           <div>
             <h1 className="text-2xl font-bold text-foreground">Welcome Back</h1>
             <p className="text-sm text-muted-foreground mt-1">Log in to PhonixPay</p>
@@ -87,13 +83,13 @@ const Login = () => {
             <p className="text-sm text-destructive text-center font-medium">{error}</p>
           )}
 
-          <Button
+          <HapticButton
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
             disabled={!isFormValid}
             onClick={() => setShowFaceID(true)}
           >
             Verify with Face ID
-          </Button>
+          </HapticButton>
 
           <p className="text-center text-sm text-muted-foreground pt-2">
             Don't have an account?{' '}

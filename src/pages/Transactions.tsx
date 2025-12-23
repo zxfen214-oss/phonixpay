@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
+import { HapticButton } from '@/components/HapticButton';
 
 interface Transaction {
   id: number;
@@ -31,9 +31,9 @@ const Transactions = () => {
       <div className="max-w-md mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
-            </Button>
+            </HapticButton>
             <h1 className="text-xl font-bold text-foreground">Transactions</h1>
           </div>
           <ThemeToggle />

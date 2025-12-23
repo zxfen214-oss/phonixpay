@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import FaceIDScanner from '@/components/FaceIDScanner';
 import ThemeToggle from '@/components/ThemeToggle';
-import phonixpayLogo from '@/assets/phonixpay-logo.png';
+import PhonixLogo from '@/components/PhonixLogo';
+import { HapticButton } from '@/components/HapticButton';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -48,11 +48,7 @@ const Register = () => {
       
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-4">
-          <img 
-            src={phonixpayLogo} 
-            alt="PhonixPay" 
-            className="w-20 h-20 mx-auto rounded-2xl object-cover shadow-xl" 
-          />
+          <PhonixLogo size="lg" className="mx-auto" />
           <div>
             <h1 className="text-2xl font-bold text-foreground">Create Account</h1>
             <p className="text-sm text-muted-foreground mt-1">Join PhonixPay today</p>
@@ -111,20 +107,20 @@ const Register = () => {
           </div>
 
           {!faceIDComplete ? (
-            <Button
+            <HapticButton
               className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
               disabled={!isFormValid}
               onClick={() => setShowFaceID(true)}
             >
               Set up Face ID
-            </Button>
+            </HapticButton>
           ) : (
-            <Button
+            <HapticButton
               className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
               onClick={handleCreateAccount}
             >
               Create Account
-            </Button>
+            </HapticButton>
           )}
 
           {faceIDComplete && (

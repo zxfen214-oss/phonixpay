@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 import { ArrowUpRight, History, LogOut } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
+import PhonixLogo from '@/components/PhonixLogo';
+import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
-import phonixpayLogo from '@/assets/phonixpay-logo.png';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -17,7 +17,6 @@ const Home = () => {
       return;
     }
     const userData = JSON.parse(storedUser);
-    // Set randomized balance based on club name
     userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
   }, [navigate]);
@@ -34,11 +33,7 @@ const Home = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <img 
-              src={phonixpayLogo} 
-              alt="PhonixPay" 
-              className="w-14 h-14 rounded-xl object-cover shadow-lg" 
-            />
+            <PhonixLogo size="lg" />
             <div>
               <p className="text-sm text-muted-foreground">Welcome back</p>
               <p className="font-semibold text-lg text-foreground">{user.username}</p>
@@ -46,9 +41,9 @@ const Home = () => {
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="rounded-full">
+            <HapticButton variant="ghost" size="icon" onClick={handleLogout} className="rounded-full">
               <LogOut className="w-5 h-5" />
-            </Button>
+            </HapticButton>
           </div>
         </div>
 
@@ -61,7 +56,7 @@ const Home = () => {
 
         {/* Actions */}
         <div className="grid grid-cols-2 gap-4">
-          <Button
+          <HapticButton
             variant="outline"
             className="h-36 flex-col gap-4 rounded-2xl glass-card hover:border-primary/50 transition-all"
             onClick={() => navigate('/transfer')}
@@ -70,9 +65,9 @@ const Home = () => {
               <ArrowUpRight className="w-7 h-7 text-primary" />
             </div>
             <span className="font-semibold">Transfer</span>
-          </Button>
+          </HapticButton>
 
-          <Button
+          <HapticButton
             variant="outline"
             className="h-36 flex-col gap-4 rounded-2xl glass-card hover:border-primary/50 transition-all"
             onClick={() => navigate('/transactions')}
@@ -81,7 +76,7 @@ const Home = () => {
               <History className="w-7 h-7 text-primary" />
             </div>
             <span className="font-semibold">Transactions</span>
-          </Button>
+          </HapticButton>
         </div>
       </div>
     </div>
