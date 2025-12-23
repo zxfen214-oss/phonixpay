@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 
 interface FaceIDAnimationProps {
   onComplete: () => void;
@@ -6,21 +6,23 @@ interface FaceIDAnimationProps {
 }
 
 const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) => {
-  const [phase, setPhase] = useState<'active' | 'completed'>('active');
+  const [phase, setPhase] = useState<'scanning' | 'completed'>('scanning');
 
   useEffect(() => {
-    // Play sound 0.2 seconds before animation completes (at 1.4s instead of 1.6s)
+    // Play sound 0.2 seconds before animation completes
     const soundTimer = setTimeout(() => {
       onSoundTrigger?.();
     }, 1400);
 
+    // Show completed state
     const completeTimer = setTimeout(() => {
       setPhase('completed');
-    }, 800);
+    }, 1000);
 
+    // Finish and call onComplete
     const finishTimer = setTimeout(() => {
       onComplete();
-    }, 1600);
+    }, 1800);
 
     return () => {
       clearTimeout(soundTimer);
@@ -30,11 +32,13 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
   }, [onComplete, onSoundTrigger]);
 
   return (
-    <div className="fixed inset-0 bg-muted/90 backdrop-blur-sm z-50 flex items-center justify-center">
-      <div className="w-20 h-20 relative">
+    <div className="fixed inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center gap-6">
+      <div className="w-24 h-24 relative" style={{ perspective: '200px' }}>
         {/* Face ID Icon - blue themed */}
         <svg 
-          className={`absolute inset-0 w-full h-full z-10 transition-all duration-500 ${phase === 'active' ? 'opacity-0 scale-125' : 'opacity-100 scale-100'}`}
+          className={`absolute inset-0 w-full h-full z-10 transition-all duration-500 ${
+            phase === 'scanning' ? 'opacity-0 scale-110' : 'opacity-0'
+          }`}
           viewBox="0 0 30 30"
           fill="none"
           stroke="#0aaaf7"
@@ -52,63 +56,69 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
           <path d="M4 21v3a2 2 0 0 0 2 2h3" />
         </svg>
 
-        {/* Blue rotating rings */}
-        <div 
-          className={`absolute inset-0 rounded-full box-border transition-opacity duration-300 ${phase === 'active' ? 'opacity-100' : 'opacity-0'}`}
-          style={{ 
-            border: '5px solid #6fd1ff',
-            animation: phase === 'active' ? 'rotateRing 1s linear forwards' : 'none',
-          }}
-        />
-        <div 
-          className={`absolute inset-0 rounded-full box-border transition-opacity duration-300 ${phase === 'active' ? 'opacity-100' : 'opacity-0'}`}
-          style={{ 
-            border: '5px solid #3fc0ff',
-            animation: phase === 'active' ? 'rotateRing 1s linear forwards 0.15s' : 'none',
-          }}
-        />
-        <div 
-          className={`absolute inset-0 rounded-full box-border transition-opacity duration-300 ${phase === 'active' ? 'opacity-100' : 'opacity-0'}`}
-          style={{ 
-            border: '5px solid #0aaaf7',
-            animation: phase === 'active' ? 'rotateRing 1s linear forwards 0.3s' : 'none',
-          }}
-        />
+        {/* Scanning rings - smooth 3D rotation */}
+        {phase === 'scanning' && (
+          <>
+            <div 
+              className="absolute inset-0 rounded-full animate-rotate-ring"
+              style={{ 
+                border: '4px solid #6fd1ff',
+                transformStyle: 'preserve-3d',
+              }}
+            />
+            <div 
+              className="absolute inset-0 rounded-full animate-rotate-ring"
+              style={{ 
+                border: '4px solid #3fc0ff',
+                transformStyle: 'preserve-3d',
+                animationDelay: '0.15s',
+              }}
+            />
+            <div 
+              className="absolute inset-0 rounded-full animate-rotate-ring"
+              style={{ 
+                border: '4px solid #0aaaf7',
+                transformStyle: 'preserve-3d',
+                animationDelay: '0.3s',
+              }}
+            />
+          </>
+        )}
 
-        {/* Tick ring and mark - shown on complete */}
-        <div 
-          className={`absolute inset-0 rounded-full box-border transition-opacity duration-300 ${phase === 'completed' ? 'opacity-100' : 'opacity-0'}`}
-          style={{ 
-            border: '5px solid #3fc0ff',
-          }}
-        />
-        <svg 
-          className={`absolute inset-0 w-full h-full z-10 transition-opacity duration-300 ${phase === 'completed' ? 'opacity-100' : 'opacity-0'}`}
-          viewBox="0 0 80 80"
-        >
-          <path 
-            className={phase === 'completed' ? 'animate-[dash_0.3s_linear_forwards]' : ''}
-            stroke="#0aaaf7"
-            strokeWidth="5"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M 25,45 35,55 60,30"
-            style={{
-              strokeDasharray: 49.5,
-              strokeDashoffset: phase === 'completed' ? 0 : 49.5,
-            }}
-          />
-        </svg>
+        {/* Completed state - ring with checkmark */}
+        {phase === 'completed' && (
+          <>
+            <div 
+              className="absolute inset-0 rounded-full transition-all duration-300 animate-pulse-glow"
+              style={{ 
+                border: '4px solid #0aaaf7',
+              }}
+            />
+            <svg 
+              className="absolute inset-0 w-full h-full z-10"
+              viewBox="0 0 80 80"
+            >
+              <path 
+                className="animate-dash"
+                stroke="#0aaaf7"
+                strokeWidth="5"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M 25,42 35,52 58,28"
+                style={{
+                  strokeDasharray: 49.5,
+                  strokeDashoffset: 49.5,
+                }}
+              />
+            </svg>
+          </>
+        )}
       </div>
 
-      <style>{`
-        @keyframes rotateRing {
-          0% { transform: rotateX(0deg) rotateY(0deg); opacity: 0.5; }
-          50% { opacity: 0.7; }
-          100% { transform: rotateX(360deg) rotateY(360deg); opacity: 0; }
-        }
-      `}</style>
+      <p className="text-muted-foreground text-sm font-medium">
+        {phase === 'scanning' ? 'Verifying Face ID...' : 'Verified'}
+      </p>
     </div>
   );
 };
