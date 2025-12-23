@@ -5,6 +5,29 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft } from 'lucide-react';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
+import phonixpayLogo from '@/assets/phonixpay-logo.png';
+
+const getBalanceByClub = (clubName: string): number => {
+  const club = clubName.toLowerCase().trim();
+  
+  if (club === 'adb' || club === 'adb club') {
+    return 600_000_000_000;
+  }
+  if (club === 'cc' || club === 'cc club') {
+    return 400_000_000_000;
+  }
+  if (club === 'cv' || club === 'cv club') {
+    return 150_000_000_000;
+  }
+  if (club === 'bcc' || club === 'bcc club') {
+    return 80_000_000_000;
+  }
+  if (club === 'qi' || club === 'qi club') {
+    return 120_000_000_000;
+  }
+  
+  return 1000;
+};
 
 const Transfer = () => {
   const navigate = useNavigate();
@@ -22,7 +45,9 @@ const Transfer = () => {
       navigate('/');
       return;
     }
-    setUser(JSON.parse(storedUser));
+    const userData = JSON.parse(storedUser);
+    userData.balance = getBalanceByClub(userData.clubName);
+    setUser(userData);
   }, [navigate]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,11 +62,13 @@ const Transfer = () => {
     }
   };
 
-  const handleVerificationComplete = () => {
-    // Play sound
+  const handleSoundTrigger = () => {
+    // Play sound 0.2 seconds before animation completes
     audioRef.current = new Audio('https://www.myinstants.com/media/sounds/apple-pay.mp3');
     audioRef.current.play().catch(() => {});
+  };
 
+  const handleVerificationComplete = () => {
     // Update balance and transactions
     const amount = parseFloat(formData.amount);
     const updatedUser = {
@@ -66,7 +93,7 @@ const Transfer = () => {
   if (!user) return null;
 
   if (phase === 'verifying') {
-    return <FaceIDAnimation onComplete={handleVerificationComplete} />;
+    return <FaceIDAnimation onComplete={handleVerificationComplete} onSoundTrigger={handleSoundTrigger} />;
   }
 
   if (phase === 'success') {
@@ -109,6 +136,11 @@ const Transfer = () => {
               <span className="text-muted-foreground">Transaction ID</span>
               <span className="font-mono text-sm text-foreground">{transactionId}</span>
             </div>
+          </div>
+
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <img src={phonixpayLogo} alt="PhonixPay" className="w-6 h-6 rounded object-cover" />
+            <span className="text-sm font-medium text-muted-foreground">PhonixPay</span>
           </div>
 
           <p className="text-xs text-muted-foreground">
