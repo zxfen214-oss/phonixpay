@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, History, LogOut } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, History, LogOut } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -57,27 +57,38 @@ const Home = () => {
         </div>
 
         {/* Actions */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-3 gap-3">
           <HapticButton
             variant="outline"
-            className="h-36 flex-col gap-4 rounded-2xl glass-card hover:border-primary/50 transition-all"
+            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all"
             onClick={() => navigate('/transfer')}
           >
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-              <ArrowUpRight className="w-7 h-7 text-primary" />
+            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+              <ArrowUpRight className="w-6 h-6 text-primary" />
             </div>
-            <span className="font-semibold">Transfer</span>
+            <span className="font-semibold text-sm">Send</span>
           </HapticButton>
 
           <HapticButton
             variant="outline"
-            className="h-36 flex-col gap-4 rounded-2xl glass-card hover:border-primary/50 transition-all"
+            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all"
+            onClick={() => navigate('/receive')}
+          >
+            <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
+              <ArrowDownLeft className="w-6 h-6 text-success" />
+            </div>
+            <span className="font-semibold text-sm">Receive</span>
+          </HapticButton>
+
+          <HapticButton
+            variant="outline"
+            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all"
             onClick={() => navigate('/transactions')}
           >
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-              <History className="w-7 h-7 text-primary" />
+            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
+              <History className="w-6 h-6 text-muted-foreground" />
             </div>
-            <span className="font-semibold">Transactions</span>
+            <span className="font-semibold text-sm">History</span>
           </HapticButton>
         </div>
       </div>
