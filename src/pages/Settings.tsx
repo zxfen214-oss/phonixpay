@@ -4,7 +4,7 @@ import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield }
 import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
-import FaceIDScanner from '@/components/FaceIDScanner';
+import FaceIDAnimation from '@/components/FaceIDAnimation';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { 
@@ -29,7 +29,6 @@ const Settings = () => {
     }
     setUser(JSON.parse(storedUser));
 
-    // Check notification status
     if (isNotificationSupported()) {
       setNotificationsEnabled(getNotificationPermission() === 'granted');
     }
@@ -48,7 +47,6 @@ const Settings = () => {
       const permission = await requestNotificationPermission();
       setNotificationsEnabled(permission === 'granted');
     } else {
-      // Can't programmatically revoke, inform user
       setNotificationsEnabled(false);
     }
   };
@@ -92,7 +90,6 @@ const Settings = () => {
   };
 
   const handleChangeVerificationMethod = () => {
-    // If user has passcode set, verify it first
     if (user.passcode && user.verificationMethod === 'passcode') {
       setStep('currentPasscode');
     } else {
@@ -102,7 +99,6 @@ const Settings = () => {
 
   if (!user) return null;
 
-  // Passcode/FaceID flows
   if (step === 'currentPasscode') {
     return (
       <PasscodeInput
@@ -117,9 +113,8 @@ const Settings = () => {
 
   if (step === 'faceid') {
     return (
-      <FaceIDScanner
+      <FaceIDAnimation
         onComplete={handleFaceIDComplete}
-        onCancel={() => setStep('changeMethod')}
       />
     );
   }
@@ -154,7 +149,7 @@ const Settings = () => {
     return (
       <div className="min-h-screen bg-background p-4 md:p-6">
         <div className="max-w-md mx-auto space-y-8">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between animate-fade-in">
             <div className="flex items-center gap-4">
               <HapticButton variant="ghost" size="icon" onClick={() => setStep('main')} className="rounded-full">
                 <ArrowLeft className="w-5 h-5" />
@@ -166,9 +161,10 @@ const Settings = () => {
           <div className="space-y-4">
             <HapticButton
               variant="outline"
-              className={`w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 ${
+              className={`w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
                 user.verificationMethod === 'faceid' ? 'border-primary' : ''
               }`}
+              style={{ animationDelay: '0.1s' }}
               onClick={handleSelectFaceID}
             >
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -185,9 +181,10 @@ const Settings = () => {
 
             <HapticButton
               variant="outline"
-              className={`w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 ${
+              className={`w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
                 user.verificationMethod === 'passcode' ? 'border-primary' : ''
               }`}
+              style={{ animationDelay: '0.15s' }}
               onClick={handleSelectPasscode}
             >
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -211,7 +208,7 @@ const Settings = () => {
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between animate-fade-in">
           <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
@@ -222,7 +219,7 @@ const Settings = () => {
         </div>
 
         {/* Profile Section */}
-        <div className="glass-card rounded-2xl p-6">
+        <div className="glass-card rounded-2xl p-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full gradient-primary flex items-center justify-center">
               <span className="text-2xl font-bold text-primary-foreground">
@@ -238,11 +235,12 @@ const Settings = () => {
 
         {/* Security Section */}
         <div className="space-y-4">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2">Security</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Security</h2>
           
           <HapticButton
             variant="ghost"
-            className="w-full h-16 rounded-xl glass-card flex items-center justify-between px-4"
+            className="w-full h-16 rounded-xl glass-card flex items-center justify-between px-4 animate-fade-in-up"
+            style={{ animationDelay: '0.15s' }}
             onClick={handleChangeVerificationMethod}
           >
             <div className="flex items-center gap-4">
@@ -262,7 +260,8 @@ const Settings = () => {
           {user.verificationMethod === 'passcode' && (
             <HapticButton
               variant="ghost"
-              className="w-full h-16 rounded-xl glass-card flex items-center justify-between px-4"
+              className="w-full h-16 rounded-xl glass-card flex items-center justify-between px-4 animate-fade-in-up"
+              style={{ animationDelay: '0.2s' }}
               onClick={() => setStep('currentPasscode')}
             >
               <div className="flex items-center gap-4">
@@ -281,9 +280,9 @@ const Settings = () => {
 
         {/* Notifications Section */}
         <div className="space-y-4">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2">Notifications</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Notifications</h2>
           
-          <div className="glass-card rounded-xl p-4 flex items-center justify-between">
+          <div className="glass-card rounded-xl p-4 flex items-center justify-between animate-fade-in-up" style={{ animationDelay: '0.25s' }}>
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
                 {notificationsEnabled ? (
@@ -311,7 +310,7 @@ const Settings = () => {
         </div>
 
         {/* App Info */}
-        <div className="text-center pt-8">
+        <div className="text-center pt-8 animate-fade-in">
           <p className="text-sm text-muted-foreground">PhonixPay v1.0.0</p>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Fingerprint, KeyRound, X } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
-import FaceIDScanner from '@/components/FaceIDScanner';
+import FaceIDAnimation from '@/components/FaceIDAnimation';
 import PasscodeInput from '@/components/PasscodeInput';
 
 interface VerificationSelectorProps {
@@ -34,12 +34,11 @@ const VerificationSelector = ({
   };
 
   const handleFaceIDComplete = () => {
-    onSoundTrigger?.();
     onComplete();
   };
 
   if (method === 'faceid') {
-    return <FaceIDScanner onComplete={handleFaceIDComplete} onCancel={() => setMethod('select')} />;
+    return <FaceIDAnimation onComplete={handleFaceIDComplete} onSoundTrigger={onSoundTrigger} />;
   }
 
   if (method === 'passcode') {
