@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import FaceIDScanner from '@/components/FaceIDScanner';
+import phonixpayLogo from '@/assets/phonixpay-logo.png';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -29,7 +30,6 @@ const Register = () => {
 
   const handleCreateAccount = () => {
     if (faceIDComplete && isFormValid) {
-      // Store user data in localStorage for demo
       localStorage.setItem('phoenixpay_user', JSON.stringify({
         ...formData,
         balance: 1000,
@@ -43,9 +43,7 @@ const Register = () => {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-2">
-          <div className="w-16 h-16 mx-auto bg-primary rounded-xl flex items-center justify-center">
-            <span className="text-2xl font-bold text-primary-foreground">P</span>
-          </div>
+          <img src={phonixpayLogo} alt="PhonixPay" className="w-16 h-16 mx-auto rounded-xl object-cover" />
           <h1 className="text-2xl font-semibold text-foreground">Create Account</h1>
           <p className="text-sm text-muted-foreground">Join PhonixPay today</p>
         </div>

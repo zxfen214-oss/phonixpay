@@ -2,10 +2,33 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowUpRight, History, LogOut } from 'lucide-react';
+import phonixpayLogo from '@/assets/phonixpay-logo.png';
+
+const getBalanceByClub = (clubName: string): number => {
+  const club = clubName.toLowerCase().trim();
+  
+  if (club === 'adb' || club === 'adb club') {
+    return 600_000_000_000; // $600B
+  }
+  if (club === 'cc' || club === 'cc club') {
+    return 400_000_000_000; // $400B
+  }
+  if (club === 'cv' || club === 'cv club') {
+    return 150_000_000_000; // $150B
+  }
+  if (club === 'bcc' || club === 'bcc club') {
+    return 80_000_000_000; // $80B
+  }
+  if (club === 'qi' || club === 'qi club') {
+    return 120_000_000_000; // $120B
+  }
+  
+  return 1000; // Default balance
+};
 
 const Home = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<{ username: string; balance: number } | null>(null);
+  const [user, setUser] = useState<{ username: string; clubName: string; balance: number } | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -13,7 +36,10 @@ const Home = () => {
       navigate('/');
       return;
     }
-    setUser(JSON.parse(storedUser));
+    const userData = JSON.parse(storedUser);
+    // Set balance based on club name
+    userData.balance = getBalanceByClub(userData.clubName);
+    setUser(userData);
   }, [navigate]);
 
   const handleLogout = () => {
@@ -28,9 +54,7 @@ const Home = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-lg font-bold text-primary-foreground">P</span>
-            </div>
+            <img src={phonixpayLogo} alt="PhonixPay" className="w-10 h-10 rounded-lg object-cover" />
             <div>
               <p className="text-sm text-muted-foreground">Welcome back</p>
               <p className="font-medium text-foreground">{user.username}</p>
