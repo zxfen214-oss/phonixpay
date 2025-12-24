@@ -1,19 +1,26 @@
 import { useState, useEffect, useRef } from 'react';
-import { X, Camera, ScanLine } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, Camera, ScanLine, Download, Share2 } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
+import PhonixLogo from '@/components/PhonixLogo';
+import html2canvas from 'html2canvas';
 
 interface QRScannerProps {
-  onScan: (data: { recipient: string; amount?: number }) => void;
   onClose: () => void;
 }
 
-const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
+const QRScanner = ({ onClose }: QRScannerProps) => {
+  const navigate = useNavigate();
   const [hasCamera, setHasCamera] = useState(false);
   const [scanning, setScanning] = useState(true);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [transactionData, setTransactionData] = useState<{ recipient: string; amount: number } | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const receiptRef = useRef<HTMLDivElement>(null);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -50,21 +57,167 @@ const QRScanner = ({ onScan, onClose }: QRScannerProps) => {
     onClose();
   };
 
-  const handleScanResult = (data: { recipient: string; amount?: number }) => {
+  const processTransaction = (data: { recipient: string; amount: number }) => {
     triggerHaptic('success');
     stopCamera();
-    onScan(data);
+    setScanning(false);
+    setTransactionData(data);
+    
+    // Update user balance in localStorage
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (storedUser) {
+      const user = JSON.parse(storedUser);
+      const updatedUser = {
+        ...user,
+        balance: user.balance - data.amount,
+        transactions: [
+          {
+            id: Date.now(),
+            type: 'sent',
+            recipient: data.recipient,
+            amount: data.amount,
+            date: new Date().toISOString(),
+          },
+          ...(user.transactions || [])
+        ]
+      };
+      localStorage.setItem('phoenixpay_user', JSON.stringify(updatedUser));
+    }
+    
+    setShowSuccess(true);
   };
 
   const handleManualInput = () => {
     // Demo: simulate scanning a QR code with PhonixPay format
     const demoData = {
-      app: 'PhonixPay',
       recipient: 'demo_user',
       amount: 150,
     };
-    handleScanResult({ recipient: demoData.recipient, amount: demoData.amount });
+    processTransaction(demoData);
   };
+
+  const downloadReceipt = async () => {
+    if (!receiptRef.current) return;
+    setIsDownloading(true);
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        backgroundColor: null,
+        scale: 2,
+      });
+      const link = document.createElement('a');
+      link.download = `PhonixPay-Receipt-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      console.error('Failed to download receipt:', err);
+    }
+    setIsDownloading(false);
+  };
+
+  const shareReceipt = async () => {
+    if (!receiptRef.current) return;
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        backgroundColor: null,
+        scale: 2,
+      });
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], 'PhonixPay-Receipt.png', { type: 'image/png' });
+        if (navigator.share && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'PhonixPay Receipt',
+            text: 'Payment confirmation from PhonixPay',
+          });
+        } else {
+          downloadReceipt();
+        }
+      });
+    } catch (err) {
+      console.error('Failed to share receipt:', err);
+    }
+  };
+
+  if (showSuccess && transactionData) {
+    const now = new Date();
+    const transactionId = `PX${Date.now().toString().slice(-8)}`;
+
+    return (
+      <div className="fixed inset-0 bg-background z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div className="w-full max-w-sm space-y-6 text-center">
+          <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6 animate-fade-in">
+            <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg animate-scale-in">
+              <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </div>
+            
+            <div className="space-y-1 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+              <h1 className="text-2xl font-bold text-foreground">Transaction Successful</h1>
+              <p className="text-muted-foreground">Your payment has been processed</p>
+            </div>
+
+            <div className="glass-card rounded-2xl p-6 space-y-4 text-left animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Amount</span>
+                <span className="font-semibold text-foreground">${transactionData.amount.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">To</span>
+                <span className="font-semibold text-foreground">{transactionData.recipient}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Date</span>
+                <span className="font-semibold text-foreground">{now.toLocaleDateString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Time</span>
+                <span className="font-semibold text-foreground">{now.toLocaleTimeString()}</span>
+              </div>
+              <div className="border-t border-border pt-4 flex justify-between">
+                <span className="text-muted-foreground">Transaction ID</span>
+                <span className="font-mono text-sm text-foreground">{transactionId}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <PhonixLogo size="md" />
+              <span className="text-sm font-semibold text-muted-foreground">PhonixPay</span>
+            </div>
+          </div>
+
+          <div className="flex gap-3 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+            <HapticButton 
+              variant="outline"
+              className="flex-1 h-12 rounded-xl glass-card gap-2"
+              onClick={downloadReceipt}
+              disabled={isDownloading}
+            >
+              <Download className="w-5 h-5" />
+              Save
+            </HapticButton>
+            <HapticButton 
+              variant="outline"
+              className="flex-1 h-12 rounded-xl glass-card gap-2"
+              onClick={shareReceipt}
+            >
+              <Share2 className="w-5 h-5" />
+              Share
+            </HapticButton>
+          </div>
+
+          <HapticButton 
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up" 
+            style={{ animationDelay: '0.4s' }}
+            onClick={() => navigate('/home')}
+          >
+            Done
+          </HapticButton>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-background z-50 flex flex-col animate-fade-in">
