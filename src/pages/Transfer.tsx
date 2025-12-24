@@ -98,11 +98,7 @@ const Transfer = () => {
     setPhase('success');
   };
 
-  const handleScanResult = (data: { recipient: string; amount?: number }) => {
-    setFormData({
-      recipient: data.recipient,
-      amount: data.amount ? formatNumberWithCommas(data.amount.toString()) : '',
-    });
+  const handleScannerClose = () => {
     setShowScanner(false);
   };
 
@@ -152,7 +148,7 @@ const Transfer = () => {
   if (!user) return null;
 
   if (showScanner) {
-    return <QRScanner onScan={handleScanResult} onClose={() => setShowScanner(false)} />;
+    return <QRScanner onClose={handleScannerClose} />;
   }
 
   if (phase === 'verifying') {
