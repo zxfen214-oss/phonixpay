@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
@@ -5,6 +6,13 @@ import { HapticButton } from '@/components/HapticButton';
 
 const Index = () => {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
+    if (isLoggedIn === 'true') {
+      navigate('/home');
+    }
+  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative">

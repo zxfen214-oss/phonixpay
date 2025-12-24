@@ -29,6 +29,8 @@ const Login = () => {
     if (storedUser) {
       const user = JSON.parse(storedUser);
       if (user.username === formData.username && user.password === formData.password) {
+        // Save login session
+        localStorage.setItem('phoenixpay_logged_in', 'true');
         navigate('/home');
       } else {
         setError('Invalid credentials');

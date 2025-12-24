@@ -12,8 +12,9 @@ const Home = () => {
   const [user, setUser] = useState<{ username: string; clubName: string; balance: number } | null>(null);
 
   useEffect(() => {
+    const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
     const storedUser = localStorage.getItem('phoenixpay_user');
-    if (!storedUser) {
+    if (isLoggedIn !== 'true' || !storedUser) {
       navigate('/');
       return;
     }

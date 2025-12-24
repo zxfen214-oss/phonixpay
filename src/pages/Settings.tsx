@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
@@ -22,8 +22,9 @@ const Settings = () => {
   const [passcodeError, setPasscodeError] = useState<string>();
 
   useEffect(() => {
+    const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
     const storedUser = localStorage.getItem('phoenixpay_user');
-    if (!storedUser) {
+    if (isLoggedIn !== 'true' || !storedUser) {
       navigate('/');
       return;
     }
@@ -33,6 +34,11 @@ const Settings = () => {
       setNotificationsEnabled(getNotificationPermission() === 'granted');
     }
   }, [navigate]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('phoenixpay_logged_in');
+    navigate('/');
+  };
 
   const updateUser = (updates: any) => {
     const updatedUser = { ...user, ...updates };
@@ -309,8 +315,21 @@ const Settings = () => {
           </div>
         </div>
 
+        {/* Logout Section */}
+        <div className="pt-4">
+          <HapticButton
+            variant="destructive"
+            className="w-full h-12 rounded-xl font-semibold animate-fade-in-up"
+            style={{ animationDelay: '0.3s' }}
+            onClick={handleLogout}
+          >
+            <LogOut className="w-5 h-5 mr-2" />
+            Log Out
+          </HapticButton>
+        </div>
+
         {/* App Info */}
-        <div className="text-center pt-8 animate-fade-in">
+        <div className="text-center pt-4 animate-fade-in">
           <p className="text-sm text-muted-foreground">PhonixPay v1.0.0</p>
         </div>
       </div>
