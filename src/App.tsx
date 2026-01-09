@@ -11,6 +11,7 @@ import Transfer from "./pages/Transfer";
 import Receive from "./pages/Receive";
 import Transactions from "./pages/Transactions";
 import TransactionLookup from "./pages/TransactionLookup";
+import VirtualCards from "./pages/VirtualCards";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -31,6 +32,7 @@ const App = () => (
           <Route path="/receive" element={<Receive />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/transaction-lookup" element={<TransactionLookup />} />
+          <Route path="/virtual-cards" element={<VirtualCards />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

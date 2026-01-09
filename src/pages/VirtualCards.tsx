@@ -1,0 +1,416 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
+import { HapticButton } from '@/components/HapticButton';
+import { triggerHaptic } from '@/lib/haptics';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+interface VirtualCard {
+  id: string;
+  type: 'debit' | 'credit';
+  cardNumber: string;
+  expiryMonth: string;
+  expiryYear: string;
+  cvv: string;
+  cardholderName: string;
+  createdAt: string;
+  isActive: boolean;
+  color: string;
+}
+
+const CARD_COLORS = [
+  'from-blue-600 to-blue-800',
+  'from-purple-600 to-purple-800',
+  'from-emerald-600 to-emerald-800',
+  'from-orange-500 to-red-600',
+  'from-pink-500 to-rose-600',
+  'from-cyan-500 to-blue-600',
+];
+
+const VirtualCards = () => {
+  const navigate = useNavigate();
+  const [cards, setCards] = useState<VirtualCard[]>([]);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedCardType, setSelectedCardType] = useState<'debit' | 'credit'>('debit');
+  const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set());
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (isLoggedIn !== 'true' || !storedUser) {
+      navigate('/');
+      return;
+    }
+    const user = JSON.parse(storedUser);
+    setCards(user.virtualCards || []);
+  }, [navigate]);
+
+  const generateCardNumber = () => {
+    const segments = [];
+    for (let i = 0; i < 4; i++) {
+      segments.push(Math.floor(1000 + Math.random() * 9000).toString());
+    }
+    return segments.join('');
+  };
+
+  const generateCVV = () => {
+    return Math.floor(100 + Math.random() * 900).toString();
+  };
+
+  const generateExpiry = () => {
+    const now = new Date();
+    const futureYear = now.getFullYear() + 3 + Math.floor(Math.random() * 3);
+    const month = (Math.floor(Math.random() * 12) + 1).toString().padStart(2, '0');
+    return { month, year: futureYear.toString().slice(-2) };
+  };
+
+  const createCard = () => {
+    triggerHaptic('success');
+    
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) return;
+    
+    const user = JSON.parse(storedUser);
+    const expiry = generateExpiry();
+    
+    const newCard: VirtualCard = {
+      id: `card_${Date.now()}`,
+      type: selectedCardType,
+      cardNumber: generateCardNumber(),
+      expiryMonth: expiry.month,
+      expiryYear: expiry.year,
+      cvv: generateCVV(),
+      cardholderName: user.username.toUpperCase(),
+      createdAt: new Date().toISOString(),
+      isActive: true,
+      color: CARD_COLORS[Math.floor(Math.random() * CARD_COLORS.length)],
+    };
+
+    const updatedCards = [...cards, newCard];
+    setCards(updatedCards);
+    
+    user.virtualCards = updatedCards;
+    localStorage.setItem('phoenixpay_user', JSON.stringify(user));
+    
+    setShowCreateModal(false);
+  };
+
+  const deleteCard = (cardId: string) => {
+    triggerHaptic('medium');
+    
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) return;
+    
+    const user = JSON.parse(storedUser);
+    const updatedCards = cards.filter(c => c.id !== cardId);
+    setCards(updatedCards);
+    
+    user.virtualCards = updatedCards;
+    localStorage.setItem('phoenixpay_user', JSON.stringify(user));
+    setDeleteCardId(null);
+  };
+
+  const toggleReveal = (cardId: string) => {
+    triggerHaptic('light');
+    const newRevealed = new Set(revealedCards);
+    if (newRevealed.has(cardId)) {
+      newRevealed.delete(cardId);
+    } else {
+      newRevealed.add(cardId);
+    }
+    setRevealedCards(newRevealed);
+  };
+
+  const copyToClipboard = (text: string, fieldId: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(fieldId);
+    triggerHaptic('light');
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const formatCardNumber = (number: string, revealed: boolean) => {
+    if (revealed) {
+      return number.replace(/(.{4})/g, '$1 ').trim();
+    }
+    return '•••• •••• •••• ' + number.slice(-4);
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4 md:p-6">
+      <div className="max-w-md mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between animate-fade-in">
+          <div className="flex items-center gap-4">
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
+              <ArrowLeft className="w-5 h-5" />
+            </HapticButton>
+            <h1 className="text-xl font-bold text-foreground">Virtual Cards</h1>
+          </div>
+          <div className="flex items-center gap-1">
+            <HapticButton 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setShowCreateModal(true)} 
+              className="rounded-full"
+            >
+              <Plus className="w-5 h-5" />
+            </HapticButton>
+            <ThemeToggle />
+          </div>
+        </div>
+
+        {/* Cards List */}
+        {cards.length === 0 ? (
+          <div className="text-center py-16 animate-fade-in-up">
+            <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
+              <CreditCard className="w-10 h-10 text-muted-foreground" />
+            </div>
+            <p className="font-semibold text-foreground">No Virtual Cards</p>
+            <p className="text-sm text-muted-foreground mt-1 mb-6">Create your first virtual card</p>
+            <HapticButton 
+              className="gradient-primary rounded-xl px-6 h-12"
+              onClick={() => setShowCreateModal(true)}
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Create Card
+            </HapticButton>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {cards.map((card, index) => {
+              const isRevealed = revealedCards.has(card.id);
+              return (
+                <div 
+                  key={card.id} 
+                  className="animate-fade-in-up"
+                  style={{ animationDelay: `${index * 0.1}s` }}
+                >
+                  {/* Card Visual */}
+                  <div className={`relative rounded-2xl p-6 bg-gradient-to-br ${card.color} text-white shadow-xl overflow-hidden`}>
+                    {/* Background Pattern */}
+                    <div className="absolute inset-0 opacity-10">
+                      <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full border-4 border-white" />
+                      <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full border-4 border-white" />
+                    </div>
+                    
+                    <div className="relative space-y-6">
+                      {/* Card Header */}
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="text-xs opacity-75 uppercase tracking-wider">PhonixPay</p>
+                          <p className="text-sm font-medium capitalize">{card.type} Card</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <HapticButton 
+                            variant="ghost" 
+                            size="icon"
+                            className="text-white hover:bg-white/20 rounded-full h-8 w-8"
+                            onClick={() => toggleReveal(card.id)}
+                          >
+                            {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </HapticButton>
+                          <HapticButton 
+                            variant="ghost" 
+                            size="icon"
+                            className="text-white hover:bg-white/20 rounded-full h-8 w-8"
+                            onClick={() => setDeleteCardId(card.id)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </HapticButton>
+                        </div>
+                      </div>
+
+                      {/* Card Number */}
+                      <div 
+                        className="flex items-center gap-2 cursor-pointer group"
+                        onClick={() => isRevealed && copyToClipboard(card.cardNumber, `num_${card.id}`)}
+                      >
+                        <p className="text-xl font-mono tracking-wider">
+                          {formatCardNumber(card.cardNumber, isRevealed)}
+                        </p>
+                        {isRevealed && (
+                          copiedField === `num_${card.id}` ? (
+                            <Check className="w-4 h-4 text-green-300" />
+                          ) : (
+                            <Copy className="w-4 h-4 opacity-0 group-hover:opacity-75 transition-opacity" />
+                          )
+                        )}
+                      </div>
+
+                      {/* Card Footer */}
+                      <div className="flex items-end justify-between">
+                        <div>
+                          <p className="text-xs opacity-75 uppercase">Card Holder</p>
+                          <p className="font-medium">{card.cardholderName}</p>
+                        </div>
+                        <div className="flex gap-6">
+                          <div>
+                            <p className="text-xs opacity-75 uppercase">Expires</p>
+                            <p className="font-medium font-mono">{card.expiryMonth}/{card.expiryYear}</p>
+                          </div>
+                          <div 
+                            className="cursor-pointer group"
+                            onClick={() => isRevealed && copyToClipboard(card.cvv, `cvv_${card.id}`)}
+                          >
+                            <p className="text-xs opacity-75 uppercase">CVV</p>
+                            <div className="flex items-center gap-1">
+                              <p className="font-medium font-mono">
+                                {isRevealed ? card.cvv : '•••'}
+                              </p>
+                              {isRevealed && (
+                                copiedField === `cvv_${card.id}` ? (
+                                  <Check className="w-3 h-3 text-green-300" />
+                                ) : (
+                                  <Copy className="w-3 h-3 opacity-0 group-hover:opacity-75 transition-opacity" />
+                                )
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Card Details */}
+                  <div className="mt-3 px-2">
+                    <p className="text-xs text-muted-foreground">
+                      Created {new Date(card.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Add Another Card Button */}
+            <HapticButton 
+              variant="outline"
+              className="w-full h-16 rounded-2xl glass-card border-dashed"
+              onClick={() => setShowCreateModal(true)}
+            >
+              <Plus className="w-5 h-5 mr-2" />
+              Add Another Card
+            </HapticButton>
+          </div>
+        )}
+      </div>
+
+      {/* Create Card Modal */}
+      {showCreateModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setShowCreateModal(false)}
+        >
+          <div 
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <CreditCard className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Create Virtual Card</h2>
+              <p className="text-sm text-muted-foreground mt-1">Choose your card type</p>
+            </div>
+
+            <div className="space-y-3">
+              <HapticButton
+                variant={selectedCardType === 'debit' ? 'default' : 'outline'}
+                className={`w-full h-16 rounded-xl justify-start gap-4 px-4 ${
+                  selectedCardType === 'debit' ? 'gradient-primary' : 'glass-card'
+                }`}
+                onClick={() => setSelectedCardType('debit')}
+              >
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  selectedCardType === 'debit' ? 'bg-white/20' : 'bg-primary/10'
+                }`}>
+                  <CreditCard className={`w-5 h-5 ${selectedCardType === 'debit' ? 'text-white' : 'text-primary'}`} />
+                </div>
+                <div className="text-left">
+                  <p className={`font-semibold ${selectedCardType === 'debit' ? 'text-white' : 'text-foreground'}`}>
+                    Debit Card
+                  </p>
+                  <p className={`text-xs ${selectedCardType === 'debit' ? 'text-white/75' : 'text-muted-foreground'}`}>
+                    Linked to your balance
+                  </p>
+                </div>
+              </HapticButton>
+
+              <HapticButton
+                variant={selectedCardType === 'credit' ? 'default' : 'outline'}
+                className={`w-full h-16 rounded-xl justify-start gap-4 px-4 ${
+                  selectedCardType === 'credit' ? 'gradient-primary' : 'glass-card'
+                }`}
+                onClick={() => setSelectedCardType('credit')}
+              >
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  selectedCardType === 'credit' ? 'bg-white/20' : 'bg-primary/10'
+                }`}>
+                  <CreditCard className={`w-5 h-5 ${selectedCardType === 'credit' ? 'text-white' : 'text-primary'}`} />
+                </div>
+                <div className="text-left">
+                  <p className={`font-semibold ${selectedCardType === 'credit' ? 'text-white' : 'text-foreground'}`}>
+                    Credit Card
+                  </p>
+                  <p className={`text-xs ${selectedCardType === 'credit' ? 'text-white/75' : 'text-muted-foreground'}`}>
+                    With credit limit
+                  </p>
+                </div>
+              </HapticButton>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => setShowCreateModal(false)}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton 
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={createCard}
+              >
+                Create
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteCardId} onOpenChange={() => setDeleteCardId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Virtual Card?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The card will be permanently deleted and cannot be recovered.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => deleteCardId && deleteCard(deleteCardId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+export default VirtualCards;
