@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, History, Settings } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, History, Settings, CreditCard } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -54,41 +54,53 @@ const Home = () => {
         </div>
 
         {/* Actions */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-4 gap-2">
           <HapticButton
             variant="outline"
-            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            className="h-24 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
             style={{ animationDelay: '0.2s' }}
             onClick={() => navigate('/transfer')}
           >
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-              <ArrowUpRight className="w-6 h-6 text-primary" />
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <ArrowUpRight className="w-5 h-5 text-primary" />
             </div>
-            <span className="font-semibold text-sm">Send</span>
+            <span className="font-semibold text-xs">Send</span>
           </HapticButton>
 
           <HapticButton
             variant="outline"
-            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            className="h-24 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
             style={{ animationDelay: '0.25s' }}
             onClick={() => navigate('/receive')}
           >
-            <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
-              <ArrowDownLeft className="w-6 h-6 text-success" />
+            <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center">
+              <ArrowDownLeft className="w-5 h-5 text-success" />
             </div>
-            <span className="font-semibold text-sm">Receive</span>
+            <span className="font-semibold text-xs">Receive</span>
           </HapticButton>
 
           <HapticButton
             variant="outline"
-            className="h-28 flex-col gap-3 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            className="h-24 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
             style={{ animationDelay: '0.3s' }}
+            onClick={() => navigate('/virtual-cards')}
+          >
+            <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center">
+              <CreditCard className="w-5 h-5 text-accent" />
+            </div>
+            <span className="font-semibold text-xs">Cards</span>
+          </HapticButton>
+
+          <HapticButton
+            variant="outline"
+            className="h-24 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            style={{ animationDelay: '0.35s' }}
             onClick={() => navigate('/transactions')}
           >
-            <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-              <History className="w-6 h-6 text-muted-foreground" />
+            <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+              <History className="w-5 h-5 text-muted-foreground" />
             </div>
-            <span className="font-semibold text-sm">History</span>
+            <span className="font-semibold text-xs">History</span>
           </HapticButton>
         </div>
       </div>
