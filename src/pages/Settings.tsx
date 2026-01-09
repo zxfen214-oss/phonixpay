@@ -5,6 +5,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
+import ProfilePictureUpload from '@/components/ProfilePictureUpload';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { 
@@ -227,11 +228,11 @@ const Settings = () => {
         {/* Profile Section */}
         <div className="glass-card rounded-2xl p-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full gradient-primary flex items-center justify-center">
-              <span className="text-2xl font-bold text-primary-foreground">
-                {user.username?.charAt(0).toUpperCase()}
-              </span>
-            </div>
+            <ProfilePictureUpload
+              currentAvatarUrl={user.avatarUrl}
+              username={user.username}
+              onUploadComplete={(url) => updateUser({ avatarUrl: url })}
+            />
             <div>
               <p className="font-semibold text-lg text-foreground">@{user.username}</p>
               <p className="text-sm text-muted-foreground">{user.clubName}</p>

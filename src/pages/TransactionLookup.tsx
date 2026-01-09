@@ -1,0 +1,155 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Search, Receipt } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
+import { HapticButton } from '@/components/HapticButton';
+import { Input } from '@/components/ui/input';
+import { triggerHaptic } from '@/lib/haptics';
+
+interface Transaction {
+  id: number;
+  transactionId: string;
+  type: 'sent' | 'received';
+  recipient: string;
+  amount: number;
+  date: string;
+}
+
+const TransactionLookup = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialId = searchParams.get('id') || '';
+  
+  const [searchId, setSearchId] = useState(initialId);
+  const [transaction, setTransaction] = useState<Transaction | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const handleSearch = () => {
+    if (!searchId.trim()) return;
+    
+    triggerHaptic('light');
+    setHasSearched(true);
+    
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) {
+      setNotFound(true);
+      return;
+    }
+    
+    const user = JSON.parse(storedUser);
+    const transactions = user.transactions || [];
+    
+    const found = transactions.find((tx: Transaction) => 
+      tx.transactionId?.toLowerCase() === searchId.toLowerCase() ||
+      tx.transactionId?.includes(searchId) ||
+      searchId.includes(tx.transactionId || '')
+    );
+    
+    if (found) {
+      setTransaction(found);
+      setNotFound(false);
+      triggerHaptic('success');
+    } else {
+      setTransaction(null);
+      setNotFound(true);
+      triggerHaptic('error');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4 md:p-6">
+      <div className="max-w-md mx-auto space-y-6">
+        <div className="flex items-center justify-between animate-fade-in">
+          <div className="flex items-center gap-4">
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/transactions')} className="rounded-full">
+              <ArrowLeft className="w-5 h-5" />
+            </HapticButton>
+            <h1 className="text-xl font-bold text-foreground">Find Transaction</h1>
+          </div>
+          <ThemeToggle />
+        </div>
+
+        {/* Search Box */}
+        <div className="space-y-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Input
+              value={searchId}
+              onChange={(e) => setSearchId(e.target.value)}
+              placeholder="Enter Transaction ID (e.g., PX12345678)"
+              className="pl-12 h-14 rounded-xl glass-card"
+              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            />
+          </div>
+          <HapticButton 
+            className="w-full h-12 rounded-xl gradient-primary"
+            onClick={handleSearch}
+          >
+            Search
+          </HapticButton>
+        </div>
+
+        {/* Result */}
+        {hasSearched && (
+          <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+            {transaction ? (
+              <div className="glass-card rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
+                    <Receipt className="w-6 h-6 text-success" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground">Transaction Found</p>
+                    <p className="text-sm text-muted-foreground font-mono">{transaction.transactionId}</p>
+                  </div>
+                </div>
+                
+                <div className="border-t border-border pt-4 space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Type</span>
+                    <span className="font-semibold text-foreground capitalize">{transaction.type}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      {transaction.type === 'sent' ? 'To' : 'From'}
+                    </span>
+                    <span className="font-semibold text-foreground">{transaction.recipient}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-semibold text-foreground">
+                      {transaction.type === 'sent' ? '-' : '+'}${transaction.amount.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Date</span>
+                    <span className="font-semibold text-foreground">
+                      {new Date(transaction.date).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Time</span>
+                    <span className="font-semibold text-foreground">
+                      {new Date(transaction.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : notFound ? (
+              <div className="text-center py-12 glass-card rounded-2xl">
+                <div className="w-16 h-16 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
+                  <Search className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <p className="font-semibold text-foreground">Transaction Not Found</p>
+                <p className="text-sm text-muted-foreground mt-1">Check the ID and try again</p>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default TransactionLookup;
