@@ -10,6 +10,7 @@ import Home from "./pages/Home";
 import Transfer from "./pages/Transfer";
 import Receive from "./pages/Receive";
 import Transactions from "./pages/Transactions";
+import TransactionLookup from "./pages/TransactionLookup";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/transfer" element={<Transfer />} />
           <Route path="/receive" element={<Receive />} />
           <Route path="/transactions" element={<Transactions />} />
+          <Route path="/transaction-lookup" element={<TransactionLookup />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

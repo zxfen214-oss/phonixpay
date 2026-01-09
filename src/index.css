@@ -127,4 +127,23 @@
   .animate-shake {
     animation: shake 0.4s ease-in-out;
   }
+
+  /* QR Scanner styling */
+  #qr-reader {
+    border: none !important;
+  }
+  
+  #qr-reader video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+  
+  #qr-reader__scan_region {
+    background: transparent !important;
+  }
+  
+  #qr-reader__dashboard {
+    display: none !important;
+  }
 }

@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       profiles: {
         Row: {
+          avatar_url: string | null
           balance: number
           club_name: string
           created_at: string
@@ -27,6 +28,7 @@ export type Database = {
           verification_method: string | null
         }
         Insert: {
+          avatar_url?: string | null
           balance?: number
           club_name: string
           created_at?: string
@@ -38,6 +40,7 @@ export type Database = {
           verification_method?: string | null
         }
         Update: {
+          avatar_url?: string | null
           balance?: number
           club_name?: string
           created_at?: string

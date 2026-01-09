@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Camera, ScanLine, Download, Share2 } from 'lucide-react';
+import { X, Camera, Download, Share2 } from 'lucide-react';
+import { Html5Qrcode } from 'html5-qrcode';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import PhonixLogo from '@/components/PhonixLogo';
@@ -10,57 +11,113 @@ interface QRScannerProps {
   onClose: () => void;
 }
 
+interface QRData {
+  type: 'phonixpay';
+  recipient: string;
+  amount: number;
+}
+
 const QRScanner = ({ onClose }: QRScannerProps) => {
   const navigate = useNavigate();
-  const [hasCamera, setHasCamera] = useState(false);
-  const [scanning, setScanning] = useState(true);
+  const [hasCamera, setHasCamera] = useState(true);
   const [showSuccess, setShowSuccess] = useState(false);
   const [transactionData, setTransactionData] = useState<{ recipient: string; amount: number } | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const receiptRef = useRef<HTMLDivElement>(null);
+  const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
+  const scannerContainerRef = useRef<HTMLDivElement>(null);
+  const [transactionId, setTransactionId] = useState<string>('');
 
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
+  const stopScanner = async () => {
+    if (html5QrCodeRef.current) {
+      try {
+        const state = html5QrCodeRef.current.getState();
+        if (state === 2) { // SCANNING state
+          await html5QrCodeRef.current.stop();
+        }
+      } catch (err) {
+        console.log('Scanner already stopped');
+      }
     }
   };
 
   useEffect(() => {
-    const startCamera = async () => {
+    const startScanner = async () => {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: 640, height: 480 }
-        });
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          setHasCamera(true);
-        }
+        const html5QrCode = new Html5Qrcode('qr-reader');
+        html5QrCodeRef.current = html5QrCode;
+
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+          },
+          (decodedText) => {
+            handleScan(decodedText);
+          },
+          () => {
+            // QR code not detected - ignore
+          }
+        );
+        setHasCamera(true);
       } catch (err) {
-        console.log('Camera not available');
+        console.log('Camera not available:', err);
         setHasCamera(false);
       }
     };
-    startCamera();
+
+    startScanner();
 
     return () => {
-      stopCamera();
+      stopScanner();
     };
   }, []);
 
-  const handleClose = () => {
-    stopCamera();
+  const handleClose = async () => {
+    await stopScanner();
     onClose();
+  };
+
+  const handleScan = async (data: string) => {
+    try {
+      // Try to parse as PhonixPay QR format
+      let qrData: QRData;
+      
+      try {
+        qrData = JSON.parse(data);
+      } catch {
+        // If not JSON, try to parse as simple format "username:amount"
+        const parts = data.split(':');
+        if (parts.length === 2) {
+          qrData = {
+            type: 'phonixpay',
+            recipient: parts[0],
+            amount: parseFloat(parts[1])
+          };
+        } else {
+          throw new Error('Invalid QR format');
+        }
+      }
+
+      if (qrData.type !== 'phonixpay' || !qrData.recipient || !qrData.amount) {
+        setError('Invalid PhonixPay QR code');
+        return;
+      }
+
+      await stopScanner();
+      processTransaction({ recipient: qrData.recipient, amount: qrData.amount });
+    } catch (err) {
+      setError('Could not read QR code. Please try again.');
+      setTimeout(() => setError(null), 3000);
+    }
   };
 
   const processTransaction = (data: { recipient: string; amount: number }) => {
     triggerHaptic('success');
-    stopCamera();
-    setScanning(false);
+    const txId = `PX${Date.now().toString().slice(-8)}`;
+    setTransactionId(txId);
     setTransactionData(data);
     
     // Update user balance in localStorage
@@ -73,6 +130,7 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
         transactions: [
           {
             id: Date.now(),
+            transactionId: txId,
             type: 'sent',
             recipient: data.recipient,
             amount: data.amount,
@@ -87,8 +145,8 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
     setShowSuccess(true);
   };
 
-  const handleManualInput = () => {
-    // Demo: simulate scanning a QR code with PhonixPay format
+  const handleDemoScan = async () => {
+    await stopScanner();
     const demoData = {
       recipient: 'demo_user',
       amount: 150,
@@ -105,7 +163,7 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
         scale: 2,
       });
       const link = document.createElement('a');
-      link.download = `PhonixPay-Receipt-${Date.now()}.png`;
+      link.download = `PhonixPay-Receipt-${transactionId}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
     } catch (err) {
@@ -123,7 +181,7 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
       });
       canvas.toBlob(async (blob) => {
         if (!blob) return;
-        const file = new File([blob], 'PhonixPay-Receipt.png', { type: 'image/png' });
+        const file = new File([blob], `PhonixPay-Receipt-${transactionId}.png`, { type: 'image/png' });
         if (navigator.share && navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
@@ -141,7 +199,6 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
 
   if (showSuccess && transactionData) {
     const now = new Date();
-    const transactionId = `PX${Date.now().toString().slice(-8)}`;
 
     return (
       <div className="fixed inset-0 bg-background z-50 flex items-center justify-center p-4 animate-fade-in">
@@ -230,41 +287,25 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
       </div>
 
       {/* Scanner Area */}
-      <div className="flex-1 relative flex items-center justify-center bg-black">
-        {hasCamera ? (
-          <>
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <canvas ref={canvasRef} className="hidden" />
-          </>
-        ) : (
-          <div className="flex flex-col items-center gap-4 text-white animate-fade-in">
+      <div className="flex-1 relative flex items-center justify-center bg-black overflow-hidden" ref={scannerContainerRef}>
+        <div id="qr-reader" className="w-full h-full" />
+        
+        {!hasCamera && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 text-white animate-fade-in bg-black">
             <Camera className="w-16 h-16 opacity-50" />
             <p className="text-sm opacity-75">Camera not available</p>
           </div>
         )}
 
-        {/* Scanning Frame */}
-        <div className="relative w-64 h-64 z-10">
-          {/* Corner brackets */}
-          <div className="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-primary rounded-tl-lg" />
-          <div className="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-primary rounded-tr-lg" />
-          <div className="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-primary rounded-bl-lg" />
-          <div className="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-primary rounded-br-lg" />
-
-          {/* Scanning line animation */}
-          {scanning && (
-            <div className="absolute left-2 right-2 h-0.5 bg-primary animate-scan-line" />
-          )}
-        </div>
+        {/* Error message */}
+        {error && (
+          <div className="absolute top-4 left-4 right-4 bg-destructive text-destructive-foreground p-3 rounded-lg text-center text-sm">
+            {error}
+          </div>
+        )}
 
         {/* Overlay text */}
-        <div className="absolute bottom-8 left-0 right-0 text-center">
+        <div className="absolute bottom-8 left-0 right-0 text-center pointer-events-none">
           <p className="text-white text-sm font-medium bg-black/50 py-2 px-4 rounded-full inline-block">
             Point camera at PhonixPay QR code
           </p>
@@ -276,9 +317,9 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
         <HapticButton
           variant="outline"
           className="w-full h-12 rounded-xl glass-card"
-          onClick={handleManualInput}
+          onClick={handleDemoScan}
         >
-          <ScanLine className="w-5 h-5 mr-2" />
+          <Camera className="w-5 h-5 mr-2" />
           Simulate Scan (Demo)
         </HapticButton>
       </div>

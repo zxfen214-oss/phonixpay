@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 
 interface Transaction {
   id: number;
+  transactionId?: string;
   type: 'sent' | 'received';
   recipient: string;
   amount: number;
@@ -36,7 +37,12 @@ const Transactions = () => {
             </HapticButton>
             <h1 className="text-xl font-bold text-foreground">Transactions</h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/transaction-lookup')} className="rounded-full">
+              <Search className="w-5 h-5" />
+            </HapticButton>
+            <ThemeToggle />
+          </div>
         </div>
 
         {transactions.length === 0 ? (
@@ -52,7 +58,8 @@ const Transactions = () => {
             {transactions.map((tx) => (
               <div 
                 key={tx.id}
-                className="flex items-center gap-4 p-4 glass-card rounded-xl"
+                className="flex items-center gap-4 p-4 glass-card rounded-xl cursor-pointer hover:border-primary/50 transition-colors"
+                onClick={() => tx.transactionId && navigate(`/transaction-lookup?id=${tx.transactionId}`)}
               >
                 <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                   <ArrowUpRight className="w-6 h-6 text-primary" />
@@ -64,6 +71,9 @@ const Transactions = () => {
                   <p className="text-sm text-muted-foreground">
                     {new Date(tx.date).toLocaleDateString()} · {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </p>
+                  {tx.transactionId && (
+                    <p className="text-xs text-muted-foreground font-mono">{tx.transactionId}</p>
+                  )}
                 </div>
                 <p className="font-bold text-foreground">
                   -${tx.amount.toLocaleString()}
