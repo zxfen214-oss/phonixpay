@@ -1,6 +1,4 @@
 import phonixpayLogo from '@/assets/phonixpay-logo.png';
-import phonixpayLogoDark from '@/assets/phonixpay-logo-dark.png';
-import { useEffect, useState } from 'react';
 
 interface PhonixLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -15,27 +13,11 @@ const sizeClasses = {
 };
 
 const PhonixLogo = ({ size = 'md', className = '' }: PhonixLogoProps) => {
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    const checkDark = () => {
-      setIsDark(document.documentElement.classList.contains('dark'));
-    };
-    checkDark();
-    
-    const observer = new MutationObserver(checkDark);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    
-    return () => observer.disconnect();
-  }, []);
-
-  const logo = isDark ? phonixpayLogoDark : phonixpayLogo;
-
   return (
     <img 
-      src={logo} 
+      src={phonixpayLogo} 
       alt="PhonixPay" 
-      className={`${sizeClasses[size]} rounded-2xl object-cover shadow-xl ${className}`}
+      className={`${sizeClasses[size]} rounded-2xl object-cover ${className}`}
     />
   );
 };

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 
 interface Transaction {
@@ -41,7 +40,6 @@ const Transactions = () => {
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/transaction-lookup')} className="rounded-full">
               <Search className="w-5 h-5" />
             </HapticButton>
-            <ThemeToggle />
           </div>
         </div>
 

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Receipt } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { triggerHaptic } from '@/lib/haptics';
@@ -60,14 +59,13 @@ const TransactionLookup = () => {
   return (
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-6">
-        <div className="flex items-center justify-between animate-fade-in">
+        <div className="flex items-center animate-fade-in">
           <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/transactions')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
             </HapticButton>
             <h1 className="text-xl font-bold text-foreground">Find Transaction</h1>
           </div>
-          <ThemeToggle />
         </div>
 
         {/* Search Box */}

@@ -3,7 +3,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Download, Share2, ScanLine } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
@@ -263,7 +262,6 @@ const Transfer = () => {
             >
               <ScanLine className="w-5 h-5" />
             </HapticButton>
-            <ThemeToggle />
           </div>
         </div>
 

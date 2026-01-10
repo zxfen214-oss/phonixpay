@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
@@ -287,7 +286,6 @@ const VirtualCards = () => {
             >
               <Plus className="w-5 h-5" />
             </HapticButton>
-            <ThemeToggle />
           </div>
         </div>
 
