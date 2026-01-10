@@ -110,7 +110,13 @@ const Login = () => {
             Continue
           </HapticButton>
 
-          <p className="text-center text-sm text-muted-foreground pt-2">
+          <div className="text-center pt-2">
+            <Link to="/forgot-password" className="text-sm text-primary hover:underline font-medium">
+              Forgot Password?
+            </Link>
+          </div>
+
+          <p className="text-center text-sm text-muted-foreground">
             Don't have an account?{' '}
             <Link to="/register" className="text-primary hover:underline font-medium">
               Register

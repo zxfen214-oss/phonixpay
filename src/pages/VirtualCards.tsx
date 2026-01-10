@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil } from 'lucide-react';
 import ThemeToggle from '@/components/ThemeToggle';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +19,7 @@ import {
 
 interface VirtualCard {
   id: string;
-  type: 'debit' | 'credit';
+  type: 'debit' | 'credit' | 'amex';
   cardNumber: string;
   expiryMonth: string;
   expiryYear: string;
@@ -26,6 +28,8 @@ interface VirtualCard {
   createdAt: string;
   isActive: boolean;
   color: string;
+  nickname?: string;
+  isImported?: boolean;
 }
 
 const CARD_COLORS = [
@@ -37,14 +41,22 @@ const CARD_COLORS = [
   'from-cyan-500 to-blue-600',
 ];
 
+const AMEX_COLOR = 'from-slate-600 to-slate-900';
+
 const VirtualCards = () => {
   const navigate = useNavigate();
   const [cards, setCards] = useState<VirtualCard[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [showNicknameModal, setShowNicknameModal] = useState<string | null>(null);
   const [selectedCardType, setSelectedCardType] = useState<'debit' | 'credit'>('debit');
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set());
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
+  const [importKey, setImportKey] = useState('');
+  const [importError, setImportError] = useState('');
+  const [nicknameInput, setNicknameInput] = useState('');
+  const [createNickname, setCreateNickname] = useState('');
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -65,7 +77,19 @@ const VirtualCards = () => {
     return segments.join('');
   };
 
-  const generateCVV = () => {
+  const generateAmexNumber = () => {
+    const prefix = Math.random() > 0.5 ? '37' : '34';
+    let rest = '';
+    for (let i = 0; i < 13; i++) {
+      rest += Math.floor(Math.random() * 10).toString();
+    }
+    return prefix + rest;
+  };
+
+  const generateCVV = (isAmex = false) => {
+    if (isAmex) {
+      return Math.floor(1000 + Math.random() * 9000).toString();
+    }
     return Math.floor(100 + Math.random() * 900).toString();
   };
 
@@ -74,6 +98,72 @@ const VirtualCards = () => {
     const futureYear = now.getFullYear() + 3 + Math.floor(Math.random() * 3);
     const month = (Math.floor(Math.random() * 12) + 1).toString().padStart(2, '0');
     return { month, year: futureYear.toString().slice(-2) };
+  };
+
+  const validateImportKey = (key: string) => {
+    const pattern = /^PPP-[A-Z]{4}-\d{4}$/;
+    return pattern.test(key.toUpperCase());
+  };
+
+  const importAmexCard = () => {
+    const formattedKey = importKey.toUpperCase();
+    
+    if (!validateImportKey(formattedKey)) {
+      setImportError('Invalid key format. Use PPP-XXXX-9999');
+      return;
+    }
+
+    triggerHaptic('success');
+    
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) return;
+    
+    const user = JSON.parse(storedUser);
+    const expiry = generateExpiry();
+    
+    const newCard: VirtualCard = {
+      id: `card_${Date.now()}`,
+      type: 'amex',
+      cardNumber: generateAmexNumber(),
+      expiryMonth: expiry.month,
+      expiryYear: expiry.year,
+      cvv: generateCVV(true),
+      cardholderName: user.username.toUpperCase(),
+      createdAt: new Date().toISOString(),
+      isActive: true,
+      color: AMEX_COLOR,
+      nickname: 'American Express',
+      isImported: true,
+    };
+
+    const updatedCards = [...cards, newCard];
+    setCards(updatedCards);
+    
+    user.virtualCards = updatedCards;
+    localStorage.setItem('phoenixpay_user', JSON.stringify(user));
+    
+    setShowImportModal(false);
+    setImportKey('');
+    setImportError('');
+  };
+
+  const updateNickname = (cardId: string) => {
+    triggerHaptic('light');
+    
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) return;
+    
+    const user = JSON.parse(storedUser);
+    const updatedCards = cards.map(c => 
+      c.id === cardId ? { ...c, nickname: nicknameInput.trim() || undefined } : c
+    );
+    setCards(updatedCards);
+    
+    user.virtualCards = updatedCards;
+    localStorage.setItem('phoenixpay_user', JSON.stringify(user));
+    
+    setShowNicknameModal(null);
+    setNicknameInput('');
   };
 
   const createCard = () => {
@@ -96,6 +186,7 @@ const VirtualCards = () => {
       createdAt: new Date().toISOString(),
       isActive: true,
       color: CARD_COLORS[Math.floor(Math.random() * CARD_COLORS.length)],
+      nickname: createNickname.trim() || undefined,
     };
 
     const updatedCards = [...cards, newCard];
@@ -105,6 +196,7 @@ const VirtualCards = () => {
     localStorage.setItem('phoenixpay_user', JSON.stringify(user));
     
     setShowCreateModal(false);
+    setCreateNickname('');
   };
 
   const deleteCard = (cardId: string) => {
@@ -140,11 +232,30 @@ const VirtualCards = () => {
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const formatCardNumber = (number: string, revealed: boolean) => {
+  const formatCardNumber = (number: string, revealed: boolean, isAmex = false) => {
     if (revealed) {
+      if (isAmex) {
+        return `${number.slice(0, 4)} ${number.slice(4, 10)} ${number.slice(10)}`;
+      }
       return number.replace(/(.{4})/g, '$1 ').trim();
     }
+    if (isAmex) {
+      return '•••• •••••• ' + number.slice(-5);
+    }
     return '•••• •••• •••• ' + number.slice(-4);
+  };
+
+  const getCardTypeLabel = (type: 'debit' | 'credit' | 'amex') => {
+    switch (type) {
+      case 'amex': return 'American Express';
+      case 'credit': return 'Credit Card';
+      case 'debit': return 'Debit Card';
+    }
+  };
+
+  const openNicknameModal = (card: VirtualCard) => {
+    setNicknameInput(card.nickname || '');
+    setShowNicknameModal(card.id);
   };
 
   return (
@@ -159,6 +270,15 @@ const VirtualCards = () => {
             <h1 className="text-xl font-bold text-foreground">Virtual Cards</h1>
           </div>
           <div className="flex items-center gap-1">
+            <HapticButton 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setShowImportModal(true)} 
+              className="rounded-full"
+              title="Import AMEX"
+            >
+              <Download className="w-5 h-5" />
+            </HapticButton>
             <HapticButton 
               variant="ghost" 
               size="icon" 
@@ -179,18 +299,29 @@ const VirtualCards = () => {
             </div>
             <p className="font-semibold text-foreground">No Virtual Cards</p>
             <p className="text-sm text-muted-foreground mt-1 mb-6">Create your first virtual card</p>
-            <HapticButton 
-              className="gradient-primary rounded-xl px-6 h-12"
-              onClick={() => setShowCreateModal(true)}
-            >
-              <Plus className="w-5 h-5 mr-2" />
-              Create Card
-            </HapticButton>
+            <div className="flex flex-col gap-3 max-w-xs mx-auto">
+              <HapticButton 
+                className="gradient-primary rounded-xl px-6 h-12"
+                onClick={() => setShowCreateModal(true)}
+              >
+                <Plus className="w-5 h-5 mr-2" />
+                Create Card
+              </HapticButton>
+              <HapticButton 
+                variant="outline"
+                className="rounded-xl px-6 h-12"
+                onClick={() => setShowImportModal(true)}
+              >
+                <Download className="w-5 h-5 mr-2" />
+                Import AMEX Card
+              </HapticButton>
+            </div>
           </div>
         ) : (
           <div className="space-y-6">
             {cards.map((card, index) => {
               const isRevealed = revealedCards.has(card.id);
+              const isAmex = card.type === 'amex';
               return (
                 <div 
                   key={card.id} 
@@ -209,8 +340,22 @@ const VirtualCards = () => {
                       {/* Card Header */}
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="text-xs opacity-75 uppercase tracking-wider">PhonixPay</p>
-                          <p className="text-sm font-medium capitalize">{card.type} Card</p>
+                          <p className="text-xs opacity-75 uppercase tracking-wider">
+                            {isAmex ? 'American Express' : 'PhonixPay'}
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium">
+                              {card.nickname || getCardTypeLabel(card.type)}
+                            </p>
+                            <HapticButton 
+                              variant="ghost" 
+                              size="icon"
+                              className="text-white hover:bg-white/20 rounded-full h-6 w-6"
+                              onClick={() => openNicknameModal(card)}
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </HapticButton>
+                          </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <HapticButton 
@@ -238,7 +383,7 @@ const VirtualCards = () => {
                         onClick={() => isRevealed && copyToClipboard(card.cardNumber, `num_${card.id}`)}
                       >
                         <p className="text-xl font-mono tracking-wider">
-                          {formatCardNumber(card.cardNumber, isRevealed)}
+                          {formatCardNumber(card.cardNumber, isRevealed, isAmex)}
                         </p>
                         {isRevealed && (
                           copiedField === `num_${card.id}` ? (
@@ -264,10 +409,10 @@ const VirtualCards = () => {
                             className="cursor-pointer group"
                             onClick={() => isRevealed && copyToClipboard(card.cvv, `cvv_${card.id}`)}
                           >
-                            <p className="text-xs opacity-75 uppercase">CVV</p>
+                            <p className="text-xs opacity-75 uppercase">{isAmex ? 'CID' : 'CVV'}</p>
                             <div className="flex items-center gap-1">
                               <p className="font-medium font-mono">
-                                {isRevealed ? card.cvv : '•••'}
+                                {isRevealed ? card.cvv : (isAmex ? '••••' : '•••')}
                               </p>
                               {isRevealed && (
                                 copiedField === `cvv_${card.id}` ? (
@@ -284,24 +429,39 @@ const VirtualCards = () => {
                   </div>
 
                   {/* Card Details */}
-                  <div className="mt-3 px-2">
+                  <div className="mt-3 px-2 flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
-                      Created {new Date(card.createdAt).toLocaleDateString()}
+                      {card.isImported ? 'Imported' : 'Created'} {new Date(card.createdAt).toLocaleDateString()}
                     </p>
+                    {card.type !== 'amex' && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary capitalize">
+                        {card.type}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
             })}
 
-            {/* Add Another Card Button */}
-            <HapticButton 
-              variant="outline"
-              className="w-full h-16 rounded-2xl glass-card border-dashed"
-              onClick={() => setShowCreateModal(true)}
-            >
-              <Plus className="w-5 h-5 mr-2" />
-              Add Another Card
-            </HapticButton>
+            {/* Add Card Buttons */}
+            <div className="flex gap-3">
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-14 rounded-2xl glass-card border-dashed"
+                onClick={() => setShowCreateModal(true)}
+              >
+                <Plus className="w-5 h-5 mr-2" />
+                Create
+              </HapticButton>
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-14 rounded-2xl glass-card border-dashed"
+                onClick={() => setShowImportModal(true)}
+              >
+                <Download className="w-5 h-5 mr-2" />
+                Import AMEX
+              </HapticButton>
+            </div>
           </div>
         )}
       </div>
@@ -322,6 +482,21 @@ const VirtualCards = () => {
               </div>
               <h2 className="text-xl font-bold text-foreground">Create Virtual Card</h2>
               <p className="text-sm text-muted-foreground mt-1">Choose your card type</p>
+            </div>
+
+            {/* Nickname Input */}
+            <div className="space-y-2">
+              <Label htmlFor="nickname" className="text-sm font-medium">
+                Card Nickname (optional)
+              </Label>
+              <Input
+                id="nickname"
+                placeholder="e.g., Shopping, Subscriptions"
+                value={createNickname}
+                onChange={(e) => setCreateNickname(e.target.value)}
+                className="h-12 rounded-xl"
+                maxLength={30}
+              />
             </div>
 
             <div className="space-y-3">
@@ -374,7 +549,10 @@ const VirtualCards = () => {
               <HapticButton 
                 variant="outline"
                 className="flex-1 h-12 rounded-xl"
-                onClick={() => setShowCreateModal(false)}
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setCreateNickname('');
+                }}
               >
                 Cancel
               </HapticButton>
@@ -383,6 +561,132 @@ const VirtualCards = () => {
                 onClick={createCard}
               >
                 Create
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import AMEX Modal */}
+      {showImportModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setShowImportModal(false);
+            setImportKey('');
+            setImportError('');
+          }}
+        >
+          <div 
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-slate-600/10 flex items-center justify-center mb-4">
+                <CreditCard className="w-8 h-8 text-slate-600" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Import American Express</h2>
+              <p className="text-sm text-muted-foreground mt-1">Enter your import key</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="importKey" className="text-sm font-medium">
+                Import Key
+              </Label>
+              <Input
+                id="importKey"
+                placeholder="PPP-XXXX-9999"
+                value={importKey}
+                onChange={(e) => {
+                  setImportKey(e.target.value.toUpperCase());
+                  setImportError('');
+                }}
+                className="h-12 rounded-xl font-mono text-center tracking-wider"
+                maxLength={13}
+              />
+              <p className="text-xs text-muted-foreground text-center">
+                Format: PPP-XXXX-9999 (e.g., PPP-ABCD-1234)
+              </p>
+              {importError && (
+                <p className="text-sm text-destructive text-center font-medium">{importError}</p>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setShowImportModal(false);
+                  setImportKey('');
+                  setImportError('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton 
+                className="flex-1 h-12 rounded-xl bg-slate-700 hover:bg-slate-600 text-white"
+                onClick={importAmexCard}
+                disabled={!importKey}
+              >
+                Import
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Nickname Modal */}
+      {showNicknameModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setShowNicknameModal(null);
+            setNicknameInput('');
+          }}
+        >
+          <div 
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <Pencil className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Edit Nickname</h2>
+              <p className="text-sm text-muted-foreground mt-1">Give your card a custom name</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="editNickname" className="text-sm font-medium">
+                Card Nickname
+              </Label>
+              <Input
+                id="editNickname"
+                placeholder="e.g., Shopping, Subscriptions"
+                value={nicknameInput}
+                onChange={(e) => setNicknameInput(e.target.value)}
+                className="h-12 rounded-xl"
+                maxLength={30}
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setShowNicknameModal(null);
+                  setNicknameInput('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton 
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={() => showNicknameModal && updateNickname(showNicknameModal)}
+              >
+                Save
               </HapticButton>
             </div>
           </div>
