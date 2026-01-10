@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import VerificationSelector from '@/components/VerificationSelector';
-import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 
@@ -58,14 +57,9 @@ const Login = () => {
   const userData = storedUser ? JSON.parse(storedUser) : null;
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-      
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-4">
-          <PhonixLogo size="lg" className="mx-auto" />
           <div>
             <h1 className="text-2xl font-bold text-foreground">Welcome Back</h1>
             <p className="text-sm text-muted-foreground mt-1">Log in to PhonixPay</p>

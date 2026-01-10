@@ -2,7 +2,6 @@ import { useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ArrowLeft, Download, Share2, Copy, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
@@ -102,14 +101,13 @@ const Receive = () => {
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between animate-fade-in">
+        <div className="flex items-center animate-fade-in">
           <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
             </HapticButton>
             <h1 className="text-xl font-bold text-foreground">Receive Payment</h1>
           </div>
-          <ThemeToggle />
         </div>
 
         {/* QR Code Card */}

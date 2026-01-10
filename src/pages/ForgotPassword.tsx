@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Mail, CheckCircle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
@@ -38,11 +37,7 @@ const ForgotPassword = () => {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4 relative">
-        <div className="absolute top-4 right-4">
-          <ThemeToggle />
-        </div>
-        
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-8 text-center animate-fade-in">
           <div className="w-20 h-20 mx-auto rounded-full bg-green-500/10 flex items-center justify-center">
             <CheckCircle className="w-10 h-10 text-green-500" />
@@ -89,9 +84,6 @@ const ForgotPassword = () => {
         <HapticButton variant="ghost" size="icon" onClick={() => navigate('/login')} className="rounded-full">
           <ArrowLeft className="w-5 h-5" />
         </HapticButton>
-      </div>
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
       </div>
       
       <div className="w-full max-w-sm space-y-8 animate-fade-in">

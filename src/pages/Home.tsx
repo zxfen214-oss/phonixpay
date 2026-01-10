@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, History, Settings, CreditCard } from 'lucide-react';
-import ThemeToggle from '@/components/ThemeToggle';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
@@ -39,7 +38,6 @@ const Home = () => {
           </div>
           <div className="flex items-center gap-1">
             <NotificationToggle />
-            <ThemeToggle />
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/settings')} className="rounded-full">
               <Settings className="w-5 h-5" />
             </HapticButton>
