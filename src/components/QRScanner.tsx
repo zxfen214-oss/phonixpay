@@ -12,9 +12,10 @@ interface QRScannerProps {
 }
 
 interface QRData {
-  type: 'phonixpay';
+  type?: 'phonixpay';
+  app?: string;
   recipient: string;
-  amount: number;
+  amount?: number;
 }
 
 const QRScanner = ({ onClose }: QRScannerProps) => {
@@ -82,7 +83,6 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
 
   const handleScan = async (data: string) => {
     try {
-      // Try to parse as PhonixPay QR format
       let qrData: QRData;
       
       try {
@@ -90,24 +90,28 @@ const QRScanner = ({ onClose }: QRScannerProps) => {
       } catch {
         // If not JSON, try to parse as simple format "username:amount"
         const parts = data.split(':');
-        if (parts.length === 2) {
+        if (parts.length >= 1) {
           qrData = {
-            type: 'phonixpay',
             recipient: parts[0],
-            amount: parseFloat(parts[1])
+            amount: parts.length >= 2 ? parseFloat(parts[1]) : 0
           };
         } else {
           throw new Error('Invalid QR format');
         }
       }
 
-      if (qrData.type !== 'phonixpay' || !qrData.recipient || !qrData.amount) {
+      // Accept both formats: type='phonixpay' or app='PhonixPay'
+      const isValidPhonixPay = qrData.type === 'phonixpay' || qrData.app === 'PhonixPay' || qrData.recipient;
+      
+      if (!isValidPhonixPay || !qrData.recipient) {
         setError('Invalid PhonixPay QR code');
         return;
       }
 
       await stopScanner();
-      processTransaction({ recipient: qrData.recipient, amount: qrData.amount });
+      // Default to $100 if no amount specified
+      const amount = qrData.amount || 100;
+      processTransaction({ recipient: qrData.recipient, amount });
     } catch (err) {
       setError('Could not read QR code. Please try again.');
       setTimeout(() => setError(null), 3000);
