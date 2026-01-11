@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
@@ -32,12 +32,16 @@ interface VirtualCard {
 }
 
 const CARD_COLORS = [
-  'from-blue-600 to-blue-800',
-  'from-purple-600 to-purple-800',
-  'from-emerald-600 to-emerald-800',
-  'from-orange-500 to-red-600',
-  'from-pink-500 to-rose-600',
-  'from-cyan-500 to-blue-600',
+  { id: 'blue', name: 'Ocean Blue', gradient: 'from-blue-600 to-blue-800' },
+  { id: 'purple', name: 'Royal Purple', gradient: 'from-purple-600 to-purple-800' },
+  { id: 'emerald', name: 'Emerald', gradient: 'from-emerald-600 to-emerald-800' },
+  { id: 'sunset', name: 'Sunset', gradient: 'from-orange-500 to-red-600' },
+  { id: 'rose', name: 'Rose', gradient: 'from-pink-500 to-rose-600' },
+  { id: 'teal', name: 'Teal', gradient: 'from-cyan-500 to-blue-600' },
+  { id: 'gold', name: 'Gold', gradient: 'from-amber-500 to-yellow-600' },
+  { id: 'midnight', name: 'Midnight', gradient: 'from-gray-800 to-gray-950' },
+  { id: 'ruby', name: 'Ruby', gradient: 'from-red-600 to-red-800' },
+  { id: 'forest', name: 'Forest', gradient: 'from-green-700 to-green-900' },
 ];
 
 const AMEX_COLOR = 'from-slate-600 to-slate-900';
@@ -48,7 +52,9 @@ const VirtualCards = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showNicknameModal, setShowNicknameModal] = useState<string | null>(null);
+  const [showColorModal, setShowColorModal] = useState<string | null>(null);
   const [selectedCardType, setSelectedCardType] = useState<'debit' | 'credit'>('debit');
+  const [selectedColor, setSelectedColor] = useState(CARD_COLORS[0].gradient);
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set());
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
@@ -184,7 +190,7 @@ const VirtualCards = () => {
       cardholderName: user.username.toUpperCase(),
       createdAt: new Date().toISOString(),
       isActive: true,
-      color: CARD_COLORS[Math.floor(Math.random() * CARD_COLORS.length)],
+      color: selectedColor,
       nickname: createNickname.trim() || undefined,
     };
 
@@ -196,6 +202,25 @@ const VirtualCards = () => {
     
     setShowCreateModal(false);
     setCreateNickname('');
+    setSelectedColor(CARD_COLORS[0].gradient);
+  };
+
+  const updateCardColor = (cardId: string, newColor: string) => {
+    triggerHaptic('light');
+    
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) return;
+    
+    const user = JSON.parse(storedUser);
+    const updatedCards = cards.map(c => 
+      c.id === cardId ? { ...c, color: newColor } : c
+    );
+    setCards(updatedCards);
+    
+    user.virtualCards = updatedCards;
+    localStorage.setItem('phoenixpay_user', JSON.stringify(user));
+    
+    setShowColorModal(null);
   };
 
   const deleteCard = (cardId: string) => {
@@ -355,7 +380,17 @@ const VirtualCards = () => {
                             </HapticButton>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
+                          {!isAmex && (
+                            <HapticButton 
+                              variant="ghost" 
+                              size="icon"
+                              className="text-white hover:bg-white/20 rounded-full h-8 w-8"
+                              onClick={() => setShowColorModal(card.id)}
+                            >
+                              <Palette className="w-4 h-4" />
+                            </HapticButton>
+                          )}
                           <HapticButton 
                             variant="ghost" 
                             size="icon"
@@ -495,6 +530,23 @@ const VirtualCards = () => {
                 className="h-12 rounded-xl"
                 maxLength={30}
               />
+            </div>
+
+            {/* Color Selection */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Card Color</Label>
+              <div className="grid grid-cols-5 gap-2">
+                {CARD_COLORS.map((colorOption) => (
+                  <button
+                    key={colorOption.id}
+                    onClick={() => setSelectedColor(colorOption.gradient)}
+                    className={`aspect-square rounded-lg bg-gradient-to-br ${colorOption.gradient} transition-all ${
+                      selectedColor === colorOption.gradient ? 'ring-2 ring-offset-2 ring-primary scale-110' : 'hover:scale-105'
+                    }`}
+                    title={colorOption.name}
+                  />
+                ))}
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -691,7 +743,52 @@ const VirtualCards = () => {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
+      {/* Color Picker Modal */}
+      {showColorModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setShowColorModal(null)}
+        >
+          <div 
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <Palette className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Choose Card Color</h2>
+              <p className="text-sm text-muted-foreground mt-1">Personalize your card</p>
+            </div>
+
+            <div className="grid grid-cols-5 gap-3">
+              {CARD_COLORS.map((colorOption) => {
+                const currentCard = cards.find(c => c.id === showColorModal);
+                const isSelected = currentCard?.color === colorOption.gradient;
+                return (
+                  <button
+                    key={colorOption.id}
+                    onClick={() => updateCardColor(showColorModal, colorOption.gradient)}
+                    className={`aspect-square rounded-xl bg-gradient-to-br ${colorOption.gradient} transition-all ${
+                      isSelected ? 'ring-2 ring-offset-2 ring-primary scale-110' : 'hover:scale-105'
+                    }`}
+                    title={colorOption.name}
+                  />
+                );
+              })}
+            </div>
+
+            <HapticButton 
+              variant="outline"
+              className="w-full h-12 rounded-xl"
+              onClick={() => setShowColorModal(null)}
+            >
+              Close
+            </HapticButton>
+          </div>
+        </div>
+      )}
+
       <AlertDialog open={!!deleteCardId} onOpenChange={() => setDeleteCardId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
