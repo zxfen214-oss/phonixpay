@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Download, Share2, ScanLine } from 'lucide-react';
+import { ArrowLeft, Download, Share2, ScanLine, Hash } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
@@ -11,6 +11,12 @@ import { notifyTransactionSuccess } from '@/lib/notifications';
 import VerificationSelector from '@/components/VerificationSelector';
 import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 const Transfer = () => {
   const navigate = useNavigate();
@@ -25,6 +31,9 @@ const Transfer = () => {
   const [user, setUser] = useState<any>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [showCodeInput, setShowCodeInput] = useState(false);
+  const [transferCode, setTransferCode] = useState('');
+  const [codeError, setCodeError] = useState('');
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -99,6 +108,32 @@ const Transfer = () => {
 
   const handleScannerClose = () => {
     setShowScanner(false);
+  };
+
+  const handleCodeSubmit = () => {
+    if (!transferCode.trim()) {
+      setCodeError('Please enter a transfer code');
+      return;
+    }
+
+    // Parse the transfer code - format: USERNAME-AMOUNT or just USERNAME
+    const code = transferCode.trim().toUpperCase();
+    const parts = code.split('-');
+    
+    if (parts.length >= 1) {
+      const recipient = parts[0];
+      const amount = parts.length >= 2 ? parts[1] : '';
+      
+      setFormData({
+        recipient: recipient,
+        amount: amount ? formatNumberWithCommas(amount) : '',
+      });
+      setShowCodeInput(false);
+      setTransferCode('');
+      setCodeError('');
+    } else {
+      setCodeError('Invalid code format. Use: USERNAME or USERNAME-AMOUNT');
+    }
   };
 
   const downloadReceipt = async () => {
@@ -257,8 +292,18 @@ const Transfer = () => {
             <HapticButton 
               variant="ghost" 
               size="icon" 
+              onClick={() => setShowCodeInput(true)} 
+              className="rounded-full"
+              title="Enter Code"
+            >
+              <Hash className="w-5 h-5" />
+            </HapticButton>
+            <HapticButton 
+              variant="ghost" 
+              size="icon" 
               onClick={() => setShowScanner(true)} 
               className="rounded-full"
+              title="Scan QR Code"
             >
               <ScanLine className="w-5 h-5" />
             </HapticButton>
@@ -308,6 +353,55 @@ const Transfer = () => {
           </HapticButton>
         </div>
       </div>
+
+      {/* Transfer Code Input Dialog */}
+      <Dialog open={showCodeInput} onOpenChange={setShowCodeInput}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Enter Transfer Code</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="transferCode">Transfer Code</Label>
+              <Input
+                id="transferCode"
+                placeholder="e.g., USERNAME or USERNAME-100"
+                value={transferCode}
+                onChange={(e) => {
+                  setTransferCode(e.target.value.toUpperCase());
+                  setCodeError('');
+                }}
+                className="h-12 rounded-xl font-mono text-center text-lg tracking-wider"
+              />
+              {codeError && (
+                <p className="text-sm text-destructive">{codeError}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Format: USERNAME or USERNAME-AMOUNT
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setShowCodeInput(false);
+                  setTransferCode('');
+                  setCodeError('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
+                onClick={handleCodeSubmit}
+              >
+                Apply
+              </HapticButton>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
