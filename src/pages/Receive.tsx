@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, Download, Share2, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Download, Share2, Copy, Check, Hash } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -14,6 +14,7 @@ const Receive = () => {
   const qrRef = useRef<HTMLDivElement>(null);
   const [amount, setAmount] = useState('');
   const [copied, setCopied] = useState(false);
+  const [codeCopied, setCodeCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
   const storedUser = localStorage.getItem('phoenixpay_user');
@@ -25,6 +26,11 @@ const Receive = () => {
   }
 
   const numericAmount = getNumericValue(amount);
+  
+  // Generate transfer code - format: USERNAME or USERNAME-AMOUNT
+  const transferCode = numericAmount > 0 
+    ? `${user.username.toUpperCase()}-${numericAmount}`
+    : user.username.toUpperCase();
   
   // Create payment data for QR code - structured for easy parsing
   const paymentData = {
@@ -49,6 +55,16 @@ const Receive = () => {
       await navigator.clipboard.writeText(user.username);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy:', err);
+    }
+  };
+
+  const copyTransferCode = async () => {
+    try {
+      await navigator.clipboard.writeText(transferCode);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 2000);
     } catch (err) {
       console.error('Failed to copy:', err);
     }
@@ -159,11 +175,38 @@ const Receive = () => {
           </div>
         </div>
 
+        {/* Transfer Code */}
+        <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.35s' }}>
+          <Label className="text-sm font-medium">Transfer Code</Label>
+          <div className="flex gap-2">
+            <div className="flex-1 h-12 rounded-xl bg-muted/50 border border-border flex items-center justify-center px-4">
+              <span className="font-mono text-lg font-semibold tracking-wider text-foreground">
+                {transferCode}
+              </span>
+            </div>
+            <HapticButton
+              variant="outline"
+              size="icon"
+              className="h-12 w-12 rounded-xl"
+              onClick={copyTransferCode}
+            >
+              {codeCopied ? (
+                <Check className="w-5 h-5 text-success" />
+              ) : (
+                <Hash className="w-5 h-5" />
+              )}
+            </HapticButton>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Share this code for others to send you money
+          </p>
+        </div>
+
         {/* Copy Username */}
         <HapticButton
           variant="outline"
           className="w-full h-12 rounded-xl glass-card gap-2 animate-fade-in-up"
-          style={{ animationDelay: '0.35s' }}
+          style={{ animationDelay: '0.4s' }}
           onClick={copyUsername}
         >
           {copied ? (
@@ -180,7 +223,7 @@ const Receive = () => {
         </HapticButton>
 
         {/* Share/Download buttons */}
-        <div className="flex gap-3 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+        <div className="flex gap-3 animate-fade-in-up" style={{ animationDelay: '0.45s' }}>
           <HapticButton 
             variant="outline"
             className="flex-1 h-12 rounded-xl glass-card gap-2"
