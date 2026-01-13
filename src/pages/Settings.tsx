@@ -5,6 +5,7 @@ import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
 import ProfilePictureUpload from '@/components/ProfilePictureUpload';
+import AppIconUpload from '@/components/AppIconUpload';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { 
@@ -17,6 +18,7 @@ const Settings = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [customAppIcon, setCustomAppIcon] = useState<string | null>(null);
   const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid'>('main');
   const [newPasscode, setNewPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState<string>();
@@ -29,6 +31,12 @@ const Settings = () => {
       return;
     }
     setUser(JSON.parse(storedUser));
+
+    // Load custom app icon
+    const savedIcon = localStorage.getItem('phoenixpay_custom_icon');
+    if (savedIcon) {
+      setCustomAppIcon(savedIcon);
+    }
 
     if (isNotificationSupported()) {
       setNotificationsEnabled(getNotificationPermission() === 'granted');
@@ -281,6 +289,18 @@ const Settings = () => {
               <ChevronRight className="w-5 h-5 text-muted-foreground" />
             </HapticButton>
           )}
+        </div>
+
+        {/* Appearance Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Appearance</h2>
+          
+          <div className="animate-fade-in-up" style={{ animationDelay: '0.22s' }}>
+            <AppIconUpload
+              currentIconUrl={customAppIcon || undefined}
+              onIconChange={(url) => setCustomAppIcon(url)}
+            />
+          </div>
         </div>
 
         {/* Notifications Section */}
