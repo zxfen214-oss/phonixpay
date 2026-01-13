@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Smartphone, Upload, Check, X, RotateCcw } from 'lucide-react';
+import { Smartphone, Upload, Check, RotateCcw } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { saveCustomIcon, resetCustomIcon } from '@/lib/pwaIcon';
 
 interface AppIconUploadProps {
   currentIconUrl?: string;
@@ -72,20 +73,21 @@ const AppIconUpload = ({ currentIconUrl, onIconChange }: AppIconUploadProps) => 
 
   const handleSave = () => {
     if (previewUrl) {
-      // Save to localStorage
-      localStorage.setItem('phoenixpay_custom_icon', previewUrl);
+      // Save to localStorage and update PWA manifest/icons
+      saveCustomIcon(previewUrl);
       onIconChange(previewUrl);
-      toast.success('App icon updated!');
+      toast.success('App icon updated! Re-add the app to your home screen to see the new icon.');
       setIsModalOpen(false);
       setPreviewUrl(null);
     }
   };
 
   const handleReset = () => {
-    localStorage.removeItem('phoenixpay_custom_icon');
+    // Reset custom icon and restore defaults
+    resetCustomIcon();
     onIconChange(null);
     setPreviewUrl(null);
-    toast.success('App icon reset to default');
+    toast.success('App icon reset to default. Re-add the app to see the change.');
     setIsModalOpen(false);
   };
 
@@ -221,9 +223,12 @@ const AppIconUpload = ({ currentIconUrl, onIconChange }: AppIconUploadProps) => 
               </HapticButton>
             )}
 
-            <p className="text-xs text-center text-muted-foreground">
-              For best results, use a square image (512×512 recommended)
-            </p>
+            <div className="text-xs text-center text-muted-foreground space-y-1">
+              <p>For best results, use a square image (512×512 recommended)</p>
+              <p className="text-primary/80">
+                After saving, re-add the app to your home screen to see the new icon
+              </p>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
