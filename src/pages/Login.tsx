@@ -59,7 +59,7 @@ const Login = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-8">
-        <div className="text-center space-y-4">
+        <div className="text-center space-y-4 animate-fade-in">
           <div>
             <h1 className="text-2xl font-bold text-foreground">Welcome Back</h1>
             <p className="text-sm text-muted-foreground mt-1">Log in to PhonixPay</p>
@@ -67,7 +67,7 @@ const Login = () => {
         </div>
 
         <div className="space-y-4">
-          <div className="space-y-2">
+          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
             <Label htmlFor="username" className="text-sm font-medium">Username</Label>
             <Input
               id="username"
@@ -75,11 +75,11 @@ const Login = () => {
               placeholder="Enter your username"
               value={formData.username}
               onChange={handleInputChange}
-              className="h-12 rounded-xl"
+              className="h-12 rounded-xl transition-all duration-200 focus:scale-[1.01]"
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
             <Label htmlFor="password" className="text-sm font-medium">Password</Label>
             <Input
               id="password"
@@ -88,31 +88,32 @@ const Login = () => {
               placeholder="Enter your password"
               value={formData.password}
               onChange={handleInputChange}
-              className="h-12 rounded-xl"
+              className="h-12 rounded-xl transition-all duration-200 focus:scale-[1.01]"
             />
           </div>
 
           {error && (
-            <p className="text-sm text-destructive text-center font-medium">{error}</p>
+            <p className="text-sm text-destructive text-center font-medium animate-shake">{error}</p>
           )}
 
           <HapticButton
-            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up"
+            style={{ animationDelay: '0.2s' }}
             disabled={!isFormValid}
             onClick={handleContinue}
           >
             Continue
           </HapticButton>
 
-          <div className="text-center pt-2">
-            <Link to="/forgot-password" className="text-sm text-primary hover:underline font-medium">
+          <div className="text-center pt-2 animate-fade-in" style={{ animationDelay: '0.25s' }}>
+            <Link to="/forgot-password" className="text-sm text-primary hover:underline font-medium transition-colors">
               Forgot Password?
             </Link>
           </div>
 
-          <p className="text-center text-sm text-muted-foreground">
+          <p className="text-center text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.3s' }}>
             Don't have an account?{' '}
-            <Link to="/register" className="text-primary hover:underline font-medium">
+            <Link to="/register" className="text-primary hover:underline font-medium transition-colors">
               Register
             </Link>
           </p>
