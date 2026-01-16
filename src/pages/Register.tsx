@@ -7,7 +7,7 @@ import FaceIDScanner from '@/components/FaceIDScanner';
 import PasscodeInput from '@/components/PasscodeInput';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
-import { getOrCreateProfile } from '@/lib/database';
+import { getOrCreateProfile, getProfileByUsername } from '@/lib/database';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -22,12 +22,35 @@ const Register = () => {
   const [passcode, setPasscode] = useState<string>('');
   const [passcodeError, setPasscodeError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    setFormError('');
   };
 
   const isFormValid = formData.username && formData.clubName && formData.email && formData.password;
+
+  const handleContinue = async () => {
+    setIsLoading(true);
+    setFormError('');
+    
+    try {
+      // Check if username already exists
+      const existingProfile = await getProfileByUsername(formData.username);
+      if (existingProfile) {
+        setFormError('Username already taken. Please choose another.');
+        setIsLoading(false);
+        return;
+      }
+      setStep('selectMethod');
+    } catch (err) {
+      console.error('Error checking username:', err);
+      setFormError('An error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleFaceIDComplete = async () => {
     setVerificationMethod('faceid');
@@ -51,15 +74,27 @@ const Register = () => {
   const createAccount = async (userPasscode?: string) => {
     setIsLoading(true);
     try {
-      // Save to database
-      const profile = await getOrCreateProfile(formData.username, formData.clubName);
+      // Save to database with password
+      const profile = await getOrCreateProfile(
+        formData.username, 
+        formData.clubName, 
+        formData.password,
+        userPasscode,
+        userPasscode ? 'passcode' : 'faceid'
+      );
       
-      // Save to localStorage for demo purposes
+      if (!profile) {
+        throw new Error('Failed to create profile');
+      }
+
+      // Save to localStorage for session
+      localStorage.setItem('phoenixpay_logged_in', 'true');
       localStorage.setItem('phoenixpay_user', JSON.stringify({
-        ...formData,
-        profileId: profile?.id,
-        balance: profile?.balance || 1000,
-        transactions: [],
+        username: formData.username,
+        clubName: formData.clubName,
+        email: formData.email,
+        profileId: profile.id,
+        balance: profile.balance,
         verificationMethod: userPasscode ? 'passcode' : 'faceid',
         passcode: userPasscode || null,
       }));
@@ -67,6 +102,7 @@ const Register = () => {
       navigate('/home');
     } catch (error) {
       console.error('Failed to create account:', error);
+      setFormError('Failed to create account. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -124,6 +160,7 @@ const Register = () => {
               variant="outline"
               className="w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6"
               onClick={() => setStep('faceid')}
+              disabled={isLoading}
             >
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                 <Fingerprint className="w-6 h-6 text-primary" />
@@ -138,6 +175,7 @@ const Register = () => {
               variant="outline"
               className="w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6"
               onClick={() => setStep('passcode')}
+              disabled={isLoading}
             >
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
                 <KeyRound className="w-6 h-6 text-primary" />
@@ -223,12 +261,16 @@ const Register = () => {
             />
           </div>
 
+          {formError && (
+            <p className="text-sm text-destructive text-center font-medium animate-shake">{formError}</p>
+          )}
+
           <HapticButton
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
             disabled={!isFormValid || isLoading}
-            onClick={() => setStep('selectMethod')}
+            onClick={handleContinue}
           >
-            Continue
+            {isLoading ? 'Checking...' : 'Continue'}
           </HapticButton>
 
           <p className="text-center text-sm text-muted-foreground pt-2">

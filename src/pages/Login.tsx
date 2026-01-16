@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import VerificationSelector from '@/components/VerificationSelector';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
+import { authenticateUser } from '@/lib/database';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -14,6 +15,8 @@ const Login = () => {
   });
   const [showVerification, setShowVerification] = useState(false);
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [authenticatedProfile, setAuthenticatedProfile] = useState<any>(null);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -24,37 +27,42 @@ const Login = () => {
 
   const handleVerificationComplete = () => {
     setShowVerification(false);
-    const storedUser = localStorage.getItem('phoenixpay_user');
-    if (storedUser) {
-      const user = JSON.parse(storedUser);
-      if (user.username === formData.username && user.password === formData.password) {
-        // Save login session
-        localStorage.setItem('phoenixpay_logged_in', 'true');
-        navigate('/home');
-      } else {
-        setError('Invalid credentials');
-      }
-    } else {
-      setError('User not found');
+    if (authenticatedProfile) {
+      // Save login session
+      localStorage.setItem('phoenixpay_logged_in', 'true');
+      localStorage.setItem('phoenixpay_user', JSON.stringify({
+        username: authenticatedProfile.username,
+        clubName: authenticatedProfile.club_name,
+        profileId: authenticatedProfile.id,
+        balance: authenticatedProfile.balance,
+        verificationMethod: authenticatedProfile.verification_method || 'faceid',
+        passcode: authenticatedProfile.passcode,
+      }));
+      navigate('/home');
     }
   };
 
-  const handleContinue = () => {
-    const storedUser = localStorage.getItem('phoenixpay_user');
-    if (storedUser) {
-      const user = JSON.parse(storedUser);
-      if (user.username === formData.username && user.password === formData.password) {
+  const handleContinue = async () => {
+    setIsLoading(true);
+    setError('');
+    
+    try {
+      // Authenticate against the database
+      const profile = await authenticateUser(formData.username, formData.password);
+      
+      if (profile) {
+        setAuthenticatedProfile(profile);
         setShowVerification(true);
       } else {
-        setError('Invalid credentials');
+        setError('Invalid username or password');
       }
-    } else {
-      setError('User not found');
+    } catch (err) {
+      console.error('Login error:', err);
+      setError('An error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
-
-  const storedUser = localStorage.getItem('phoenixpay_user');
-  const userData = storedUser ? JSON.parse(storedUser) : null;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -99,10 +107,10 @@ const Login = () => {
           <HapticButton
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up"
             style={{ animationDelay: '0.2s' }}
-            disabled={!isFormValid}
+            disabled={!isFormValid || isLoading}
             onClick={handleContinue}
           >
-            Continue
+            {isLoading ? 'Logging in...' : 'Continue'}
           </HapticButton>
 
           <div className="text-center pt-2 animate-fade-in" style={{ animationDelay: '0.25s' }}>
@@ -120,12 +128,12 @@ const Login = () => {
         </div>
       </div>
 
-      {showVerification && (
+      {showVerification && authenticatedProfile && (
         <VerificationSelector
           onComplete={handleVerificationComplete}
           onCancel={() => setShowVerification(false)}
-          userPasscode={userData?.passcode}
-          verificationMethod={userData?.verificationMethod || 'faceid'}
+          userPasscode={authenticatedProfile.passcode}
+          verificationMethod={authenticatedProfile.verification_method || 'faceid'}
         />
       )}
     </div>
