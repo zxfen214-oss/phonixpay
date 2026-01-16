@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      banks: {
+        Row: {
+          api_key: string
+          bank_name: string
+          created_at: string
+          cvv: string
+          expiry_date: string
+          id: string
+          is_active: boolean
+          profile_id: string
+          secret_key: string
+        }
+        Insert: {
+          api_key: string
+          bank_name: string
+          created_at?: string
+          cvv: string
+          expiry_date: string
+          id?: string
+          is_active?: boolean
+          profile_id: string
+          secret_key: string
+        }
+        Update: {
+          api_key?: string
+          bank_name?: string
+          created_at?: string
+          cvv?: string
+          expiry_date?: string
+          id?: string
+          is_active?: boolean
+          profile_id?: string
+          secret_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "banks_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -22,6 +66,7 @@ export type Database = {
           created_at: string
           id: string
           passcode: string | null
+          password: string | null
           updated_at: string
           user_id: string | null
           username: string
@@ -34,6 +79,7 @@ export type Database = {
           created_at?: string
           id?: string
           passcode?: string | null
+          password?: string | null
           updated_at?: string
           user_id?: string | null
           username: string
@@ -46,6 +92,7 @@ export type Database = {
           created_at?: string
           id?: string
           passcode?: string | null
+          password?: string | null
           updated_at?: string
           user_id?: string | null
           username?: string

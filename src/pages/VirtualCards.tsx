@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { getBanks, createBank, deleteBank, type Bank } from '@/lib/database';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,19 +51,27 @@ const AMEX_COLOR = 'from-slate-600 to-slate-900';
 const VirtualCards = () => {
   const navigate = useNavigate();
   const [cards, setCards] = useState<VirtualCard[]>([]);
+  const [banks, setBanks] = useState<Bank[]>([]);
+  const [activeTab, setActiveTab] = useState('cards');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showCreateBankModal, setShowCreateBankModal] = useState(false);
   const [showNicknameModal, setShowNicknameModal] = useState<string | null>(null);
   const [showColorModal, setShowColorModal] = useState<string | null>(null);
   const [selectedCardType, setSelectedCardType] = useState<'debit' | 'credit'>('debit');
   const [selectedColor, setSelectedColor] = useState(CARD_COLORS[0].gradient);
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set());
+  const [revealedBanks, setRevealedBanks] = useState<Set<string>>(new Set());
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
+  const [deleteBankId, setDeleteBankId] = useState<string | null>(null);
   const [importKey, setImportKey] = useState('');
   const [importError, setImportError] = useState('');
   const [nicknameInput, setNicknameInput] = useState('');
   const [createNickname, setCreateNickname] = useState('');
+  const [bankNameInput, setBankNameInput] = useState('');
+  const [isCreatingBank, setIsCreatingBank] = useState(false);
+  const [profileId, setProfileId] = useState<string | null>(null);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -71,8 +81,19 @@ const VirtualCards = () => {
       return;
     }
     const user = JSON.parse(storedUser);
+    setProfileId(user.profileId);
     setCards(user.virtualCards || []);
+    
+    // Load banks from database
+    if (user.profileId) {
+      loadBanks(user.profileId);
+    }
   }, [navigate]);
+
+  const loadBanks = async (pId: string) => {
+    const banksData = await getBanks(pId);
+    setBanks(banksData);
+  };
 
   const generateCardNumber = () => {
     const segments = [];
@@ -238,6 +259,42 @@ const VirtualCards = () => {
     setDeleteCardId(null);
   };
 
+  const toggleBankReveal = (bankId: string) => {
+    triggerHaptic('light');
+    const newRevealed = new Set(revealedBanks);
+    if (newRevealed.has(bankId)) {
+      newRevealed.delete(bankId);
+    } else {
+      newRevealed.add(bankId);
+    }
+    setRevealedBanks(newRevealed);
+  };
+
+  const handleCreateBank = async () => {
+    if (!profileId || !bankNameInput.trim()) return;
+    
+    setIsCreatingBank(true);
+    triggerHaptic('success');
+    
+    const newBank = await createBank(profileId, bankNameInput.trim());
+    if (newBank) {
+      setBanks(prev => [newBank, ...prev]);
+    }
+    
+    setShowCreateBankModal(false);
+    setBankNameInput('');
+    setIsCreatingBank(false);
+  };
+
+  const handleDeleteBank = async (bankId: string) => {
+    triggerHaptic('medium');
+    const success = await deleteBank(bankId);
+    if (success) {
+      setBanks(prev => prev.filter(b => b.id !== bankId));
+    }
+    setDeleteBankId(null);
+  };
+
   const toggleReveal = (cardId: string) => {
     triggerHaptic('light');
     const newRevealed = new Set(revealedCards);
@@ -291,30 +348,57 @@ const VirtualCards = () => {
             <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
             </HapticButton>
-            <h1 className="text-xl font-bold text-foreground">Virtual Cards</h1>
+            <h1 className="text-xl font-bold text-foreground">Cards & Banks</h1>
           </div>
           <div className="flex items-center gap-1">
-            <HapticButton 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => setShowImportModal(true)} 
-              className="rounded-full"
-              title="Import AMEX"
-            >
-              <Download className="w-5 h-5" />
-            </HapticButton>
-            <HapticButton 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => setShowCreateModal(true)} 
-              className="rounded-full"
-            >
-              <Plus className="w-5 h-5" />
-            </HapticButton>
+            {activeTab === 'cards' && (
+              <>
+                <HapticButton 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setShowImportModal(true)} 
+                  className="rounded-full"
+                  title="Import AMEX"
+                >
+                  <Download className="w-5 h-5" />
+                </HapticButton>
+                <HapticButton 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setShowCreateModal(true)} 
+                  className="rounded-full"
+                >
+                  <Plus className="w-5 h-5" />
+                </HapticButton>
+              </>
+            )}
+            {activeTab === 'banks' && (
+              <HapticButton 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setShowCreateBankModal(true)} 
+                className="rounded-full"
+              >
+                <Plus className="w-5 h-5" />
+              </HapticButton>
+            )}
           </div>
         </div>
 
-        {/* Cards List */}
+        {/* Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 rounded-xl">
+            <TabsTrigger value="cards" className="rounded-lg">
+              <CreditCard className="w-4 h-4 mr-2" />
+              Cards
+            </TabsTrigger>
+            <TabsTrigger value="banks" className="rounded-lg">
+              <Building2 className="w-4 h-4 mr-2" />
+              Banks
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="cards" className="mt-4">
         {cards.length === 0 ? (
           <div className="text-center py-16 animate-fade-in-up">
             <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
@@ -497,8 +581,169 @@ const VirtualCards = () => {
             </div>
           </div>
         )}
-      </div>
+          </TabsContent>
 
+          <TabsContent value="banks" className="mt-4">
+            {banks.length === 0 ? (
+              <div className="text-center py-16 animate-fade-in-up">
+                <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
+                  <Building2 className="w-10 h-10 text-muted-foreground" />
+                </div>
+                <p className="font-semibold text-foreground">No Banks</p>
+                <p className="text-sm text-muted-foreground mt-1 mb-6">Create your first bank to get API keys</p>
+                <HapticButton 
+                  className="gradient-primary rounded-xl px-6 h-12"
+                  onClick={() => setShowCreateBankModal(true)}
+                >
+                  <Plus className="w-5 h-5 mr-2" />
+                  Create Bank
+                </HapticButton>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {banks.map((bank, index) => {
+                  const isRevealed = revealedBanks.has(bank.id);
+                  return (
+                    <div 
+                      key={bank.id} 
+                      className="animate-fade-in-up"
+                      style={{ animationDelay: `${index * 0.1}s` }}
+                    >
+                      <div className="rounded-2xl p-5 bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl">
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
+                              <Building2 className="w-5 h-5" />
+                            </div>
+                            <div>
+                              <p className="font-bold text-lg">{bank.bank_name}</p>
+                              <p className="text-xs opacity-75">Custom Bank</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <HapticButton 
+                              variant="ghost" 
+                              size="icon"
+                              className="text-white hover:bg-white/20 rounded-full h-8 w-8"
+                              onClick={() => toggleBankReveal(bank.id)}
+                            >
+                              {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </HapticButton>
+                            <HapticButton 
+                              variant="ghost" 
+                              size="icon"
+                              className="text-white hover:bg-white/20 rounded-full h-8 w-8"
+                              onClick={() => setDeleteBankId(bank.id)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </HapticButton>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          {/* API Key */}
+                          <div>
+                            <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
+                            <div 
+                              className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                              onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
+                            >
+                              <Key className="w-4 h-4 opacity-75" />
+                              <p className="font-mono text-sm flex-1 truncate">
+                                {isRevealed ? bank.api_key : '••••••••••••••••••••••••••••••••'}
+                              </p>
+                              {isRevealed && (
+                                copiedField === `api_${bank.id}` ? (
+                                  <Check className="w-4 h-4 text-green-300" />
+                                ) : (
+                                  <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
+                                )
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Secret Key */}
+                          <div>
+                            <p className="text-xs opacity-75 uppercase mb-1">Secret Key</p>
+                            <div 
+                              className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                              onClick={() => isRevealed && copyToClipboard(bank.secret_key, `secret_${bank.id}`)}
+                            >
+                              <Key className="w-4 h-4 opacity-75" />
+                              <p className="font-mono text-sm flex-1 truncate">
+                                {isRevealed ? bank.secret_key : '••••••••••••••••••••••••••••••••'}
+                              </p>
+                              {isRevealed && (
+                                copiedField === `secret_${bank.id}` ? (
+                                  <Check className="w-4 h-4 text-green-300" />
+                                ) : (
+                                  <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
+                                )
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Expiry & CVV */}
+                          <div className="flex gap-4">
+                            <div className="flex-1">
+                              <p className="text-xs opacity-75 uppercase mb-1">Expiry Date</p>
+                              <div 
+                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                onClick={() => isRevealed && copyToClipboard(bank.expiry_date, `exp_${bank.id}`)}
+                              >
+                                <p className="font-mono text-sm">
+                                  {isRevealed ? bank.expiry_date : '••/••'}
+                                </p>
+                                {isRevealed && (
+                                  copiedField === `exp_${bank.id}` ? (
+                                    <Check className="w-3 h-3 text-green-300" />
+                                  ) : (
+                                    <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                  )
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-xs opacity-75 uppercase mb-1">CVV</p>
+                              <div 
+                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                onClick={() => isRevealed && copyToClipboard(bank.cvv, `cvv_${bank.id}`)}
+                              >
+                                <p className="font-mono text-sm">
+                                  {isRevealed ? bank.cvv : '•••'}
+                                </p>
+                                {isRevealed && (
+                                  copiedField === `cvv_${bank.id}` ? (
+                                    <Check className="w-3 h-3 text-green-300" />
+                                  ) : (
+                                    <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                  )
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2 px-2">
+                        Created {new Date(bank.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                  );
+                })}
+
+                <HapticButton 
+                  variant="outline"
+                  className="w-full h-14 rounded-2xl glass-card border-dashed"
+                  onClick={() => setShowCreateBankModal(true)}
+                >
+                  <Plus className="w-5 h-5 mr-2" />
+                  Create Bank
+                </HapticButton>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
       {/* Create Card Modal */}
       {showCreateModal && (
         <div 
@@ -789,6 +1034,82 @@ const VirtualCards = () => {
         </div>
       )}
 
+      {/* Create Bank Modal */}
+      {showCreateBankModal && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setShowCreateBankModal(false);
+            setBankNameInput('');
+          }}
+        >
+          <div 
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/10 flex items-center justify-center mb-4">
+                <Building2 className="w-8 h-8 text-emerald-500" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Create Bank</h2>
+              <p className="text-sm text-muted-foreground mt-1">Your custom bank with API credentials</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="bankName" className="text-sm font-medium">
+                Bank Name
+              </Label>
+              <Input
+                id="bankName"
+                placeholder="e.g., My Private Bank"
+                value={bankNameInput}
+                onChange={(e) => setBankNameInput(e.target.value)}
+                className="h-12 rounded-xl"
+                maxLength={50}
+              />
+            </div>
+
+            <div className="p-4 rounded-xl bg-muted/50 space-y-2">
+              <p className="text-sm font-medium text-foreground">You'll receive:</p>
+              <ul className="text-sm text-muted-foreground space-y-1">
+                <li className="flex items-center gap-2">
+                  <Key className="w-4 h-4 text-primary" />
+                  API Key (pk_live_...)
+                </li>
+                <li className="flex items-center gap-2">
+                  <Key className="w-4 h-4 text-primary" />
+                  Secret Key (sk_live_...)
+                </li>
+                <li className="flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-primary" />
+                  Expiry Date & CVV
+                </li>
+              </ul>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setShowCreateBankModal(false);
+                  setBankNameInput('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton 
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleCreateBank}
+                disabled={!bankNameInput.trim() || isCreatingBank}
+              >
+                {isCreatingBank ? 'Creating...' : 'Create'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
       <AlertDialog open={!!deleteCardId} onOpenChange={() => setDeleteCardId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -801,6 +1122,26 @@ const VirtualCards = () => {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction 
               onClick={() => deleteCardId && deleteCard(deleteCardId)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!deleteBankId} onOpenChange={() => setDeleteBankId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Bank?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The bank and its API keys will be permanently deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => deleteBankId && handleDeleteBank(deleteBankId)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete
