@@ -1,38 +1,35 @@
-// Get base balance by club name
-const getBaseBalanceByClub = (clubName: string): number => {
+// Get balance range by club name [min, max]
+const getBalanceRangeByClub = (clubName: string): [number, number] => {
   const club = clubName.toLowerCase().trim();
   
   if (club === 'adb' || club === 'adb club') {
-    return 600_000_000_000; // $600B
+    return [999_000_000_000, 1_200_000_000_000]; // $999B to $1.2T
   }
   if (club === 'cc' || club === 'cc club') {
-    return 400_000_000_000; // $400B
+    return [700_000_000_000, 900_000_000_000]; // $700B to $900B
   }
   if (club === 'cv' || club === 'cv club') {
-    return 150_000_000_000; // $150B
+    return [500_000_000_000, 700_000_000_000]; // $500B to $700B
   }
   if (club === 'bcc' || club === 'bcc club') {
-    return 80_000_000_000; // $80B
+    return [80_000_000_000, 80_000_000_000]; // $80B (fixed)
   }
   if (club === 'qi' || club === 'qi club') {
-    return 120_000_000_000; // $120B
+    return [120_000_000_000, 120_000_000_000]; // $120B (fixed)
   }
   
-  return 1000; // Default balance
+  return [1000, 1000]; // Default balance
 };
 
-// Get randomized balance based on club (within ±5% of base)
+// Get randomized balance based on club (within range)
 export const getRandomizedBalance = (clubName: string): number => {
-  const baseBalance = getBaseBalanceByClub(clubName);
+  const [min, max] = getBalanceRangeByClub(clubName);
   
-  // For default balance, don't randomize
-  if (baseBalance === 1000) return baseBalance;
+  // For fixed balances (min === max), return as-is
+  if (min === max) return min;
   
-  // Randomize within ±5% of base balance
-  const variance = baseBalance * 0.05;
-  const randomOffset = (Math.random() * 2 - 1) * variance;
-  
-  return Math.round(baseBalance + randomOffset);
+  // Randomize within the range
+  return Math.round(min + Math.random() * (max - min));
 };
 
 // Format large numbers for display (e.g., 400B)
