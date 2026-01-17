@@ -36,6 +36,34 @@ export interface Bank {
   is_active: boolean;
 }
 
+export interface Card {
+  id: string;
+  profile_id: string;
+  type: 'debit' | 'credit' | 'amex';
+  card_number: string;
+  expiry_month: string;
+  expiry_year: string;
+  cvv: string;
+  cardholder_name: string;
+  is_active: boolean;
+  color: string;
+  nickname?: string;
+  is_imported: boolean;
+  created_at: string;
+}
+
+export interface Checkout {
+  id: string;
+  profile_id: string;
+  product_name: string;
+  product_image_url?: string;
+  price: number;
+  currency: string;
+  checkout_code: string;
+  is_active: boolean;
+  created_at: string;
+}
+
 // Create or get profile by username
 export async function getOrCreateProfile(
   username: string,
@@ -243,6 +271,157 @@ export async function deleteBank(bankId: string): Promise<boolean> {
   return true;
 }
 
+// Get cards for a profile
+export async function getCards(profileId: string): Promise<Card[]> {
+  const { data, error } = await supabase
+    .from('cards')
+    .select('*')
+    .eq('profile_id', profileId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching cards:', error);
+    return [];
+  }
+
+  return data as Card[];
+}
+
+// Create a card
+export async function createCard(
+  profileId: string,
+  type: 'debit' | 'credit' | 'amex',
+  cardNumber: string,
+  expiryMonth: string,
+  expiryYear: string,
+  cvv: string,
+  cardholderName: string,
+  color: string,
+  nickname?: string,
+  isImported: boolean = false
+): Promise<Card | null> {
+  const { data, error } = await supabase
+    .from('cards')
+    .insert({
+      profile_id: profileId,
+      type,
+      card_number: cardNumber,
+      expiry_month: expiryMonth,
+      expiry_year: expiryYear,
+      cvv,
+      cardholder_name: cardholderName,
+      color,
+      nickname: nickname || null,
+      is_imported: isImported,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error creating card:', error);
+    return null;
+  }
+
+  return data as Card;
+}
+
+// Update a card
+export async function updateCard(
+  cardId: string,
+  updates: Partial<Pick<Card, 'nickname' | 'color' | 'is_active'>>
+): Promise<Card | null> {
+  const { data, error } = await supabase
+    .from('cards')
+    .update(updates)
+    .eq('id', cardId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error updating card:', error);
+    return null;
+  }
+
+  return data as Card;
+}
+
+// Delete a card
+export async function deleteCard(cardId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('cards')
+    .delete()
+    .eq('id', cardId);
+
+  if (error) {
+    console.error('Error deleting card:', error);
+    return false;
+  }
+
+  return true;
+}
+
+// Get checkouts for a profile
+export async function getCheckouts(profileId: string): Promise<Checkout[]> {
+  const { data, error } = await supabase
+    .from('checkouts')
+    .select('*')
+    .eq('profile_id', profileId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching checkouts:', error);
+    return [];
+  }
+
+  return data as Checkout[];
+}
+
+// Create a checkout
+export async function createCheckout(
+  profileId: string,
+  productName: string,
+  price: number,
+  currency: string = 'USD',
+  productImageUrl?: string
+): Promise<Checkout | null> {
+  const checkoutCode = generateCheckoutCode();
+
+  const { data, error } = await supabase
+    .from('checkouts')
+    .insert({
+      profile_id: profileId,
+      product_name: productName,
+      product_image_url: productImageUrl || null,
+      price,
+      currency,
+      checkout_code: checkoutCode,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error creating checkout:', error);
+    return null;
+  }
+
+  return data as Checkout;
+}
+
+// Delete a checkout
+export async function deleteCheckout(checkoutId: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('checkouts')
+    .delete()
+    .eq('id', checkoutId);
+
+  if (error) {
+    console.error('Error deleting checkout:', error);
+    return false;
+  }
+
+  return true;
+}
+
 // Helper functions
 function generateRandomString(length: number): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -258,4 +437,13 @@ function generateExpiryDate(): string {
   const futureYear = now.getFullYear() + 3 + Math.floor(Math.random() * 3);
   const month = (Math.floor(Math.random() * 12) + 1).toString().padStart(2, '0');
   return `${month}/${futureYear.toString().slice(-2)}`;
+}
+
+function generateCheckoutCode(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = 'CK';
+  for (let i = 0; i < 8; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
 }

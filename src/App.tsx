@@ -15,6 +15,7 @@ import TransactionLookup from "./pages/TransactionLookup";
 import VirtualCards from "./pages/VirtualCards";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import CheckoutPay from "./pages/CheckoutPay";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
           <Route path="/transaction-lookup" element={<TransactionLookup />} />
           <Route path="/virtual-cards" element={<VirtualCards />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/pay/:code" element={<CheckoutPay />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

@@ -58,6 +58,147 @@ export type Database = {
           },
         ]
       }
+      cards: {
+        Row: {
+          card_number: string
+          cardholder_name: string
+          color: string
+          created_at: string
+          cvv: string
+          expiry_month: string
+          expiry_year: string
+          id: string
+          is_active: boolean
+          is_imported: boolean
+          nickname: string | null
+          profile_id: string
+          type: string
+        }
+        Insert: {
+          card_number: string
+          cardholder_name: string
+          color: string
+          created_at?: string
+          cvv: string
+          expiry_month: string
+          expiry_year: string
+          id?: string
+          is_active?: boolean
+          is_imported?: boolean
+          nickname?: string | null
+          profile_id: string
+          type: string
+        }
+        Update: {
+          card_number?: string
+          cardholder_name?: string
+          color?: string
+          created_at?: string
+          cvv?: string
+          expiry_month?: string
+          expiry_year?: string
+          id?: string
+          is_active?: boolean
+          is_imported?: boolean
+          nickname?: string | null
+          profile_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cards_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkout_payments: {
+        Row: {
+          amount: number
+          card_last_four: string
+          card_type: string
+          checkout_id: string
+          created_at: string
+          id: string
+          payer_name: string | null
+          status: string
+        }
+        Insert: {
+          amount: number
+          card_last_four: string
+          card_type: string
+          checkout_id: string
+          created_at?: string
+          id?: string
+          payer_name?: string | null
+          status?: string
+        }
+        Update: {
+          amount?: number
+          card_last_four?: string
+          card_type?: string
+          checkout_id?: string
+          created_at?: string
+          id?: string
+          payer_name?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_payments_checkout_id_fkey"
+            columns: ["checkout_id"]
+            isOneToOne: false
+            referencedRelation: "checkouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkouts: {
+        Row: {
+          checkout_code: string
+          created_at: string
+          currency: string
+          id: string
+          is_active: boolean
+          price: number
+          product_image_url: string | null
+          product_name: string
+          profile_id: string
+        }
+        Insert: {
+          checkout_code: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_active?: boolean
+          price: number
+          product_image_url?: string | null
+          product_name: string
+          profile_id: string
+        }
+        Update: {
+          checkout_code?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          is_active?: boolean
+          price?: number
+          product_image_url?: string | null
+          product_name?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkouts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
