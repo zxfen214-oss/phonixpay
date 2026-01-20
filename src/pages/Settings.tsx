@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, Check } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
@@ -13,15 +13,27 @@ import {
   getNotificationPermission, 
   requestNotificationPermission 
 } from '@/lib/notifications';
+import { supabase } from '@/integrations/supabase/client';
+import { triggerHaptic } from '@/lib/haptics';
+
+const CLUBS = [
+  { id: 'CC Club', name: 'CC Club', description: 'Cards, AMEX, Stripe, Bank Deposit' },
+  { id: 'CV Club', name: 'CV Club', description: 'Cards, AMEX, Stripe, Bank Deposit' },
+  { id: 'BCC Club', name: 'BCC Club', description: 'Cards, AMEX, Stripe, Bank Deposit' },
+  { id: 'QI Club', name: 'QI Club', description: 'Cards, Stripe, Bank Deposit' },
+  { id: 'IQ Club', name: 'IQ Club', description: 'Stripe, Bank Deposit' },
+  { id: 'ADB Club', name: 'ADB Club', description: 'Stripe only' },
+];
 
 const Settings = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [customAppIcon, setCustomAppIcon] = useState<string | null>(null);
-  const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid'>('main');
+  const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid' | 'selectRegion'>('main');
   const [newPasscode, setNewPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState<string>();
+  const [isUpdatingRegion, setIsUpdatingRegion] = useState(false);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -109,6 +121,27 @@ const Settings = () => {
     } else {
       setStep('changeMethod');
     }
+  };
+
+  const handleSelectRegion = async (clubName: string) => {
+    if (!user.profileId || clubName === user.clubName) return;
+    
+    setIsUpdatingRegion(true);
+    triggerHaptic('medium');
+    
+    // Update in database
+    const { error } = await supabase
+      .from('profiles')
+      .update({ club_name: clubName })
+      .eq('id', user.profileId);
+    
+    if (!error) {
+      updateUser({ clubName });
+      triggerHaptic('success');
+    }
+    
+    setIsUpdatingRegion(false);
+    setStep('main');
   };
 
   if (!user) return null;
@@ -218,6 +251,57 @@ const Settings = () => {
     );
   }
 
+  if (step === 'selectRegion') {
+    return (
+      <div className="min-h-screen bg-background p-4 md:p-6">
+        <div className="max-w-md mx-auto space-y-8">
+          <div className="flex items-center justify-between animate-fade-in">
+            <div className="flex items-center gap-4">
+              <HapticButton variant="ghost" size="icon" onClick={() => setStep('main')} className="rounded-full">
+                <ArrowLeft className="w-5 h-5" />
+              </HapticButton>
+              <h1 className="text-xl font-bold text-foreground">Select Region</h1>
+            </div>
+          </div>
+
+          <p className="text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.05s' }}>
+            Your region determines which payment methods are available for your checkout pages.
+          </p>
+
+          <div className="space-y-3">
+            {CLUBS.map((club, index) => (
+              <HapticButton
+                key={club.id}
+                variant="outline"
+                className={`w-full h-auto py-4 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
+                  user.clubName === club.id ? 'border-primary bg-primary/5' : ''
+                }`}
+                style={{ animationDelay: `${0.1 + index * 0.05}s` }}
+                onClick={() => handleSelectRegion(club.id)}
+                disabled={isUpdatingRegion}
+              >
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                  user.clubName === club.id ? 'bg-primary/10' : 'bg-muted'
+                }`}>
+                  <MapPin className={`w-6 h-6 ${user.clubName === club.id ? 'text-primary' : 'text-muted-foreground'}`} />
+                </div>
+                <div className="text-left flex-1">
+                  <p className="font-semibold text-foreground">{club.name}</p>
+                  <p className="text-xs text-muted-foreground">{club.description}</p>
+                </div>
+                {user.clubName === club.id && (
+                  <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
+                    <Check className="w-4 h-4 text-primary-foreground" />
+                  </div>
+                )}
+              </HapticButton>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background p-4 md:p-6">
       <div className="max-w-md mx-auto space-y-8">
@@ -244,6 +328,29 @@ const Settings = () => {
               <p className="text-sm text-muted-foreground">{user.clubName}</p>
             </div>
           </div>
+        </div>
+
+        {/* Region Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Region</h2>
+          
+          <HapticButton
+            variant="ghost"
+            className="w-full h-16 rounded-xl glass-card flex items-center justify-between px-4 animate-fade-in-up"
+            style={{ animationDelay: '0.12s' }}
+            onClick={() => setStep('selectRegion')}
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <MapPin className="w-5 h-5 text-primary" />
+              </div>
+              <div className="text-left">
+                <p className="font-medium text-foreground">Club Region</p>
+                <p className="text-sm text-muted-foreground">{user.clubName}</p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+          </HapticButton>
         </div>
 
         {/* Security Section */}
