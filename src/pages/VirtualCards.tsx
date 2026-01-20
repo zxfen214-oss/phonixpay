@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
+import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
+import { ProductImageUpload } from '@/components/ProductImageUpload';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,9 +69,14 @@ const VirtualCards = () => {
   // Checkout form state
   const [checkoutProductName, setCheckoutProductName] = useState('');
   const [checkoutPrice, setCheckoutPrice] = useState('');
-  const [checkoutImageUrl, setCheckoutImageUrl] = useState('');
+  const [checkoutImageUrl, setCheckoutImageUrl] = useState<string | null>(null);
   const [checkoutPaymentMethods, setCheckoutPaymentMethods] = useState<PaymentMethodConfig>({});
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
+  
+  // Loading states
+  const [isLoadingCards, setIsLoadingCards] = useState(true);
+  const [isLoadingBanks, setIsLoadingBanks] = useState(true);
+  const [isLoadingCheckouts, setIsLoadingCheckouts] = useState(true);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -92,18 +99,24 @@ const VirtualCards = () => {
   }, [navigate]);
 
   const loadCards = async (pId: string) => {
+    setIsLoadingCards(true);
     const cardsData = await getCards(pId);
     setCards(cardsData);
+    setIsLoadingCards(false);
   };
 
   const loadBanks = async (pId: string) => {
+    setIsLoadingBanks(true);
     const banksData = await getBanks(pId);
     setBanks(banksData);
+    setIsLoadingBanks(false);
   };
 
   const loadCheckouts = async (pId: string) => {
+    setIsLoadingCheckouts(true);
     const checkoutsData = await getCheckouts(pId);
     setCheckouts(checkoutsData);
+    setIsLoadingCheckouts(false);
   };
 
   const generateCardNumber = () => {
@@ -295,7 +308,7 @@ const VirtualCards = () => {
       checkoutProductName.trim(),
       price,
       'USD',
-      checkoutImageUrl.trim() || undefined,
+      checkoutImageUrl || undefined,
       checkoutPaymentMethods
     );
     
@@ -306,7 +319,7 @@ const VirtualCards = () => {
     setShowCreateCheckoutModal(false);
     setCheckoutProductName('');
     setCheckoutPrice('');
-    setCheckoutImageUrl('');
+    setCheckoutImageUrl(null);
     setCheckoutPaymentMethods({});
     setIsCreatingCheckout(false);
   };
@@ -450,7 +463,9 @@ const VirtualCards = () => {
 
           {/* Cards Tab */}
           <TabsContent value="cards" className="mt-4">
-            {cards.length === 0 ? (
+            {isLoadingCards ? (
+              <CardsLoadingSkeleton />
+            ) : cards.length === 0 ? (
               <div className="text-center py-16 animate-fade-in-up">
                 <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
                   <CreditCard className="w-10 h-10 text-muted-foreground" />
@@ -636,7 +651,9 @@ const VirtualCards = () => {
 
           {/* Banks Tab */}
           <TabsContent value="banks" className="mt-4">
-            {banks.length === 0 ? (
+            {isLoadingBanks ? (
+              <BanksLoadingSkeleton />
+            ) : banks.length === 0 ? (
               <div className="text-center py-16 animate-fade-in-up">
                 <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
                   <Building2 className="w-10 h-10 text-muted-foreground" />
@@ -797,7 +814,9 @@ const VirtualCards = () => {
 
           {/* Checkout Tab */}
           <TabsContent value="checkout" className="mt-4">
-            {checkouts.length === 0 ? (
+            {isLoadingCheckouts ? (
+              <CheckoutsLoadingSkeleton />
+            ) : checkouts.length === 0 ? (
               <div className="text-center py-16 animate-fade-in-up">
                 <div className="w-20 h-20 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
                   <ShoppingBag className="w-10 h-10 text-muted-foreground" />
@@ -1266,7 +1285,7 @@ const VirtualCards = () => {
             setShowCreateCheckoutModal(false);
             setCheckoutProductName('');
             setCheckoutPrice('');
-            setCheckoutImageUrl('');
+            setCheckoutImageUrl(null);
             setCheckoutPaymentMethods({});
           }}
         >
@@ -1313,18 +1332,10 @@ const VirtualCards = () => {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="imageUrl" className="text-sm font-medium">
-                  Product Image URL (optional)
-                </Label>
-                <Input
-                  id="imageUrl"
-                  placeholder="https://example.com/image.jpg"
-                  value={checkoutImageUrl}
-                  onChange={(e) => setCheckoutImageUrl(e.target.value)}
-                  className="h-12 rounded-xl"
-                />
-              </div>
+              <ProductImageUpload
+                imageUrl={checkoutImageUrl}
+                onImageChange={setCheckoutImageUrl}
+              />
 
               {/* Payment Methods Section */}
               <PaymentMethodsSelector
@@ -1353,7 +1364,7 @@ const VirtualCards = () => {
                   setShowCreateCheckoutModal(false);
                   setCheckoutProductName('');
                   setCheckoutPrice('');
-                  setCheckoutImageUrl('');
+                  setCheckoutImageUrl(null);
                   setCheckoutPaymentMethods({});
                 }}
               >
