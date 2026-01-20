@@ -62,10 +62,10 @@ export const PaymentMethodsSelector = ({
   config, 
   onChange 
 }: PaymentMethodsSelectorProps) => {
-  const [stripeApiKey, setStripeApiKey] = useState(config.stripe?.api_key || '');
+  // Don't auto-fill stripe API key - always start empty for new checkouts
+  const [stripeApiKey, setStripeApiKey] = useState('');
   
   const availableMethods = CLUB_PAYMENT_METHODS[clubName] || [];
-  
   const regularCards = cards.filter(c => c.type === 'debit' || c.type === 'credit');
   const amexCards = cards.filter(c => c.type === 'amex');
 
