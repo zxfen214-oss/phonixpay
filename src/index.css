@@ -115,17 +115,17 @@
 
   /* Animation utilities */
   .animate-in {
-    animation: animate-in 0.3s ease-out forwards;
+    animation: animate-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   .animate-out {
-    animation: animate-out 0.2s ease-in forwards;
+    animation: animate-out 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   @keyframes animate-in {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(12px) scale(0.96);
     }
     to {
       opacity: 1;
@@ -140,21 +140,22 @@
     }
     to {
       opacity: 0;
-      transform: translateY(8px) scale(0.98);
+      transform: translateY(12px) scale(0.96);
     }
   }
 
   /* Staggered animations for lists */
-  .stagger-1 { animation-delay: 0.05s; }
-  .stagger-2 { animation-delay: 0.1s; }
-  .stagger-3 { animation-delay: 0.15s; }
-  .stagger-4 { animation-delay: 0.2s; }
-  .stagger-5 { animation-delay: 0.25s; }
-  .stagger-6 { animation-delay: 0.3s; }
+  .stagger-1 { animation-delay: 0.06s; }
+  .stagger-2 { animation-delay: 0.12s; }
+  .stagger-3 { animation-delay: 0.18s; }
+  .stagger-4 { animation-delay: 0.24s; }
+  .stagger-5 { animation-delay: 0.30s; }
+  .stagger-6 { animation-delay: 0.36s; }
 
   /* Interactive elements */
   .interactive {
-    @apply transition-all duration-200 ease-out;
+    @apply transition-all duration-300 ease-out;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .interactive:hover {
@@ -162,21 +163,24 @@
   }
 
   .interactive:active {
-    @apply scale-[0.98];
+    @apply scale-[0.97];
+    transition-duration: 0.1s;
   }
 
   /* Card hover effects */
   .card-hover {
-    @apply transition-all duration-300 ease-out;
+    @apply transition-all duration-400 ease-out;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .card-hover:hover {
-    @apply -translate-y-1 shadow-lg;
+    @apply -translate-y-1.5 shadow-xl;
   }
 
   /* Icon button animations */
   .icon-btn {
-    @apply transition-all duration-200 ease-out;
+    @apply transition-all duration-250 ease-out;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .icon-btn:hover {
@@ -184,36 +188,54 @@
   }
 
   .icon-btn:active {
-    @apply scale-95;
+    @apply scale-90;
+    transition-duration: 0.1s;
   }
 
   /* Page transitions */
   .page-enter {
-    animation: page-enter 0.4s ease-out forwards;
+    animation: page-enter 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .page-exit {
+    animation: page-exit 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   @keyframes page-enter {
     from {
       opacity: 0;
-      transform: translateY(16px);
+      transform: translateY(20px) scale(0.98);
     }
     to {
       opacity: 1;
-      transform: translateY(0);
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes page-exit {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-10px) scale(0.98);
     }
   }
 
   /* Pulse animation for notifications */
   .pulse-subtle {
-    animation: pulse-subtle 2s ease-in-out infinite;
+    animation: pulse-subtle 2.5s ease-in-out infinite;
   }
 
   @keyframes pulse-subtle {
     0%, 100% {
       opacity: 1;
+      transform: scale(1);
     }
     50% {
       opacity: 0.7;
+      transform: scale(0.98);
     }
   }
 
