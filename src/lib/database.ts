@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 
 export interface Profile {
   id: string;
@@ -52,6 +53,13 @@ export interface Card {
   created_at: string;
 }
 
+export interface PaymentMethodConfig {
+  cards?: { enabled: boolean; card_ids: string[] };
+  amex?: { enabled: boolean; card_ids: string[] };
+  bank_deposit?: { enabled: boolean; bank_id: string };
+  stripe?: { enabled: boolean; api_key: string };
+}
+
 export interface Checkout {
   id: string;
   profile_id: string;
@@ -61,6 +69,7 @@ export interface Checkout {
   currency: string;
   checkout_code: string;
   is_active: boolean;
+  payment_methods: PaymentMethodConfig;
   created_at: string;
 }
 
@@ -373,7 +382,10 @@ export async function getCheckouts(profileId: string): Promise<Checkout[]> {
     return [];
   }
 
-  return data as Checkout[];
+  return (data || []).map(item => ({
+    ...item,
+    payment_methods: (item.payment_methods || {}) as PaymentMethodConfig
+  })) as Checkout[];
 }
 
 // Create a checkout
@@ -382,7 +394,8 @@ export async function createCheckout(
   productName: string,
   price: number,
   currency: string = 'USD',
-  productImageUrl?: string
+  productImageUrl?: string,
+  paymentMethods: PaymentMethodConfig = {}
 ): Promise<Checkout | null> {
   const checkoutCode = generateCheckoutCode();
 
@@ -395,6 +408,7 @@ export async function createCheckout(
       price,
       currency,
       checkout_code: checkoutCode,
+      payment_methods: paymentMethods as Json,
     })
     .select()
     .single();
@@ -404,7 +418,10 @@ export async function createCheckout(
     return null;
   }
 
-  return data as Checkout;
+  return {
+    ...data,
+    payment_methods: (data.payment_methods || {}) as PaymentMethodConfig
+  } as Checkout;
 }
 
 // Delete a checkout

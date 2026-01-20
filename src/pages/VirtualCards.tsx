@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, deleteCheckout, type Bank, type Card, type Checkout } from '@/lib/database';
+import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
+import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -61,11 +62,13 @@ const VirtualCards = () => {
   const [isCreatingBank, setIsCreatingBank] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [username, setUsername] = useState('');
+  const [clubName, setClubName] = useState('');
   
   // Checkout form state
   const [checkoutProductName, setCheckoutProductName] = useState('');
   const [checkoutPrice, setCheckoutPrice] = useState('');
   const [checkoutImageUrl, setCheckoutImageUrl] = useState('');
+  const [checkoutPaymentMethods, setCheckoutPaymentMethods] = useState<PaymentMethodConfig>({});
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
 
   useEffect(() => {
@@ -78,6 +81,7 @@ const VirtualCards = () => {
     const user = JSON.parse(storedUser);
     setProfileId(user.profileId);
     setUsername(user.username || '');
+    setClubName(user.clubName || '');
     
     // Load data from database
     if (user.profileId) {
@@ -271,6 +275,12 @@ const VirtualCards = () => {
   const handleCreateCheckout = async () => {
     if (!profileId || !checkoutProductName.trim() || !checkoutPrice) return;
     
+    // Check if at least one payment method is configured
+    if (!hasValidPaymentMethod(checkoutPaymentMethods)) {
+      triggerHaptic('error');
+      return;
+    }
+    
     setIsCreatingCheckout(true);
     triggerHaptic('success');
     
@@ -285,7 +295,8 @@ const VirtualCards = () => {
       checkoutProductName.trim(),
       price,
       'USD',
-      checkoutImageUrl.trim() || undefined
+      checkoutImageUrl.trim() || undefined,
+      checkoutPaymentMethods
     );
     
     if (newCheckout) {
@@ -296,6 +307,7 @@ const VirtualCards = () => {
     setCheckoutProductName('');
     setCheckoutPrice('');
     setCheckoutImageUrl('');
+    setCheckoutPaymentMethods({});
     setIsCreatingCheckout(false);
   };
 
@@ -1255,10 +1267,11 @@ const VirtualCards = () => {
             setCheckoutProductName('');
             setCheckoutPrice('');
             setCheckoutImageUrl('');
+            setCheckoutPaymentMethods({});
           }}
         >
           <div 
-            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in max-h-[90vh] overflow-y-auto"
+            className="bg-background rounded-2xl p-6 w-full max-w-md space-y-6 animate-scale-in max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             <div className="text-center">
@@ -1312,6 +1325,24 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                 />
               </div>
+
+              {/* Payment Methods Section */}
+              <PaymentMethodsSelector
+                clubName={clubName}
+                cards={cards}
+                banks={banks}
+                config={checkoutPaymentMethods}
+                onChange={setCheckoutPaymentMethods}
+              />
+              
+              {!hasValidPaymentMethod(checkoutPaymentMethods) && checkoutProductName && checkoutPrice && (
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                  <AlertCircle className="w-4 h-4 text-amber-500 shrink-0" />
+                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                    Select at least one payment method to enable checkout
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="flex gap-3">
@@ -1323,6 +1354,7 @@ const VirtualCards = () => {
                   setCheckoutProductName('');
                   setCheckoutPrice('');
                   setCheckoutImageUrl('');
+                  setCheckoutPaymentMethods({});
                 }}
               >
                 Cancel
@@ -1330,9 +1362,9 @@ const VirtualCards = () => {
               <HapticButton 
                 className="flex-1 h-12 rounded-xl gradient-primary"
                 onClick={handleCreateCheckout}
-                disabled={!checkoutProductName.trim() || !checkoutPrice || isCreatingCheckout}
+                disabled={!checkoutProductName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
               >
-                {isCreatingCheckout ? 'Creating...' : 'Create'}
+                {isCreatingCheckout ? 'Installing...' : 'Install'}
               </HapticButton>
             </div>
           </div>

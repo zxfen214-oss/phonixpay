@@ -162,6 +162,7 @@ export type Database = {
           currency: string
           id: string
           is_active: boolean
+          payment_methods: Json
           price: number
           product_image_url: string | null
           product_name: string
@@ -173,6 +174,7 @@ export type Database = {
           currency?: string
           id?: string
           is_active?: boolean
+          payment_methods?: Json
           price: number
           product_image_url?: string | null
           product_name: string
@@ -184,6 +186,7 @@ export type Database = {
           currency?: string
           id?: string
           is_active?: boolean
+          payment_methods?: Json
           price?: number
           product_image_url?: string | null
           product_name?: string
