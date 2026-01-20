@@ -17,12 +17,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { triggerHaptic } from '@/lib/haptics';
 
 const CLUBS = [
-  { id: 'CC Club', name: 'CC Club', description: 'Cards, AMEX, Stripe, Bank Deposit' },
-  { id: 'CV Club', name: 'CV Club', description: 'Cards, AMEX, Stripe, Bank Deposit' },
-  { id: 'BCC Club', name: 'BCC Club', description: 'Cards, AMEX, Stripe, Bank Deposit' },
-  { id: 'QI Club', name: 'QI Club', description: 'Cards, Stripe, Bank Deposit' },
-  { id: 'IQ Club', name: 'IQ Club', description: 'Stripe, Bank Deposit' },
-  { id: 'ADB Club', name: 'ADB Club', description: 'Stripe only' },
+  { id: 'CC Club', name: 'CC Club' },
+  { id: 'CV Club', name: 'CV Club' },
+  { id: 'BCC Club', name: 'BCC Club' },
+  { id: 'QI Club', name: 'QI Club' },
+  { id: 'IQ Club', name: 'IQ Club' },
+  { id: 'ADB Club', name: 'ADB Club' },
 ];
 
 const Settings = () => {
@@ -287,7 +287,6 @@ const Settings = () => {
                 </div>
                 <div className="text-left flex-1">
                   <p className="font-semibold text-foreground">{club.name}</p>
-                  <p className="text-xs text-muted-foreground">{club.description}</p>
                 </div>
                 {user.clubName === club.id && (
                   <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
