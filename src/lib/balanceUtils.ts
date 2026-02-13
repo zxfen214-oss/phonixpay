@@ -2,25 +2,25 @@
 const getBalanceRangeByClub = (clubName: string): [number, number] => {
   const club = clubName.toLowerCase().trim();
   
-  if (club === 'adb' || club === 'adb club') {
+  if (club === 'adb' || club === 'adb city') {
     return [1_900_000_000_000, 1_970_000_000_000]; // $1.90T to $1.97T
   }
-  if (club === 'cc' || club === 'cc club') {
+  if (club === 'cc' || club === 'cc city') {
     return [1_200_000_000_000, 1_300_000_000_000]; // $1.2T to $1.3T
   }
-  if (club === 'cv' || club === 'cv club') {
+  if (club === 'cv' || club === 'cv city') {
     return [750_000_000_000, 780_000_000_000]; // $750B to $780B
   }
-  if (club === 'bcc' || club === 'bcc club') {
+  if (club === 'bcc' || club === 'bcc city') {
     return [80_000_000_000, 80_000_000_000]; // $80B (fixed)
   }
-  if (club === 'iq' || club === 'iq club') {
+  if (club === 'iq' || club === 'iq city') {
     return [650_000_000_000, 680_000_000_000]; // $650B to $680B
   }
-  if (club === 'qi' || club === 'qi club') {
+  if (club === 'qi' || club === 'qi city') {
     return [120_000_000_000, 120_000_000_000]; // $120B (fixed)
   }
-  if (club === 'huz' || club === 'huz club' || club === 'huz city') {
+  if (club === 'huz' || club === 'huz city') {
     return [10_000_000, 20_000_000]; // $10M to $20M
   }
   
