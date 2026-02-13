@@ -23,6 +23,7 @@ const CLUBS = [
   { id: 'QI Club', name: 'QI Club' },
   { id: 'IQ Club', name: 'IQ Club' },
   { id: 'ADB Club', name: 'ADB Club' },
+  { id: 'Huz City', name: 'Huz City' },
 ];
 
 const Settings = () => {

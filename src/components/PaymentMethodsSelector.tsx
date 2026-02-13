@@ -30,6 +30,7 @@ const CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
   'QI Club': ['cards', 'stripe', 'bank_deposit'],
   'ADB Club': ['stripe'],
   'BCC Club': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'Huz City': ['cards', 'bank_deposit'],
 };
 
 const METHOD_INFO: Record<PaymentMethodType, { label: string; icon: typeof CreditCard; description: string }> = {
