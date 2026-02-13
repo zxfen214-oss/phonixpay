@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Download, Share2, ScanLine, Hash } from 'lucide-react';
+import { ArrowLeft, Download, Share2, ScanLine, Hash, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
@@ -11,6 +11,7 @@ import { notifyTransactionSuccess } from '@/lib/notifications';
 import VerificationSelector from '@/components/VerificationSelector';
 import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
+import { supabase } from '@/integrations/supabase/client';
 import {
   Dialog,
   DialogContent,
@@ -34,6 +35,8 @@ const Transfer = () => {
   const [showCodeInput, setShowCodeInput] = useState(false);
   const [transferCode, setTransferCode] = useState('');
   const [codeError, setCodeError] = useState('');
+  const [recipientStatus, setRecipientStatus] = useState<'idle' | 'checking' | 'found' | 'not_found'>('idle');
+  const recipientCheckTimeout = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -45,7 +48,6 @@ const Transfer = () => {
     userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
 
-    // Check for pre-filled data from URL params
     const recipient = searchParams.get('to');
     const amount = searchParams.get('amount');
     if (recipient) {
@@ -54,11 +56,30 @@ const Transfer = () => {
         recipient,
         amount: amount ? formatNumberWithCommas(amount) : prev.amount,
       }));
+      checkRecipientExists(recipient);
     }
   }, [navigate, searchParams]);
 
+  const checkRecipientExists = async (username: string) => {
+    if (!username.trim()) {
+      setRecipientStatus('idle');
+      return;
+    }
+    setRecipientStatus('checking');
+    const { data } = await supabase
+      .from('profiles')
+      .select('username')
+      .ilike('username', username.trim())
+      .maybeSingle();
+    setRecipientStatus(data ? 'found' : 'not_found');
+  };
+
   const handleRecipientChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({ ...prev, recipient: e.target.value }));
+    const value = e.target.value;
+    setFormData(prev => ({ ...prev, recipient: value }));
+    setRecipientStatus('idle');
+    if (recipientCheckTimeout.current) clearTimeout(recipientCheckTimeout.current);
+    recipientCheckTimeout.current = setTimeout(() => checkRecipientExists(value), 500);
   };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -70,7 +91,7 @@ const Transfer = () => {
   };
 
   const numericAmount = getNumericValue(formData.amount);
-  const isFormValid = formData.recipient && numericAmount > 0;
+  const isFormValid = formData.recipient && numericAmount > 0 && recipientStatus === 'found';
 
   const handleSubmit = () => {
     if (isFormValid) {
@@ -313,14 +334,24 @@ const Transfer = () => {
         <div className="space-y-6">
           <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
             <Label htmlFor="recipient" className="text-sm font-medium">Recipient Username</Label>
-            <Input
-              id="recipient"
-              name="recipient"
-              placeholder="Enter username"
-              value={formData.recipient}
-              onChange={handleRecipientChange}
-              className="h-12 rounded-xl"
-            />
+            <div className="relative">
+              <Input
+                id="recipient"
+                name="recipient"
+                placeholder="Enter username"
+                value={formData.recipient}
+                onChange={handleRecipientChange}
+                className={`h-12 rounded-xl pr-10 ${recipientStatus === 'not_found' ? 'border-destructive' : recipientStatus === 'found' ? 'border-green-500' : ''}`}
+              />
+              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                {recipientStatus === 'checking' && <Loader2 className="w-5 h-5 text-muted-foreground animate-spin" />}
+                {recipientStatus === 'found' && <CheckCircle2 className="w-5 h-5 text-green-500" />}
+                {recipientStatus === 'not_found' && <XCircle className="w-5 h-5 text-destructive" />}
+              </div>
+            </div>
+            {recipientStatus === 'not_found' && (
+              <p className="text-sm text-destructive">Username not found. Please check and try again.</p>
+            )}
           </div>
 
           <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
