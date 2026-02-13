@@ -24,12 +24,12 @@ interface PaymentMethodsSelectorProps {
 }
 
 const CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
-  'CC Club': ['cards', 'amex', 'stripe', 'bank_deposit'],
-  'CV Club': ['cards', 'amex', 'stripe', 'bank_deposit'],
-  'IQ Club': ['stripe', 'bank_deposit'],
-  'QI Club': ['cards', 'stripe', 'bank_deposit'],
-  'ADB Club': ['stripe'],
-  'BCC Club': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'CC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'CV City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'IQ City': ['stripe', 'bank_deposit'],
+  'QI City': ['cards', 'stripe', 'bank_deposit'],
+  'ADB City': ['stripe'],
+  'BCC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'Huz City': ['cards', 'bank_deposit'],
 };
 

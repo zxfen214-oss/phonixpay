@@ -17,12 +17,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { triggerHaptic } from '@/lib/haptics';
 
 const CLUBS = [
-  { id: 'CC Club', name: 'CC Club' },
-  { id: 'CV Club', name: 'CV Club' },
-  { id: 'BCC Club', name: 'BCC Club' },
-  { id: 'QI Club', name: 'QI Club' },
-  { id: 'IQ Club', name: 'IQ Club' },
-  { id: 'ADB Club', name: 'ADB Club' },
+  { id: 'CC City', name: 'CC City' },
+  { id: 'CV City', name: 'CV City' },
+  { id: 'BCC City', name: 'BCC City' },
+  { id: 'QI City', name: 'QI City' },
+  { id: 'IQ City', name: 'IQ City' },
+  { id: 'ADB City', name: 'ADB City' },
   { id: 'Huz City', name: 'Huz City' },
 ];
 
