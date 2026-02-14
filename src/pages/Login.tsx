@@ -9,10 +9,7 @@ import { authenticateUser } from '@/lib/database';
 
 const Login = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
-    username: '',
-    password: '',
-  });
+  const [formData, setFormData] = useState({ username: '', password: '' });
   const [showVerification, setShowVerification] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +25,6 @@ const Login = () => {
   const handleVerificationComplete = () => {
     setShowVerification(false);
     if (authenticatedProfile) {
-      // Save login session
       localStorage.setItem('phoenixpay_logged_in', 'true');
       localStorage.setItem('phoenixpay_user', JSON.stringify({
         username: authenticatedProfile.username,
@@ -45,11 +41,8 @@ const Login = () => {
   const handleContinue = async () => {
     setIsLoading(true);
     setError('');
-    
     try {
-      // Authenticate against the database
       const profile = await authenticateUser(formData.username, formData.password);
-      
       if (profile) {
         setAuthenticatedProfile(profile);
         setShowVerification(true);
@@ -65,7 +58,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4 gradient-mesh">
       <div className="w-full max-w-sm space-y-8">
         <div className="text-center space-y-4 animate-fade-in">
           <div>
@@ -74,8 +67,8 @@ const Login = () => {
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+        <div className="glass-card-strong rounded-3xl p-6 space-y-5 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <div className="space-y-2">
             <Label htmlFor="username" className="text-sm font-medium">Username</Label>
             <Input
               id="username"
@@ -83,11 +76,11 @@ const Login = () => {
               placeholder="Enter your username"
               value={formData.username}
               onChange={handleInputChange}
-              className="h-12 rounded-xl transition-all duration-200 focus:scale-[1.01]"
+              className="h-12 rounded-xl bg-background/50 border-border/50 transition-all duration-200 focus:scale-[1.01]"
             />
           </div>
 
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+          <div className="space-y-2">
             <Label htmlFor="password" className="text-sm font-medium">Password</Label>
             <Input
               id="password"
@@ -96,7 +89,7 @@ const Login = () => {
               placeholder="Enter your password"
               value={formData.password}
               onChange={handleInputChange}
-              className="h-12 rounded-xl transition-all duration-200 focus:scale-[1.01]"
+              className="h-12 rounded-xl bg-background/50 border-border/50 transition-all duration-200 focus:scale-[1.01]"
             />
           </div>
 
@@ -105,27 +98,26 @@ const Login = () => {
           )}
 
           <HapticButton
-            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up"
-            style={{ animationDelay: '0.2s' }}
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold shadow-lg"
             disabled={!isFormValid || isLoading}
             onClick={handleContinue}
           >
             {isLoading ? 'Logging in...' : 'Continue'}
           </HapticButton>
 
-          <div className="text-center pt-2 animate-fade-in" style={{ animationDelay: '0.25s' }}>
+          <div className="text-center pt-1">
             <Link to="/forgot-password" className="text-sm text-primary hover:underline font-medium transition-colors">
               Forgot Password?
             </Link>
           </div>
-
-          <p className="text-center text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.3s' }}>
-            Don't have an account?{' '}
-            <Link to="/register" className="text-primary hover:underline font-medium transition-colors">
-              Register
-            </Link>
-          </p>
         </div>
+
+        <p className="text-center text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.3s' }}>
+          Don't have an account?{' '}
+          <Link to="/register" className="text-primary hover:underline font-medium transition-colors">
+            Register
+          </Link>
+        </p>
       </div>
 
       {showVerification && authenticatedProfile && (

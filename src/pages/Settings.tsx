@@ -216,7 +216,7 @@ const Settings = () => {
 
   if (step === 'changeMethod') {
     return (
-      <div className="min-h-screen bg-background p-4 md:p-6">
+      <div className="min-h-screen bg-background p-4 md:p-6 gradient-mesh">
         <div className="max-w-md mx-auto space-y-8">
           <div className="flex items-center justify-between animate-fade-in">
             <div className="flex items-center gap-4">
@@ -230,13 +230,13 @@ const Settings = () => {
           <div className="space-y-4">
             <HapticButton
               variant="outline"
-              className={`w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
-                user.verificationMethod === 'faceid' ? 'border-primary' : ''
+              className={`w-full h-20 rounded-2xl glass-card border-0 flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
+                user.verificationMethod === 'faceid' ? 'border border-primary/50' : ''
               }`}
               style={{ animationDelay: '0.1s' }}
               onClick={handleSelectFaceID}
             >
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
                 <Fingerprint className="w-6 h-6 text-primary" />
               </div>
               <div className="text-left flex-1">
@@ -250,13 +250,13 @@ const Settings = () => {
 
             <HapticButton
               variant="outline"
-              className={`w-full h-20 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
-                user.verificationMethod === 'passcode' ? 'border-primary' : ''
+              className={`w-full h-20 rounded-2xl glass-card border-0 flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
+                user.verificationMethod === 'passcode' ? 'border border-primary/50' : ''
               }`}
               style={{ animationDelay: '0.15s' }}
               onClick={handleSelectPasscode}
             >
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
                 <KeyRound className="w-6 h-6 text-primary" />
               </div>
               <div className="text-left flex-1">
@@ -275,7 +275,7 @@ const Settings = () => {
 
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6">
+    <div className="min-h-screen bg-background p-4 md:p-6 gradient-mesh">
       <div className="max-w-md mx-auto space-y-8">
         {/* Header */}
         <div className="flex items-center animate-fade-in">
