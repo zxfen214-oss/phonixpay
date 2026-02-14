@@ -217,6 +217,21 @@ const CheckoutPay = () => {
       console.error('Payment recording error:', paymentError);
     }
 
+    // Notify the checkout creator about the sale
+    const { data: checkoutData } = await supabase
+      .from('checkouts')
+      .select('profile_id, product_name')
+      .eq('id', checkout.id)
+      .single();
+
+    if (checkoutData) {
+      await supabase.from('sale_notifications').insert({
+        profile_id: checkoutData.profile_id,
+        product_name: checkoutData.product_name,
+        amount: checkout.price,
+      });
+    }
+
     setProcessing(false);
     setPaymentSuccess(true);
     triggerHaptic('success');

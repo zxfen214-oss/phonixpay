@@ -244,6 +244,30 @@ export type Database = {
         }
         Relationships: []
       }
+      sale_notifications: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          product_name: string
+          profile_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          product_name: string
+          profile_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          product_name?: string
+          profile_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number

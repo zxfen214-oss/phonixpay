@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, History, Settings, CreditCard, Receipt } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { sendNotification } from '@/lib/notifications';
 
 const Home = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<{ username: string; clubName: string; balance: number } | null>(null);
+  const [user, setUser] = useState<{ username: string; clubName: string; balance: number; profileId?: string } | null>(null);
+  const chachingAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -21,6 +25,48 @@ const Home = () => {
     userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
   }, [navigate]);
+
+  // Subscribe to sale notifications via realtime
+  useEffect(() => {
+    if (!user?.profileId) return;
+
+    const channel = supabase
+      .channel('sale-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'sale_notifications',
+          filter: `profile_id=eq.${user.profileId}`,
+        },
+        (payload) => {
+          const { product_name } = payload.new as { product_name: string };
+          
+          // Play cha-ching sound
+          try {
+            const audio = new Audio('/sounds/cha-ching.mp3');
+            audio.play().catch(() => {});
+          } catch {}
+
+          // Show toast
+          toast.success(`You just made a sale of ${product_name}!`, {
+            duration: 5000,
+          });
+
+          // Also send browser notification
+          sendNotification('Sale Made! 💰', {
+            body: `You just made a sale of ${product_name}!`,
+            tag: 'sale-notification',
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user?.profileId]);
 
   if (!user) return null;
 
