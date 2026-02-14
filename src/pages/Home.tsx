@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, History, Settings, CreditCard, Receipt } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, History, Settings, CreditCard, Receipt, Bell } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
@@ -98,7 +98,7 @@ const Home = () => {
         </div>
 
         {/* Actions */}
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-6 gap-2">
           <HapticButton
             variant="outline"
             className="h-24 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
@@ -157,6 +157,18 @@ const Home = () => {
               <History className="w-5 h-5 text-muted-foreground" />
             </div>
             <span className="font-semibold text-xs">History</span>
+          </HapticButton>
+
+          <HapticButton
+            variant="outline"
+            className="h-24 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
+            style={{ animationDelay: '0.45s' }}
+            onClick={() => navigate('/sales-history')}
+          >
+            <div className="w-10 h-10 rounded-full bg-green-500/10 flex items-center justify-center">
+              <Bell className="w-5 h-5 text-green-500" />
+            </div>
+            <span className="font-semibold text-xs">Sales</span>
           </HapticButton>
         </div>
       </div>

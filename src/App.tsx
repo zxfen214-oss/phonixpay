@@ -17,6 +17,7 @@ import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import CheckoutPay from "./pages/CheckoutPay";
 import Bills from "./pages/Bills";
+import SalesHistory from "./pages/SalesHistory";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +40,7 @@ const App = () => (
           <Route path="/virtual-cards" element={<VirtualCards />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/bills" element={<Bills />} />
+          <Route path="/sales-history" element={<SalesHistory />} />
           <Route path="/pay/:code" element={<CheckoutPay />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

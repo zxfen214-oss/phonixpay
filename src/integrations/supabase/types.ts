@@ -167,6 +167,7 @@ export type Database = {
           product_image_url: string | null
           product_name: string
           profile_id: string
+          store_name: string
         }
         Insert: {
           checkout_code: string
@@ -179,6 +180,7 @@ export type Database = {
           product_image_url?: string | null
           product_name: string
           profile_id: string
+          store_name?: string
         }
         Update: {
           checkout_code?: string
@@ -191,6 +193,7 @@ export type Database = {
           product_image_url?: string | null
           product_name?: string
           profile_id?: string
+          store_name?: string
         }
         Relationships: [
           {

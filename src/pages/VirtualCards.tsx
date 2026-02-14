@@ -68,6 +68,7 @@ const VirtualCards = () => {
   
   // Checkout form state
   const [checkoutProductName, setCheckoutProductName] = useState('');
+  const [checkoutStoreName, setCheckoutStoreName] = useState('');
   const [checkoutPrice, setCheckoutPrice] = useState('');
   const [checkoutImageUrl, setCheckoutImageUrl] = useState<string | null>(null);
   const [checkoutPaymentMethods, setCheckoutPaymentMethods] = useState<PaymentMethodConfig>({});
@@ -286,7 +287,7 @@ const VirtualCards = () => {
   };
 
   const handleCreateCheckout = async () => {
-    if (!profileId || !checkoutProductName.trim() || !checkoutPrice) return;
+    if (!profileId || !checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice) return;
     
     // Check if at least one payment method is configured
     if (!hasValidPaymentMethod(checkoutPaymentMethods)) {
@@ -309,7 +310,8 @@ const VirtualCards = () => {
       price,
       'USD',
       checkoutImageUrl || undefined,
-      checkoutPaymentMethods
+      checkoutPaymentMethods,
+      checkoutStoreName.trim()
     );
     
     if (newCheckout) {
@@ -318,6 +320,7 @@ const VirtualCards = () => {
     
     setShowCreateCheckoutModal(false);
     setCheckoutProductName('');
+    setCheckoutStoreName('');
     setCheckoutPrice('');
     setCheckoutImageUrl(null);
     setCheckoutPaymentMethods({});
@@ -1284,6 +1287,7 @@ const VirtualCards = () => {
           onClick={() => {
             setShowCreateCheckoutModal(false);
             setCheckoutProductName('');
+            setCheckoutStoreName('');
             setCheckoutPrice('');
             setCheckoutImageUrl(null);
             setCheckoutPaymentMethods({});
@@ -1302,6 +1306,20 @@ const VirtualCards = () => {
             </div>
 
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="storeName" className="text-sm font-medium">
+                  Store Name *
+                </Label>
+                <Input
+                  id="storeName"
+                  placeholder="e.g., My Awesome Store"
+                  value={checkoutStoreName}
+                  onChange={(e) => setCheckoutStoreName(e.target.value)}
+                  className="h-12 rounded-xl"
+                  maxLength={100}
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="productName" className="text-sm font-medium">
                   Product Name *
@@ -1363,6 +1381,7 @@ const VirtualCards = () => {
                 onClick={() => {
                   setShowCreateCheckoutModal(false);
                   setCheckoutProductName('');
+                  setCheckoutStoreName('');
                   setCheckoutPrice('');
                   setCheckoutImageUrl(null);
                   setCheckoutPaymentMethods({});
@@ -1373,7 +1392,7 @@ const VirtualCards = () => {
               <HapticButton 
                 className="flex-1 h-12 rounded-xl gradient-primary"
                 onClick={handleCreateCheckout}
-                disabled={!checkoutProductName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
+                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
               >
                 {isCreatingCheckout ? 'Installing...' : 'Install'}
               </HapticButton>
