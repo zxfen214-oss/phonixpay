@@ -275,17 +275,9 @@ const Settings = () => {
 
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6 gradient-mesh">
-      <div className="max-w-md mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex items-center animate-fade-in">
-          <div className="flex items-center gap-4">
-            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
-              <ArrowLeft className="w-5 h-5" />
-            </HapticButton>
-            <h1 className="text-xl font-bold text-foreground">Settings</h1>
-          </div>
-        </div>
+    <div className="p-4 md:p-8">
+      <div className="max-w-lg mx-auto space-y-8">
+        <h1 className="text-2xl font-bold text-foreground animate-fade-in">Settings</h1>
 
         {/* Profile Section */}
         <div className="glass-card rounded-2xl p-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
@@ -414,19 +406,6 @@ const Settings = () => {
               disabled={!isNotificationSupported()}
             />
           </div>
-        </div>
-
-        {/* Logout Section */}
-        <div className="pt-4">
-          <HapticButton
-            variant="destructive"
-            className="w-full h-12 rounded-xl font-semibold animate-fade-in-up"
-            style={{ animationDelay: '0.3s' }}
-            onClick={handleLogout}
-          >
-            <LogOut className="w-5 h-5 mr-2" />
-            Log Out
-          </HapticButton>
         </div>
 
         {/* App Info */}

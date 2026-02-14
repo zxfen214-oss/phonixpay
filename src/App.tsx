@@ -19,8 +19,13 @@ import CheckoutPay from "./pages/CheckoutPay";
 import Bills from "./pages/Bills";
 import SalesHistory from "./pages/SalesHistory";
 import Admin from "./pages/Admin";
+import AppLayout from "./components/AppLayout";
 
 const queryClient = new QueryClient();
+
+const WithLayout = ({ children }: { children: React.ReactNode }) => (
+  <AppLayout>{children}</AppLayout>
+);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -29,21 +34,25 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          {/* Public routes - no sidebar */}
           <Route path="/" element={<Index />} />
           <Route path="/register" element={<Register />} />
           <Route path="/login" element={<Login />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/home" element={<Home />} />
-          <Route path="/transfer" element={<Transfer />} />
-          <Route path="/receive" element={<Receive />} />
-          <Route path="/transactions" element={<Transactions />} />
-          <Route path="/transaction-lookup" element={<TransactionLookup />} />
-          <Route path="/virtual-cards" element={<VirtualCards />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/bills" element={<Bills />} />
-          <Route path="/sales-history" element={<SalesHistory />} />
-          <Route path="/admin" element={<Admin />} />
           <Route path="/pay/:code" element={<CheckoutPay />} />
+
+          {/* Authenticated routes - with sidebar */}
+          <Route path="/home" element={<WithLayout><Home /></WithLayout>} />
+          <Route path="/transfer" element={<WithLayout><Transfer /></WithLayout>} />
+          <Route path="/receive" element={<WithLayout><Receive /></WithLayout>} />
+          <Route path="/transactions" element={<WithLayout><Transactions /></WithLayout>} />
+          <Route path="/transaction-lookup" element={<WithLayout><TransactionLookup /></WithLayout>} />
+          <Route path="/virtual-cards" element={<WithLayout><VirtualCards /></WithLayout>} />
+          <Route path="/settings" element={<WithLayout><Settings /></WithLayout>} />
+          <Route path="/bills" element={<WithLayout><Bills /></WithLayout>} />
+          <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
+          <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
+
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
