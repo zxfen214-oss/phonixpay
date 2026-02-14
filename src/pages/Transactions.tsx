@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Search } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ArrowDownLeft, Search } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Transaction {
-  id: number;
-  transactionId?: string;
-  type: 'sent' | 'received';
-  recipient: string;
+  id: string;
+  transaction_id: string;
+  type: string;
+  recipient_username: string | null;
+  sender_username: string | null;
   amount: number;
-  date: string;
+  created_at: string;
 }
 
 const Transactions = () => {
@@ -23,7 +25,26 @@ const Transactions = () => {
       return;
     }
     const user = JSON.parse(storedUser);
-    setTransactions(user.transactions || []);
+
+    const fetchTransactions = async () => {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .ilike('username', user.username)
+        .maybeSingle();
+
+      if (profile) {
+        const { data } = await supabase
+          .from('transactions')
+          .select('*')
+          .eq('profile_id', profile.id)
+          .order('created_at', { ascending: false });
+
+        if (data) setTransactions(data);
+      }
+    };
+
+    fetchTransactions();
   }, [navigate]);
 
   return (
@@ -53,31 +74,31 @@ const Transactions = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            {transactions.map((tx) => (
-              <div 
-                key={tx.id}
-                className="flex items-center gap-4 p-4 glass-card rounded-xl cursor-pointer hover:border-primary/50 transition-colors"
-                onClick={() => tx.transactionId && navigate(`/transaction-lookup?id=${tx.transactionId}`)}
-              >
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                  <ArrowUpRight className="w-6 h-6 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-foreground truncate">
-                    Sent to {tx.recipient}
+            {transactions.map((tx) => {
+              const isSent = tx.type === 'sent';
+              const label = isSent ? `Sent to ${tx.recipient_username}` : `Received from ${tx.sender_username}`;
+              return (
+                <div 
+                  key={tx.id}
+                  className="flex items-center gap-4 p-4 glass-card rounded-xl cursor-pointer hover:border-primary/50 transition-colors"
+                  onClick={() => tx.transaction_id && navigate(`/transaction-lookup?id=${tx.transaction_id}`)}
+                >
+                  <div className={`w-12 h-12 rounded-full flex items-center justify-center ${isSent ? 'bg-primary/10' : 'bg-green-500/10'}`}>
+                    {isSent ? <ArrowUpRight className="w-6 h-6 text-primary" /> : <ArrowDownLeft className="w-6 h-6 text-green-500" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-foreground truncate">{label}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(tx.created_at).toLocaleDateString()} · {new Date(tx.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    <p className="text-xs text-muted-foreground font-mono">{tx.transaction_id}</p>
+                  </div>
+                  <p className={`font-bold ${isSent ? 'text-foreground' : 'text-green-500'}`}>
+                    {isSent ? '-' : '+'}${tx.amount.toLocaleString()}
                   </p>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(tx.date).toLocaleDateString()} · {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                  {tx.transactionId && (
-                    <p className="text-xs text-muted-foreground font-mono">{tx.transactionId}</p>
-                  )}
                 </div>
-                <p className="font-bold text-foreground">
-                  -${tx.amount.toLocaleString()}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
