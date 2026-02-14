@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, Check } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
@@ -8,6 +8,7 @@ import ProfilePictureUpload from '@/components/ProfilePictureUpload';
 import AppIconUpload from '@/components/AppIconUpload';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { 
   isNotificationSupported, 
   getNotificationPermission, 
@@ -16,25 +17,39 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { triggerHaptic } from '@/lib/haptics';
 
-const CLUBS = [
-  { id: 'CC City', name: 'CC City' },
-  { id: 'CV City', name: 'CV City' },
-  { id: 'BCC City', name: 'BCC City' },
-  { id: 'QI City', name: 'QI City' },
-  { id: 'IQ City', name: 'IQ City' },
-  { id: 'ADB City', name: 'ADB City' },
-  { id: 'Huz City', name: 'Huz City' },
+const CITIZEN_ID_RANGES: { city: string; min: number; max: number }[] = [
+  { city: 'CC City', min: 5030, max: 5070 },
+  { city: 'ADB City', min: 2030, max: 2090 },
+  { city: 'IQ City', min: 5600, max: 5900 },
+  { city: 'QI City', min: 7030, max: 7090 },
+  { city: 'BCC City', min: 1230, max: 1240 },
+  { city: 'Huz City', min: 8950, max: 9050 },
+  { city: 'CV City', min: 4590, max: 5230 },
 ];
+
+function getCityFromCitizenId(citizenId: string): string | null {
+  const match = citizenId.match(/^(\d{4})-(\d{4})$/);
+  if (!match) return null;
+  const firstPart = parseInt(match[1], 10);
+  for (const range of CITIZEN_ID_RANGES) {
+    if (firstPart >= range.min && firstPart <= range.max) {
+      return range.city;
+    }
+  }
+  return null;
+}
 
 const Settings = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [customAppIcon, setCustomAppIcon] = useState<string | null>(null);
-  const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid' | 'selectRegion'>('main');
+  const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid' | 'changeRegion'>('main');
   const [newPasscode, setNewPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState<string>();
   const [isUpdatingRegion, setIsUpdatingRegion] = useState(false);
+  const [citizenId, setCitizenId] = useState('');
+  const [citizenIdError, setCitizenIdError] = useState<string>();
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -124,24 +139,30 @@ const Settings = () => {
     }
   };
 
-  const handleSelectRegion = async (clubName: string) => {
-    if (!user.profileId || clubName === user.clubName) return;
-    
+  const handleCitizenIdSubmit = async () => {
+    const city = getCityFromCitizenId(citizenId.trim());
+    if (!city) {
+      setCitizenIdError('Invalid Citizen ID. Please enter a valid ID in format 0000-0000.');
+      return;
+    }
+    if (!user.profileId) return;
+
     setIsUpdatingRegion(true);
+    setCitizenIdError(undefined);
     triggerHaptic('medium');
-    
-    // Update in database
+
     const { error } = await supabase
       .from('profiles')
-      .update({ club_name: clubName })
+      .update({ club_name: city })
       .eq('id', user.profileId);
-    
+
     if (!error) {
-      updateUser({ clubName });
+      updateUser({ clubName: city });
       triggerHaptic('success');
     }
-    
+
     setIsUpdatingRegion(false);
+    setCitizenId('');
     setStep('main');
   };
 
@@ -252,55 +273,6 @@ const Settings = () => {
     );
   }
 
-  if (step === 'selectRegion') {
-    return (
-      <div className="min-h-screen bg-background p-4 md:p-6">
-        <div className="max-w-md mx-auto space-y-8">
-          <div className="flex items-center justify-between animate-fade-in">
-            <div className="flex items-center gap-4">
-              <HapticButton variant="ghost" size="icon" onClick={() => setStep('main')} className="rounded-full">
-                <ArrowLeft className="w-5 h-5" />
-              </HapticButton>
-              <h1 className="text-xl font-bold text-foreground">Select Region</h1>
-            </div>
-          </div>
-
-          <p className="text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.05s' }}>
-            Your region determines which payment methods are available for your checkout pages.
-          </p>
-
-          <div className="space-y-3">
-            {CLUBS.map((club, index) => (
-              <HapticButton
-                key={club.id}
-                variant="outline"
-                className={`w-full h-auto py-4 rounded-2xl glass-card flex items-center justify-start gap-4 px-6 animate-fade-in-up ${
-                  user.clubName === club.id ? 'border-primary bg-primary/5' : ''
-                }`}
-                style={{ animationDelay: `${0.1 + index * 0.05}s` }}
-                onClick={() => handleSelectRegion(club.id)}
-                disabled={isUpdatingRegion}
-              >
-                <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                  user.clubName === club.id ? 'bg-primary/10' : 'bg-muted'
-                }`}>
-                  <MapPin className={`w-6 h-6 ${user.clubName === club.id ? 'text-primary' : 'text-muted-foreground'}`} />
-                </div>
-                <div className="text-left flex-1">
-                  <p className="font-semibold text-foreground">{club.name}</p>
-                </div>
-                {user.clubName === club.id && (
-                  <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
-                    <Check className="w-4 h-4 text-primary-foreground" />
-                  </div>
-                )}
-              </HapticButton>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background p-4 md:p-6">
@@ -338,7 +310,7 @@ const Settings = () => {
             variant="ghost"
             className="w-full h-16 rounded-xl glass-card flex items-center justify-between px-4 animate-fade-in-up"
             style={{ animationDelay: '0.12s' }}
-            onClick={() => setStep('selectRegion')}
+            onClick={() => setStep('changeRegion')}
           >
             <div className="flex items-center gap-4">
               <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -349,7 +321,10 @@ const Settings = () => {
                 <p className="text-sm text-muted-foreground">{user.clubName}</p>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            <div className="flex items-center gap-2">
+              <IdCard className="w-4 h-4 text-muted-foreground" />
+              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            </div>
           </HapticButton>
         </div>
 
