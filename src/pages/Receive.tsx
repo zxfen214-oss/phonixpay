@@ -114,17 +114,9 @@ const Receive = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6">
-      <div className="max-w-md mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex items-center animate-fade-in">
-          <div className="flex items-center gap-4">
-            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/home')} className="rounded-full">
-              <ArrowLeft className="w-5 h-5" />
-            </HapticButton>
-            <h1 className="text-xl font-bold text-foreground">Receive Payment</h1>
-          </div>
-        </div>
+    <div className="p-4 md:p-8">
+      <div className="max-w-lg mx-auto space-y-6">
+        <h1 className="text-2xl font-bold text-foreground animate-fade-in">Receive Payment</h1>
 
         {/* QR Code Card */}
         <div ref={qrRef} className="bg-card rounded-2xl p-6 space-y-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>

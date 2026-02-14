@@ -1,18 +1,46 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, History, Settings, CreditCard, Receipt, Bell, ShieldCheck } from 'lucide-react';
-import PhonixLogo from '@/components/PhonixLogo';
+import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
 import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
+import { formatNumberWithCommas } from '@/lib/formatNumber';
+
+interface Transaction {
+  id: string;
+  transaction_id: string;
+  type: string;
+  recipient_username: string | null;
+  sender_username: string | null;
+  amount: number;
+  created_at: string;
+}
+
+interface SaleNotification {
+  id: string;
+  product_name: string;
+  amount: number;
+  created_at: string;
+}
+
+type UnifiedItem = {
+  id: string;
+  type: 'sent' | 'received' | 'sale';
+  title: string;
+  amount: number;
+  created_at: string;
+  status: string;
+};
 
 const Home = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<{ username: string; clubName: string; balance: number; profileId?: string } | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [user, setUser] = useState<any>(null);
+  const [items, setItems] = useState<UnifiedItem[]>([]);
+  const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -25,114 +53,189 @@ const Home = () => {
     userData.balance = getRandomizedBalance(userData.clubName);
     setUser(userData);
 
-    // Check if admin
     if (userData.profileId) {
-      supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userData.profileId)
-        .eq('role', 'admin')
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data) setIsAdmin(true);
-        });
+      loadUnifiedHistory(userData.profileId);
     }
   }, [navigate]);
 
   // Subscribe to sale notifications via realtime
   useEffect(() => {
     if (!user?.profileId) return;
-
     const channel = supabase
       .channel('sale-notifications')
       .on(
         'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'sale_notifications',
-          filter: `profile_id=eq.${user.profileId}`,
-        },
+        { event: 'INSERT', schema: 'public', table: 'sale_notifications', filter: `profile_id=eq.${user.profileId}` },
         (payload) => {
           const { product_name } = payload.new as { product_name: string };
-          try {
-            const audio = new Audio('/sounds/cha-ching.mp3');
-            audio.play().catch(() => {});
-          } catch {}
+          try { new Audio('/sounds/cha-ching.mp3').play().catch(() => {}); } catch {}
           toast.success(`You just made a sale of ${product_name}!`, { duration: 5000 });
-          sendNotification('Sale Made! 💰', {
-            body: `You just made a sale of ${product_name}!`,
-            tag: 'sale-notification',
-          });
+          sendNotification('Sale Made! 💰', { body: `You just made a sale of ${product_name}!`, tag: 'sale-notification' });
         }
       )
       .subscribe();
-
     return () => { supabase.removeChannel(channel); };
   }, [user?.profileId]);
 
+  const loadUnifiedHistory = async (profileId: string) => {
+    setLoading(true);
+    const [txRes, saleRes] = await Promise.all([
+      supabase.from('transactions').select('*').eq('profile_id', profileId).order('created_at', { ascending: false }).limit(20),
+      supabase.from('sale_notifications').select('*').eq('profile_id', profileId).order('created_at', { ascending: false }).limit(20),
+    ]);
+
+    const txItems: UnifiedItem[] = (txRes.data || []).map((tx: Transaction) => ({
+      id: tx.id,
+      type: tx.type === 'sent' ? 'sent' : 'received',
+      title: tx.type === 'sent' ? `Sent to ${tx.recipient_username}` : `Received from ${tx.sender_username}`,
+      amount: tx.amount,
+      created_at: tx.created_at,
+      status: 'Completed',
+    }));
+
+    const saleItems: UnifiedItem[] = (saleRes.data || []).map((s: SaleNotification) => ({
+      id: s.id,
+      type: 'sale',
+      title: `Sale: ${s.product_name}`,
+      amount: s.amount,
+      created_at: s.created_at,
+      status: 'Completed',
+    }));
+
+    const all = [...txItems, ...saleItems].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+    setItems(all);
+    setLoading(false);
+  };
+
   if (!user) return null;
 
-  const actions = [
-    { label: 'Send', icon: ArrowUpRight, route: '/transfer', color: 'text-primary', bg: 'bg-primary/10' },
-    { label: 'Receive', icon: ArrowDownLeft, route: '/receive', color: 'text-success', bg: 'bg-success/10' },
-    { label: 'Bills', icon: Receipt, route: '/bills', color: 'text-orange-500', bg: 'bg-orange-500/10' },
-    { label: 'Cards', icon: CreditCard, route: '/virtual-cards', color: 'text-accent', bg: 'bg-accent/10' },
-    { label: 'History', icon: History, route: '/transactions', color: 'text-muted-foreground', bg: 'bg-muted' },
-    { label: 'Sales', icon: Bell, route: '/sales-history', color: 'text-success', bg: 'bg-success/10' },
-  ];
+  const filtered = filter === 'all' ? items : items.filter((i) => i.type === filter);
+
+  const getIcon = (type: string) => {
+    if (type === 'sent') return <ArrowUpRight className="w-4 h-4 text-destructive" />;
+    if (type === 'received') return <ArrowDownLeft className="w-4 h-4 text-success" />;
+    return <DollarSign className="w-4 h-4 text-success" />;
+  };
+
+  const getIconBg = (type: string) => {
+    if (type === 'sent') return 'bg-destructive/10';
+    return 'bg-success/10';
+  };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-6 gradient-mesh">
-      <div className="max-w-md mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex items-center justify-between animate-fade-in">
-          <div className="flex items-center gap-4">
-            <PhonixLogo size="lg" />
-            <div>
-              <p className="text-sm text-muted-foreground">Welcome back</p>
-              <p className="font-semibold text-lg text-foreground">{user.username}</p>
-            </div>
+    <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
+      {/* Balance Card */}
+      <div className="relative overflow-hidden gradient-primary text-primary-foreground rounded-2xl p-6 md:p-8 animate-fade-in glow-ring">
+        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
+        <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/5 blur-2xl pointer-events-none" />
+        <div className="flex items-start justify-between relative z-10">
+          <div className="space-y-1">
+            <p className="text-sm opacity-80 font-medium">Total Balance</p>
+            <p className="text-3xl md:text-4xl font-bold tracking-tight">{formatBalance(user.balance)}</p>
+            <p className="text-xs opacity-60 mt-2">{user.clubName} · @{user.username}</p>
           </div>
-          <div className="flex items-center gap-1">
-            {isAdmin && (
-              <HapticButton variant="ghost" size="icon" onClick={() => navigate('/admin')} className="rounded-full">
-                <ShieldCheck className="w-5 h-5 text-primary" />
-              </HapticButton>
-            )}
-            <NotificationToggle />
-            <HapticButton variant="ghost" size="icon" onClick={() => navigate('/settings')} className="rounded-full">
-              <Settings className="w-5 h-5" />
-            </HapticButton>
+          <div className="flex items-center gap-1.5 bg-white/15 rounded-full px-3 py-1.5 text-xs font-medium">
+            <TrendingUp className="w-3 h-3" />
+            Active
           </div>
         </div>
+      </div>
 
-        {/* Balance Card */}
-        <div className="relative overflow-hidden gradient-primary text-primary-foreground rounded-3xl p-8 space-y-3 animate-fade-in-up glow-ring" style={{ animationDelay: '0.1s' }}>
-          <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
-          <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/5 blur-2xl pointer-events-none" />
-          <p className="text-sm opacity-90 font-medium relative z-10">Current Balance</p>
-          <p className="text-4xl font-bold tracking-tight relative z-10">{formatBalance(user.balance)}</p>
-          <p className="text-xs opacity-75 relative z-10">{user.clubName}</p>
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 gap-3">
+        <HapticButton
+          className="h-14 rounded-xl gradient-primary hover:opacity-90 font-semibold gap-2"
+          onClick={() => navigate('/transfer')}
+        >
+          <ArrowUpRight className="w-5 h-5" />
+          Send Money
+        </HapticButton>
+        <HapticButton
+          variant="outline"
+          className="h-14 rounded-xl glass-card border-0 font-semibold gap-2 text-foreground"
+          onClick={() => navigate('/receive')}
+        >
+          <ArrowDownLeft className="w-5 h-5" />
+          Receive
+        </HapticButton>
+      </div>
+
+      {/* Recent Activity */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-foreground">Recent Activity</h2>
+          <HapticButton variant="link" className="text-sm text-primary p-0 h-auto" onClick={() => navigate('/transactions')}>
+            View All
+          </HapticButton>
         </div>
 
-        {/* Actions */}
-        <div className="grid grid-cols-3 gap-3">
-          {actions.map((action, i) => (
-            <HapticButton
-              key={action.label}
-              variant="outline"
-              className="h-24 flex-col gap-2 rounded-2xl glass-card border-0 hover:border-primary/30 transition-all animate-fade-in-up"
-              style={{ animationDelay: `${0.2 + i * 0.05}s` }}
-              onClick={() => navigate(action.route)}
+        {/* Filters */}
+        <div className="flex gap-2">
+          {(['all', 'sent', 'received', 'sale'] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 ${
+                filter === f
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted text-muted-foreground hover:bg-muted/80'
+              }`}
             >
-              <div className={`w-11 h-11 rounded-xl ${action.bg} flex items-center justify-center`}>
-                <action.icon className={`w-5 h-5 ${action.color}`} />
-              </div>
-              <span className="font-semibold text-xs text-foreground">{action.label}</span>
-            </HapticButton>
+              {f === 'all' ? 'All' : f === 'sale' ? 'Sales' : f.charAt(0).toUpperCase() + f.slice(1)}
+            </button>
           ))}
         </div>
+
+        {/* Transaction List */}
+        {loading ? (
+          <div className="space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-muted" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3.5 bg-muted rounded w-2/3" />
+                    <div className="h-3 bg-muted rounded w-1/3" />
+                  </div>
+                  <div className="h-4 bg-muted rounded w-16" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-12 glass-card rounded-xl">
+            <p className="text-muted-foreground font-medium">No transactions yet</p>
+            <p className="text-sm text-muted-foreground mt-1">Your activity will appear here</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {filtered.slice(0, 10).map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center gap-3 p-3 glass-card rounded-xl cursor-pointer hover:border-primary/30 transition-all"
+                onClick={() => navigate('/transactions')}
+              >
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getIconBg(item.type)}`}>
+                  {getIcon(item.type)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm text-foreground truncate">{item.title}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </p>
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-success/10 text-success font-medium">{item.status}</span>
+                  </div>
+                </div>
+                <p className={`font-semibold text-sm ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
+                  {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <NotificationPrompt />
