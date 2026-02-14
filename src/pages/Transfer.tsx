@@ -104,14 +104,52 @@ const Transfer = () => {
     audioRef.current.play().catch(() => {});
   };
 
-  const handleVerificationComplete = () => {
+  const handleVerificationComplete = async () => {
     const amount = numericAmount;
+    const transactionId = `PX${Date.now().toString().slice(-8)}`;
+
+    // Look up both sender and recipient profiles
+    const { data: senderProfile } = await supabase
+      .from('profiles')
+      .select('id, username')
+      .ilike('username', user.username)
+      .maybeSingle();
+
+    const { data: recipientProfile } = await supabase
+      .from('profiles')
+      .select('id, username')
+      .ilike('username', formData.recipient.trim())
+      .maybeSingle();
+
+    if (senderProfile && recipientProfile) {
+      // Record sent transaction for sender
+      await supabase.from('transactions').insert({
+        profile_id: senderProfile.id,
+        type: 'sent',
+        amount,
+        recipient_username: recipientProfile.username,
+        sender_username: senderProfile.username,
+        transaction_id: transactionId,
+      });
+
+      // Record received transaction for recipient
+      await supabase.from('transactions').insert({
+        profile_id: recipientProfile.id,
+        type: 'received',
+        amount,
+        recipient_username: recipientProfile.username,
+        sender_username: senderProfile.username,
+        transaction_id: transactionId,
+      });
+    }
+
     const updatedUser = {
       ...user,
       balance: user.balance - amount,
       transactions: [
         {
           id: Date.now(),
+          transactionId,
           type: 'sent',
           recipient: formData.recipient,
           amount: amount,
