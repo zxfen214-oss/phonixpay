@@ -6,7 +6,7 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
+import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
 import { ProductImageUpload } from '@/components/ProductImageUpload';
@@ -73,6 +73,19 @@ const VirtualCards = () => {
   const [checkoutImageUrl, setCheckoutImageUrl] = useState<string | null>(null);
   const [checkoutPaymentMethods, setCheckoutPaymentMethods] = useState<PaymentMethodConfig>({});
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
+  
+  // Edit checkout state
+  const [editCheckout, setEditCheckout] = useState<Checkout | null>(null);
+  const [editProductName, setEditProductName] = useState('');
+  const [editStoreName, setEditStoreName] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState<string | null>(null);
+  const [editPaymentMethods, setEditPaymentMethods] = useState<PaymentMethodConfig>({});
+  const [editStoreLogoUrl, setEditStoreLogoUrl] = useState<string | null>(null);
+  const [editBgColor, setEditBgColor] = useState('#f5f5f5');
+  const [editButtonColor, setEditButtonColor] = useState('#22c55e');
+  const [editButtonTextColor, setEditButtonTextColor] = useState('#ffffff');
+  const [isSavingCheckout, setIsSavingCheckout] = useState(false);
   
   // Loading states
   const [isLoadingCards, setIsLoadingCards] = useState(true);
@@ -334,6 +347,48 @@ const VirtualCards = () => {
       setCheckouts(prev => prev.filter(c => c.id !== checkoutId));
     }
     setDeleteCheckoutId(null);
+  };
+
+  const openEditCheckout = (checkout: Checkout) => {
+    setEditCheckout(checkout);
+    setEditProductName(checkout.product_name);
+    setEditStoreName((checkout as any).store_name || 'My Store');
+    setEditPrice(checkout.price.toString());
+    setEditImageUrl(checkout.product_image_url || null);
+    setEditPaymentMethods(checkout.payment_methods);
+    setEditStoreLogoUrl((checkout as any).store_logo_url || null);
+    setEditBgColor((checkout as any).bg_color || '#f5f5f5');
+    setEditButtonColor((checkout as any).button_color || '#22c55e');
+    setEditButtonTextColor((checkout as any).button_text_color || '#ffffff');
+  };
+
+  const handleSaveCheckout = async () => {
+    if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
+    setIsSavingCheckout(true);
+    triggerHaptic('medium');
+
+    const price = parseFloat(editPrice);
+    if (isNaN(price) || price <= 0) { setIsSavingCheckout(false); return; }
+
+    const updated = await updateCheckout(editCheckout.id, {
+      product_name: editProductName.trim(),
+      price,
+      product_image_url: editImageUrl,
+      payment_methods: editPaymentMethods,
+      store_name: editStoreName.trim(),
+      store_logo_url: editStoreLogoUrl,
+      bg_color: editBgColor,
+      button_color: editButtonColor,
+      button_text_color: editButtonTextColor,
+    });
+
+    if (updated) {
+      setCheckouts(prev => prev.map(c => c.id === editCheckout.id ? updated : c));
+      triggerHaptic('success');
+    }
+
+    setEditCheckout(null);
+    setIsSavingCheckout(false);
   };
 
   const getCheckoutLink = (checkoutCode: string) => {
@@ -861,14 +916,24 @@ const VirtualCards = () => {
                           Code: {checkout.checkout_code}
                         </p>
                       </div>
-                      <HapticButton 
-                        variant="ghost" 
-                        size="icon"
-                        className="rounded-full h-8 w-8 text-destructive hover:text-destructive"
-                        onClick={() => setDeleteCheckoutId(checkout.id)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </HapticButton>
+                      <div className="flex flex-col gap-1">
+                        <HapticButton 
+                          variant="ghost" 
+                          size="icon"
+                          className="rounded-full h-8 w-8"
+                          onClick={() => openEditCheckout(checkout)}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </HapticButton>
+                        <HapticButton 
+                          variant="ghost" 
+                          size="icon"
+                          className="rounded-full h-8 w-8 text-destructive hover:text-destructive"
+                          onClick={() => setDeleteCheckoutId(checkout.id)}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </HapticButton>
+                      </div>
                     </div>
                     
                     <div className="mt-3 flex gap-2">
@@ -1395,6 +1460,157 @@ const VirtualCards = () => {
                 disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
               >
                 {isCreatingCheckout ? 'Installing...' : 'Install'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Checkout Modal */}
+      {editCheckout && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setEditCheckout(null)}
+        >
+          <div 
+            className="bg-background rounded-2xl p-6 w-full max-w-md space-y-6 animate-scale-in max-h-[90vh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <Pencil className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Edit Checkout</h2>
+              <p className="text-sm text-muted-foreground mt-1">Update your checkout page settings</p>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Store Name *</Label>
+                <Input
+                  placeholder="e.g., My Awesome Store"
+                  value={editStoreName}
+                  onChange={(e) => setEditStoreName(e.target.value)}
+                  className="h-12 rounded-xl"
+                  maxLength={100}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Product Name *</Label>
+                <Input
+                  placeholder="e.g., Premium Subscription"
+                  value={editProductName}
+                  onChange={(e) => setEditProductName(e.target.value)}
+                  className="h-12 rounded-xl"
+                  maxLength={100}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Price (USD) *</Label>
+                <Input
+                  type="number"
+                  placeholder="99.99"
+                  value={editPrice}
+                  onChange={(e) => setEditPrice(e.target.value)}
+                  className="h-12 rounded-xl"
+                  min="0.01"
+                  step="0.01"
+                />
+              </div>
+
+              <ProductImageUpload
+                imageUrl={editImageUrl}
+                onImageChange={setEditImageUrl}
+              />
+
+              {/* Store Logo */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Store Logo (replaces store name text)</Label>
+                <ProductImageUpload
+                  imageUrl={editStoreLogoUrl}
+                  onImageChange={setEditStoreLogoUrl}
+                />
+              </div>
+
+              {/* Customization */}
+              <div className="space-y-3 border-t border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground">Page Customization</h3>
+                
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Background</Label>
+                    <div className="relative">
+                      <input
+                        type="color"
+                        value={editBgColor}
+                        onChange={(e) => setEditBgColor(e.target.value)}
+                        className="w-full h-10 rounded-lg border border-border cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Button Color</Label>
+                    <div className="relative">
+                      <input
+                        type="color"
+                        value={editButtonColor}
+                        onChange={(e) => setEditButtonColor(e.target.value)}
+                        className="w-full h-10 rounded-lg border border-border cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Button Text</Label>
+                    <div className="relative">
+                      <input
+                        type="color"
+                        value={editButtonTextColor}
+                        onChange={(e) => setEditButtonTextColor(e.target.value)}
+                        className="w-full h-10 rounded-lg border border-border cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview */}
+                <div className="rounded-xl p-4 border border-border" style={{ backgroundColor: editBgColor }}>
+                  <p className="text-xs text-center mb-2" style={{ color: '#666' }}>Preview</p>
+                  <button
+                    className="w-full h-10 rounded-lg text-sm font-semibold"
+                    style={{ backgroundColor: editButtonColor, color: editButtonTextColor }}
+                    disabled
+                  >
+                    Pay now
+                  </button>
+                </div>
+              </div>
+
+              {/* Payment Methods */}
+              <PaymentMethodsSelector
+                clubName={clubName}
+                cards={cards}
+                banks={banks}
+                config={editPaymentMethods}
+                onChange={setEditPaymentMethods}
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton 
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => setEditCheckout(null)}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton 
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleSaveCheckout}
+                disabled={!editProductName.trim() || !editStoreName.trim() || !editPrice || isSavingCheckout}
+              >
+                {isSavingCheckout ? 'Saving...' : 'Save Changes'}
               </HapticButton>
             </div>
           </div>

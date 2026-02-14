@@ -71,6 +71,11 @@ export interface Checkout {
   is_active: boolean;
   payment_methods: PaymentMethodConfig;
   created_at: string;
+  store_name: string;
+  store_logo_url?: string;
+  bg_color: string;
+  button_color: string;
+  button_text_color: string;
 }
 
 // Create or get profile by username
@@ -417,6 +422,44 @@ export async function createCheckout(
 
   if (error) {
     console.error('Error creating checkout:', error);
+    return null;
+  }
+
+  return {
+    ...data,
+    payment_methods: (data.payment_methods || {}) as PaymentMethodConfig
+  } as Checkout;
+}
+
+// Update a checkout
+export async function updateCheckout(
+  checkoutId: string,
+  updates: {
+    product_name?: string;
+    price?: number;
+    product_image_url?: string | null;
+    payment_methods?: PaymentMethodConfig;
+    store_name?: string;
+    store_logo_url?: string | null;
+    bg_color?: string;
+    button_color?: string;
+    button_text_color?: string;
+  }
+): Promise<Checkout | null> {
+  const dbUpdates: any = { ...updates };
+  if (updates.payment_methods) {
+    dbUpdates.payment_methods = updates.payment_methods as Json;
+  }
+
+  const { data, error } = await supabase
+    .from('checkouts')
+    .update(dbUpdates)
+    .eq('id', checkoutId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error updating checkout:', error);
     return null;
   }
 

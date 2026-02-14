@@ -157,6 +157,9 @@ export type Database = {
       }
       checkouts: {
         Row: {
+          bg_color: string
+          button_color: string
+          button_text_color: string
           checkout_code: string
           created_at: string
           currency: string
@@ -167,9 +170,13 @@ export type Database = {
           product_image_url: string | null
           product_name: string
           profile_id: string
+          store_logo_url: string | null
           store_name: string
         }
         Insert: {
+          bg_color?: string
+          button_color?: string
+          button_text_color?: string
           checkout_code: string
           created_at?: string
           currency?: string
@@ -180,9 +187,13 @@ export type Database = {
           product_image_url?: string | null
           product_name: string
           profile_id: string
+          store_logo_url?: string | null
           store_name?: string
         }
         Update: {
+          bg_color?: string
+          button_color?: string
+          button_text_color?: string
           checkout_code?: string
           created_at?: string
           currency?: string
@@ -193,6 +204,7 @@ export type Database = {
           product_image_url?: string | null
           product_name?: string
           profile_id?: string
+          store_logo_url?: string | null
           store_name?: string
         }
         Relationships: [

@@ -23,6 +23,10 @@ interface Checkout {
   is_active: boolean;
   payment_methods: PaymentMethodConfig;
   store_name: string;
+  store_logo_url: string | null;
+  bg_color: string;
+  button_color: string;
+  button_text_color: string;
 }
 
 const CheckoutPay = () => {
@@ -77,6 +81,10 @@ const CheckoutPay = () => {
       ...data,
       payment_methods: (data.payment_methods || {}) as PaymentMethodConfig,
       store_name: (data as any).store_name || 'Store',
+      store_logo_url: (data as any).store_logo_url || null,
+      bg_color: (data as any).bg_color || '#f5f5f5',
+      button_color: (data as any).button_color || '#22c55e',
+      button_text_color: (data as any).button_text_color || '#ffffff',
     } as Checkout);
     setLoading(false);
   };
@@ -203,12 +211,20 @@ const CheckoutPay = () => {
   const price = checkout ? checkout.price : 0;
   const currency = checkout ? checkout.currency : 'USD';
 
+  const bgColor = checkout?.bg_color || '#f5f5f5';
+  const btnColor = checkout?.button_color || '#22c55e';
+  const btnTextColor = checkout?.button_text_color || '#ffffff';
+
   return (
-    <div className="min-h-screen bg-[#f5f5f5]">
+    <div className="min-h-screen" style={{ backgroundColor: bgColor }}>
       {/* Header */}
       <div className="bg-white border-b border-[#e5e5e5] px-4 py-4">
         <div className="max-w-6xl mx-auto">
-          <h1 className="text-lg font-semibold text-[#333]">{checkout?.store_name || 'Store'}</h1>
+          {checkout?.store_logo_url ? (
+            <img src={checkout.store_logo_url} alt={checkout?.store_name || 'Store'} className="h-10 object-contain" />
+          ) : (
+            <h1 className="text-lg font-semibold text-[#333]">{checkout?.store_name || 'Store'}</h1>
+          )}
         </div>
       </div>
 
@@ -448,7 +464,8 @@ const CheckoutPay = () => {
             <button
               onClick={handlePayment}
               disabled={processing}
-              className="w-full h-14 rounded-lg bg-[#22c55e] hover:bg-[#16a34a] active:bg-[#15803d] text-white text-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-14 rounded-lg text-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{ backgroundColor: btnColor, color: btnTextColor }}
             >
               {processing ? (
                 <span className="flex items-center justify-center gap-2">
