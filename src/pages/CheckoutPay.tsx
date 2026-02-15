@@ -27,6 +27,7 @@ interface Checkout {
   bg_color: string;
   button_color: string;
   button_text_color: string;
+  redirect_url: string | null;
 }
 
 const CheckoutPay = () => {
@@ -85,6 +86,7 @@ const CheckoutPay = () => {
       bg_color: (data as any).bg_color || '#f5f5f5',
       button_color: (data as any).button_color || '#22c55e',
       button_text_color: (data as any).button_text_color || '#ffffff',
+      redirect_url: (data as any).redirect_url || null,
     } as Checkout);
     setLoading(false);
   };
@@ -161,6 +163,13 @@ const CheckoutPay = () => {
     setProcessing(false);
     setPaymentSuccess(true);
     triggerHaptic('success');
+
+    // Redirect if URL is set
+    if (checkout.redirect_url) {
+      setTimeout(() => {
+        window.location.href = checkout.redirect_url!;
+      }, 3000);
+    }
   };
 
   const formatPrice = (price: number, currency: string) => {
@@ -202,7 +211,11 @@ const CheckoutPay = () => {
           <p className="text-muted-foreground mb-6">
             Your payment of {checkout && formatPrice(checkout.price, checkout.currency)} has been processed.
           </p>
-          <p className="text-sm text-muted-foreground">Thank you for your purchase!</p>
+          {checkout?.redirect_url ? (
+            <p className="text-sm text-muted-foreground">Redirecting you shortly…</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Thank you for your purchase!</p>
+          )}
         </div>
       </div>
     );
