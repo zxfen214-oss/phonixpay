@@ -73,12 +73,11 @@ const Bills = () => {
     return '•••• •••• •••• ' + number.slice(-4);
   };
 
-  const getCardTypeLabel = (type: 'debit' | 'credit' | 'amex') => {
-    switch (type) {
-      case 'amex': return 'AMEX';
-      case 'credit': return 'Credit';
-      case 'debit': return 'Debit';
-    }
+  const getCardTypeLabel = (type: string) => {
+    if (type === 'amex') return 'AMEX';
+    const isCredit = type.includes('credit');
+    const isVisa = type.includes('visa') || type === 'credit';
+    return `${isCredit ? 'Credit' : 'Debit'}${isVisa ? ' Visa' : ' MC'}`;
   };
 
   const handlePayment = () => {
