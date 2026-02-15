@@ -73,11 +73,11 @@ const MoreCardsPopover = () => {
         onMouseEnter={() => setOpen(true)}
         onClick={() => setOpen(!open)}
       >
-        +5
+        +6
       </div>
       {open && (
         <div className="absolute right-0 top-8 z-50 bg-white border border-[#e0e0e0] rounded-lg shadow-lg py-2 px-3 min-w-[140px] animate-in fade-in-0 zoom-in-95">
-          {['Discover', 'Diners Club', 'Elo', 'JCB', 'UnionPay'].map((name) => (
+          {['AMEX', 'Discover', 'Diners Club', 'Elo', 'JCB', 'UnionPay'].map((name) => (
             <div key={name} className="text-xs text-[#444] py-1.5 border-b border-[#f0f0f0] last:border-0 font-medium">
               {name}
             </div>
@@ -312,9 +312,7 @@ const CheckoutPay = () => {
                   onClick={() => window.location.href = checkout.stripe_checkout_url!}
                   className="flex items-center justify-center gap-2 h-11 px-6 bg-white hover:bg-[#f8f8f8] rounded-md font-medium transition-colors border border-[#dadce0] shadow-sm"
                 >
-                  <svg viewBox="0 0 60 25" className="h-[18px] w-auto">
-                    <path d="M5 10.14c0-.67.55-1.04 1.46-1.04.88 0 1.98.27 2.86.74V7.08a8.59 8.59 0 00-2.86-.5c-2.33 0-3.88 1.22-3.88 3.26 0 3.17 4.37 2.67 4.37 4.04 0 .8-.69 1.05-1.66 1.05-1.44 0-2.47-.6-3.16-1.1v2.83a8.04 8.04 0 003.16.68c2.39 0 4.03-1.18 4.03-3.25-.02-3.43-4.32-2.82-4.32-4.1zM15 6.38h2.61v1.92h-2.6v3.8c0 1.57.74 2.1 2.03 2.1.57 0 .99-.09 1.33-.2v2.53c-.46.17-1.05.3-1.84.3-2.44 0-4.14-1.18-4.14-4.63v-3.9H10.7V6.38h1.7l.6-2.36h2v2.36zM23.53 6.09l-.14 2.44c-.32-.1-.68-.16-1.1-.16-1.46 0-2.33.85-2.33 2.58v5.3h-2.67V6.38h2.56v1.42c.65-1.32 1.68-1.63 2.47-1.63.4 0 .74.04 1.21.08zM24.24 6.38h2.67v9.88h-2.67V6.38zm0-3.36h2.67v2.2h-2.67V3.02zM33.54 6.09c-1.44 0-2.37.67-2.97 1.14l-.13-1.04h-2.4v13.57h2.66l.01-3.3c.62.45 1.52.88 2.83.88 2.87 0 4.55-2.31 4.55-5.67-.01-3.57-1.73-5.58-4.55-5.58zm-.68 8.76c-.94 0-1.5-.34-1.89-.76V9.16c.4-.47.97-.84 1.89-.84 1.45 0 2.44 1.26 2.44 3.26 0 2.04-1 3.27-2.44 3.27zM47 11.2c0-3.28-1.55-5.11-4.27-5.11-2.73 0-4.56 1.83-4.56 5.11 0 3.38 1.92 5.04 4.67 5.04 1.34 0 2.36-.3 3.12-.73v-2.1c-.77.4-1.64.66-2.75.66-1.1 0-2.04-.38-2.17-1.72h5.93c.01-.15.03-.76.03-1.15zm-5.99-.94c0-1.28.78-1.81 1.5-1.81.7 0 1.43.53 1.43 1.81h-2.93z" fill="#635bff"/>
-                  </svg>
+                  <img src={gpayLogoImg} alt="Stripe" className="h-5 w-auto" />
                 </button>
               )}
               {checkout.gpay_checkout_url && (
@@ -460,9 +458,6 @@ const CheckoutPay = () => {
                     </div>
                     <div className="w-10 h-6 rounded border border-[#e0e0e0] bg-white flex items-center justify-center p-0.5">
                       <MastercardLogo />
-                    </div>
-                    <div className="w-10 h-6 rounded border border-[#e0e0e0] bg-white flex items-center justify-center p-0.5">
-                      <AmexLogo />
                     </div>
                     <MoreCardsPopover />
                   </div>
