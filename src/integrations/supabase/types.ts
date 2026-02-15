@@ -163,6 +163,7 @@ export type Database = {
           checkout_code: string
           created_at: string
           currency: string
+          gpay_checkout_url: string | null
           id: string
           is_active: boolean
           payment_methods: Json
@@ -173,6 +174,7 @@ export type Database = {
           redirect_url: string | null
           store_logo_url: string | null
           store_name: string
+          stripe_checkout_url: string | null
         }
         Insert: {
           bg_color?: string
@@ -181,6 +183,7 @@ export type Database = {
           checkout_code: string
           created_at?: string
           currency?: string
+          gpay_checkout_url?: string | null
           id?: string
           is_active?: boolean
           payment_methods?: Json
@@ -191,6 +194,7 @@ export type Database = {
           redirect_url?: string | null
           store_logo_url?: string | null
           store_name?: string
+          stripe_checkout_url?: string | null
         }
         Update: {
           bg_color?: string
@@ -199,6 +203,7 @@ export type Database = {
           checkout_code?: string
           created_at?: string
           currency?: string
+          gpay_checkout_url?: string | null
           id?: string
           is_active?: boolean
           payment_methods?: Json
@@ -209,6 +214,7 @@ export type Database = {
           redirect_url?: string | null
           store_logo_url?: string | null
           store_name?: string
+          stripe_checkout_url?: string | null
         }
         Relationships: [
           {

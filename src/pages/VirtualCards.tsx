@@ -87,6 +87,8 @@ const VirtualCards = () => {
   const [editButtonColor, setEditButtonColor] = useState('#22c55e');
   const [editButtonTextColor, setEditButtonTextColor] = useState('#ffffff');
   const [editRedirectUrl, setEditRedirectUrl] = useState('');
+  const [editStripeCheckoutUrl, setEditStripeCheckoutUrl] = useState('');
+  const [editGpayCheckoutUrl, setEditGpayCheckoutUrl] = useState('');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
   
   // Loading states
@@ -363,8 +365,9 @@ const VirtualCards = () => {
     setEditButtonColor((checkout as any).button_color || '#22c55e');
     setEditButtonTextColor((checkout as any).button_text_color || '#ffffff');
     setEditRedirectUrl((checkout as any).redirect_url || '');
+    setEditStripeCheckoutUrl((checkout as any).stripe_checkout_url || '');
+    setEditGpayCheckoutUrl((checkout as any).gpay_checkout_url || '');
   };
-
   const handleSaveCheckout = async () => {
     if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
     setIsSavingCheckout(true);
@@ -384,6 +387,8 @@ const VirtualCards = () => {
       button_color: editButtonColor,
       button_text_color: editButtonTextColor,
       redirect_url: editRedirectUrl.trim() || null,
+      stripe_checkout_url: editStripeCheckoutUrl.trim() || null,
+      gpay_checkout_url: editGpayCheckoutUrl.trim() || null,
     });
 
     if (updated) {
@@ -1646,6 +1651,34 @@ const VirtualCards = () => {
                 <p className="text-xs text-muted-foreground">
                   Customers will be redirected to this URL after a successful payment
                 </p>
+              </div>
+
+              {/* Express Checkout Links */}
+              <div className="space-y-3 border-t border-border pt-4">
+                <h3 className="text-sm font-semibold text-foreground">Express Checkout</h3>
+                <p className="text-xs text-muted-foreground">Add external payment links that appear as express checkout options on your checkout page.</p>
+                
+                <div className="space-y-2">
+                  <Label className="text-xs font-medium">Stripe Checkout URL</Label>
+                  <Input
+                    placeholder="https://checkout.stripe.com/..."
+                    value={editStripeCheckoutUrl}
+                    onChange={(e) => setEditStripeCheckoutUrl(e.target.value)}
+                    className="h-10 rounded-xl text-sm"
+                    type="url"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label className="text-xs font-medium">Google Pay URL</Label>
+                  <Input
+                    placeholder="https://pay.google.com/..."
+                    value={editGpayCheckoutUrl}
+                    onChange={(e) => setEditGpayCheckoutUrl(e.target.value)}
+                    className="h-10 rounded-xl text-sm"
+                    type="url"
+                  />
+                </div>
               </div>
 
               {/* Payment Methods */}
