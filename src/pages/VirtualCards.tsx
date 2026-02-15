@@ -50,6 +50,7 @@ const VirtualCards = () => {
   const [showNicknameModal, setShowNicknameModal] = useState<string | null>(null);
   const [showColorModal, setShowColorModal] = useState<string | null>(null);
   const [selectedCardType, setSelectedCardType] = useState<'debit' | 'credit'>('debit');
+  const [selectedCardNetwork, setSelectedCardNetwork] = useState<'visa' | 'mastercard'>('visa');
   const [selectedColor, setSelectedColor] = useState(CARD_COLORS[0].gradient);
   const [revealedCards, setRevealedCards] = useState<Set<string>>(new Set());
   const [revealedBanks, setRevealedBanks] = useState<Set<string>>(new Set());
@@ -224,9 +225,10 @@ const VirtualCards = () => {
     triggerHaptic('success');
     
     const expiry = generateExpiry();
+    const cardType = `${selectedCardType}_${selectedCardNetwork}`;
     const newCard = await createCard(
       profileId,
-      selectedCardType,
+      cardType as any,
       generateCardNumber(),
       expiry.month,
       expiry.year,
@@ -244,6 +246,7 @@ const VirtualCards = () => {
     setShowCreateModal(false);
     setCreateNickname('');
     setSelectedColor(CARD_COLORS[0].gradient);
+    setSelectedCardNetwork('visa');
   };
 
   const updateCardColor = async (cardId: string, newColor: string) => {
@@ -435,12 +438,13 @@ const VirtualCards = () => {
     return '•••• •••• •••• ' + number.slice(-4);
   };
 
-  const getCardTypeLabel = (type: 'debit' | 'credit' | 'amex') => {
-    switch (type) {
-      case 'amex': return 'American Express';
-      case 'credit': return 'Credit Card';
-      case 'debit': return 'Debit Card';
-    }
+  const getCardTypeLabel = (type: string) => {
+    if (type === 'amex') return 'American Express';
+    const isCredit = type.includes('credit');
+    const isVisa = type.includes('visa') || type === 'credit';
+    const isMastercard = type.includes('mastercard') || type === 'debit';
+    const network = isVisa ? 'Visa' : isMastercard ? 'Mastercard' : '';
+    return `${isCredit ? 'Credit' : 'Debit'} Card${network ? ` • ${network}` : ''}`;
   };
 
   const openNicknameModal = (card: Card) => {
@@ -682,22 +686,18 @@ const VirtualCards = () => {
                                 <div className="text-right">
                                   <span className="text-xs font-bold tracking-widest opacity-90">AMEX</span>
                                 </div>
+                              ) : (card.type.includes('visa') || card.type === 'credit') ? (
+                                <div className="flex flex-col items-end">
+                                  <span className="text-[10px] opacity-60 uppercase">Visa</span>
+                                  <span className="text-lg font-bold italic tracking-tight leading-none">VISA</span>
+                                </div>
                               ) : (
-                                <div className="flex items-center">
-                                  {card.type === 'credit' ? (
-                                    <div className="flex flex-col items-end">
-                                      <span className="text-[10px] opacity-60 uppercase">Visa</span>
-                                      <span className="text-lg font-bold italic tracking-tight leading-none">VISA</span>
-                                    </div>
-                                  ) : (
-                                    <div className="flex flex-col items-end">
-                                      <span className="text-[10px] opacity-60 uppercase">Mastercard</span>
-                                      <div className="flex -space-x-1.5">
-                                        <div className="w-5 h-5 rounded-full bg-red-500 opacity-90" />
-                                        <div className="w-5 h-5 rounded-full bg-yellow-400 opacity-80" />
-                                      </div>
-                                    </div>
-                                  )}
+                                <div className="flex flex-col items-end">
+                                  <span className="text-[10px] opacity-60 uppercase">Mastercard</span>
+                                  <div className="flex -space-x-1.5">
+                                    <div className="w-5 h-5 rounded-full bg-red-500 opacity-90" />
+                                    <div className="w-5 h-5 rounded-full bg-yellow-400 opacity-80" />
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -1081,49 +1081,59 @@ const VirtualCards = () => {
             </div>
 
             <div className="space-y-3">
-              <HapticButton
-                variant={selectedCardType === 'debit' ? 'default' : 'outline'}
-                className={`w-full h-16 rounded-xl justify-start gap-4 px-4 ${
-                  selectedCardType === 'debit' ? 'gradient-primary' : 'glass-card'
-                }`}
-                onClick={() => setSelectedCardType('debit')}
-              >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  selectedCardType === 'debit' ? 'bg-white/20' : 'bg-primary/10'
-                }`}>
-                  <CreditCard className={`w-5 h-5 ${selectedCardType === 'debit' ? 'text-white' : 'text-primary'}`} />
-                </div>
-                <div className="text-left">
-                  <p className={`font-semibold ${selectedCardType === 'debit' ? 'text-white' : 'text-foreground'}`}>
-                    Debit Card
-                  </p>
-                  <p className={`text-xs ${selectedCardType === 'debit' ? 'text-white/75' : 'text-muted-foreground'}`}>
-                    Linked to your balance
-                  </p>
-                </div>
-              </HapticButton>
+              <Label className="text-sm font-medium">Card Type</Label>
+              <div className="grid grid-cols-2 gap-3">
+                <HapticButton
+                  variant={selectedCardType === 'debit' ? 'default' : 'outline'}
+                  className={`h-14 rounded-xl justify-center gap-2 ${
+                    selectedCardType === 'debit' ? 'gradient-primary' : 'glass-card'
+                  }`}
+                  onClick={() => setSelectedCardType('debit')}
+                >
+                  <CreditCard className={`w-4 h-4 ${selectedCardType === 'debit' ? 'text-white' : 'text-primary'}`} />
+                  <span className={`font-semibold text-sm ${selectedCardType === 'debit' ? 'text-white' : 'text-foreground'}`}>
+                    Debit
+                  </span>
+                </HapticButton>
 
-              <HapticButton
-                variant={selectedCardType === 'credit' ? 'default' : 'outline'}
-                className={`w-full h-16 rounded-xl justify-start gap-4 px-4 ${
-                  selectedCardType === 'credit' ? 'gradient-primary' : 'glass-card'
-                }`}
-                onClick={() => setSelectedCardType('credit')}
-              >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  selectedCardType === 'credit' ? 'bg-white/20' : 'bg-primary/10'
-                }`}>
-                  <CreditCard className={`w-5 h-5 ${selectedCardType === 'credit' ? 'text-white' : 'text-primary'}`} />
-                </div>
-                <div className="text-left">
-                  <p className={`font-semibold ${selectedCardType === 'credit' ? 'text-white' : 'text-foreground'}`}>
-                    Credit Card
-                  </p>
-                  <p className={`text-xs ${selectedCardType === 'credit' ? 'text-white/75' : 'text-muted-foreground'}`}>
-                    With credit limit
-                  </p>
-                </div>
-              </HapticButton>
+                <HapticButton
+                  variant={selectedCardType === 'credit' ? 'default' : 'outline'}
+                  className={`h-14 rounded-xl justify-center gap-2 ${
+                    selectedCardType === 'credit' ? 'gradient-primary' : 'glass-card'
+                  }`}
+                  onClick={() => setSelectedCardType('credit')}
+                >
+                  <CreditCard className={`w-4 h-4 ${selectedCardType === 'credit' ? 'text-white' : 'text-primary'}`} />
+                  <span className={`font-semibold text-sm ${selectedCardType === 'credit' ? 'text-white' : 'text-foreground'}`}>
+                    Credit
+                  </span>
+                </HapticButton>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">Card Network</Label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => setSelectedCardNetwork('visa')}
+                  className={`h-14 rounded-xl border-2 flex items-center justify-center transition-all ${
+                    selectedCardNetwork === 'visa' ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'border-border hover:border-primary/30'
+                  }`}
+                >
+                  <span className="text-lg font-bold italic tracking-tight text-[#1a1f71]">VISA</span>
+                </button>
+                <button
+                  onClick={() => setSelectedCardNetwork('mastercard')}
+                  className={`h-14 rounded-xl border-2 flex items-center justify-center transition-all ${
+                    selectedCardNetwork === 'mastercard' ? 'border-primary bg-primary/5 ring-1 ring-primary/20' : 'border-border hover:border-primary/30'
+                  }`}
+                >
+                  <div className="flex -space-x-1.5">
+                    <div className="w-6 h-6 rounded-full bg-red-500 opacity-90" />
+                    <div className="w-6 h-6 rounded-full bg-yellow-400 opacity-80" />
+                  </div>
+                </button>
+              </div>
             </div>
 
             <div className="flex gap-3">

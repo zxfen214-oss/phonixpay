@@ -40,7 +40,7 @@ export interface Bank {
 export interface Card {
   id: string;
   profile_id: string;
-  type: 'debit' | 'credit' | 'amex';
+  type: string; // 'debit' | 'credit' | 'amex' | 'debit_visa' | 'debit_mastercard' | 'credit_visa' | 'credit_mastercard'
   card_number: string;
   expiry_month: string;
   expiry_year: string;
@@ -305,7 +305,7 @@ export async function getCards(profileId: string): Promise<Card[]> {
 // Create a card
 export async function createCard(
   profileId: string,
-  type: 'debit' | 'credit' | 'amex',
+  type: string,
   cardNumber: string,
   expiryMonth: string,
   expiryYear: string,
