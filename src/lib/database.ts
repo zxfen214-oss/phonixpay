@@ -446,6 +446,8 @@ export async function updateCheckout(
     button_color?: string;
     button_text_color?: string;
     redirect_url?: string | null;
+    stripe_checkout_url?: string | null;
+    gpay_checkout_url?: string | null;
   }
 ): Promise<Checkout | null> {
   const dbUpdates: any = { ...updates };
