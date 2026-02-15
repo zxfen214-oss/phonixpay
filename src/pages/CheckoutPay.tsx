@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { validateCardNumber, validateExpiry, validateCVV, getCardType, formatCardNumberInput } from '@/lib/cardValidation';
 import { type PaymentMethodConfig } from '@/lib/database';
 import gpayLogoImg from '@/assets/gpay-logo.png';
+import stripeLogoImg from '@/assets/stripe-logo.jpg';
 
 const CLUBS = [
   'CC City', 'CV City', 'BCC City', 'QI City', 'IQ City', 'ADB City', 'Huz City',
@@ -312,7 +313,7 @@ const CheckoutPay = () => {
                   onClick={() => window.location.href = checkout.stripe_checkout_url!}
                   className="flex items-center justify-center gap-2 h-11 px-6 bg-white hover:bg-[#f8f8f8] rounded-md font-medium transition-colors border border-[#dadce0] shadow-sm"
                 >
-                  <img src={gpayLogoImg} alt="Stripe" className="h-5 w-auto" />
+                  <img src={stripeLogoImg} alt="Stripe" className="h-5 w-auto" />
                 </button>
               )}
               {checkout.gpay_checkout_url && (
