@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
+import { Switch } from '@/components/ui/switch';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
 import { ProductImageUpload } from '@/components/ProductImageUpload';
@@ -85,6 +86,7 @@ const VirtualCards = () => {
   const [editBgColor, setEditBgColor] = useState('#f5f5f5');
   const [editButtonColor, setEditButtonColor] = useState('#22c55e');
   const [editButtonTextColor, setEditButtonTextColor] = useState('#ffffff');
+  const [editRedirectUrl, setEditRedirectUrl] = useState('');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
   
   // Loading states
@@ -360,6 +362,7 @@ const VirtualCards = () => {
     setEditBgColor((checkout as any).bg_color || '#f5f5f5');
     setEditButtonColor((checkout as any).button_color || '#22c55e');
     setEditButtonTextColor((checkout as any).button_text_color || '#ffffff');
+    setEditRedirectUrl((checkout as any).redirect_url || '');
   };
 
   const handleSaveCheckout = async () => {
@@ -380,6 +383,7 @@ const VirtualCards = () => {
       bg_color: editBgColor,
       button_color: editButtonColor,
       button_text_color: editButtonTextColor,
+      redirect_url: editRedirectUrl.trim() || null,
     });
 
     if (updated) {
@@ -555,7 +559,16 @@ const VirtualCards = () => {
                       style={{ animationDelay: `${index * 0.1}s` }}
                     >
                       {/* Card Visual */}
-                      <div className={`relative rounded-2xl p-6 bg-gradient-to-br ${card.color} text-white shadow-xl overflow-hidden`}>
+                      <div className={`relative rounded-2xl p-6 bg-gradient-to-br ${card.color} text-white shadow-xl overflow-hidden ${!card.is_active ? 'opacity-60 grayscale' : ''}`}>
+                        {/* Frozen overlay */}
+                        {!card.is_active && (
+                          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/20 backdrop-blur-[1px] rounded-2xl">
+                            <div className="flex items-center gap-2 bg-black/40 px-4 py-2 rounded-full">
+                              <Snowflake className="w-5 h-5 text-blue-200" />
+                              <span className="text-sm font-semibold text-white">Frozen</span>
+                            </div>
+                          </div>
+                        )}
                         {/* Background Pattern */}
                         <div className="absolute inset-0 opacity-10">
                           <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full border-4 border-white" />
@@ -636,7 +649,7 @@ const VirtualCards = () => {
                               <p className="text-xs opacity-75 uppercase">Card Holder</p>
                               <p className="font-medium">{card.cardholder_name}</p>
                             </div>
-                            <div className="flex gap-6">
+                            <div className="flex gap-6 items-end">
                               <div>
                                 <p className="text-xs opacity-75 uppercase">Expires</p>
                                 <p className="font-medium font-mono">{card.expiry_month}/{card.expiry_year}</p>
@@ -654,26 +667,64 @@ const VirtualCards = () => {
                                     copiedField === `cvv_${card.id}` ? (
                                       <Check className="w-3 h-3 text-green-300" />
                                     ) : (
-                                      <Copy className="w-3 h-3 opacity-0 group-hover:opacity-75 transition-opacity" />
+                                      <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100 transition-opacity" />
                                     )
                                   )}
                                 </div>
                               </div>
+                              {/* Card Network Logo */}
+                              {isAmex ? (
+                                <div className="text-right">
+                                  <span className="text-xs font-bold tracking-widest opacity-90">AMEX</span>
+                                </div>
+                              ) : (
+                                <div className="flex items-center">
+                                  {card.type === 'credit' ? (
+                                    <div className="flex flex-col items-end">
+                                      <span className="text-[10px] opacity-60 uppercase">Visa</span>
+                                      <span className="text-lg font-bold italic tracking-tight leading-none">VISA</span>
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-col items-end">
+                                      <span className="text-[10px] opacity-60 uppercase">Mastercard</span>
+                                      <div className="flex -space-x-1.5">
+                                        <div className="w-5 h-5 rounded-full bg-red-500 opacity-90" />
+                                        <div className="w-5 h-5 rounded-full bg-yellow-400 opacity-80" />
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
                       </div>
 
-                      {/* Card Details */}
+                      {/* Card Details & Freeze Toggle */}
                       <div className="mt-3 px-2 flex items-center justify-between">
-                        <p className="text-xs text-muted-foreground">
-                          {card.is_imported ? 'Imported' : 'Created'} {new Date(card.created_at).toLocaleDateString()}
-                        </p>
-                        {card.type !== 'amex' && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary capitalize">
-                            {card.type}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-3">
+                          <p className="text-xs text-muted-foreground">
+                            {card.is_imported ? 'Imported' : 'Created'} {new Date(card.created_at).toLocaleDateString()}
+                          </p>
+                          {card.type !== 'amex' && (
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary capitalize">
+                              {card.type}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">{card.is_active ? 'Active' : 'Frozen'}</span>
+                          <Switch
+                            checked={card.is_active}
+                            onCheckedChange={async (checked) => {
+                              const updated = await updateCard(card.id, { is_active: checked });
+                              if (updated) {
+                                setCards(prev => prev.map(c => c.id === card.id ? updated : c));
+                                triggerHaptic(checked ? 'success' : 'medium');
+                              }
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   );
@@ -1580,6 +1631,21 @@ const VirtualCards = () => {
                     Pay now
                   </button>
                 </div>
+              </div>
+
+              {/* Redirect URL */}
+              <div className="space-y-2 border-t border-border pt-4">
+                <Label className="text-sm font-medium">Redirect After Payment (optional)</Label>
+                <Input
+                  placeholder="https://example.com/thank-you"
+                  value={editRedirectUrl}
+                  onChange={(e) => setEditRedirectUrl(e.target.value)}
+                  className="h-12 rounded-xl"
+                  type="url"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Customers will be redirected to this URL after a successful payment
+                </p>
               </div>
 
               {/* Payment Methods */}

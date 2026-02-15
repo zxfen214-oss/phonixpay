@@ -76,6 +76,7 @@ export interface Checkout {
   bg_color: string;
   button_color: string;
   button_text_color: string;
+  redirect_url?: string;
 }
 
 // Create or get profile by username
@@ -444,6 +445,7 @@ export async function updateCheckout(
     bg_color?: string;
     button_color?: string;
     button_text_color?: string;
+    redirect_url?: string | null;
   }
 ): Promise<Checkout | null> {
   const dbUpdates: any = { ...updates };

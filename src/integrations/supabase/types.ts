@@ -170,6 +170,7 @@ export type Database = {
           product_image_url: string | null
           product_name: string
           profile_id: string
+          redirect_url: string | null
           store_logo_url: string | null
           store_name: string
         }
@@ -187,6 +188,7 @@ export type Database = {
           product_image_url?: string | null
           product_name: string
           profile_id: string
+          redirect_url?: string | null
           store_logo_url?: string | null
           store_name?: string
         }
@@ -204,6 +206,7 @@ export type Database = {
           product_image_url?: string | null
           product_name?: string
           profile_id?: string
+          redirect_url?: string | null
           store_logo_url?: string | null
           store_name?: string
         }

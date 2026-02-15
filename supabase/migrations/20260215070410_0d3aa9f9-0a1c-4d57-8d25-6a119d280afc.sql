@@ -1,0 +1,1 @@
+ALTER TABLE public.checkouts ADD COLUMN redirect_url text DEFAULT NULL;
