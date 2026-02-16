@@ -302,7 +302,7 @@ const CheckoutPay = () => {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-6 lg:py-8">
         {/* Express Checkout */}
         {(checkout?.stripe_checkout_url || checkout?.gpay_checkout_url) && (
           <div className="mb-8">
@@ -333,12 +333,12 @@ const CheckoutPay = () => {
           </div>
         )}
 
-        <div className="flex flex-col lg:flex-row gap-8">
+        <div className="flex flex-col-reverse lg:flex-row gap-6 lg:gap-8">
           {/* LEFT SIDE - Checkout Form */}
-          <div className="flex-1 lg:max-w-[65%] space-y-6">
+          <div className="flex-1 lg:max-w-[65%] space-y-5">
 
             {/* Contact */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-6 shadow-sm">
+            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-[#333] mb-4">Contact</h2>
               <Input
                 placeholder="Email or mobile phone number"
@@ -349,7 +349,7 @@ const CheckoutPay = () => {
             </div>
 
             {/* Delivery */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-6 shadow-sm">
+            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-[#333] mb-4">Delivery</h2>
               <div className="space-y-4">
                 {/* Region dropdown */}
@@ -431,7 +431,7 @@ const CheckoutPay = () => {
             </div>
 
             {/* Shipping Method */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-6 shadow-sm">
+            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-[#333] mb-4">Shipping method</h2>
               <div className="border-2 border-blue-500 rounded-lg p-4 flex items-center justify-between bg-blue-50/30">
                 <span className="text-sm font-medium text-[#333]">Standard</span>
@@ -440,7 +440,7 @@ const CheckoutPay = () => {
             </div>
 
             {/* Payment */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-6 shadow-sm">
+            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-[#333] mb-1">Payment</h2>
               <p className="text-xs text-[#999] mb-4">All transactions are secure and encrypted.</p>
 
@@ -530,7 +530,7 @@ const CheckoutPay = () => {
             </div>
 
             {/* Billing Address */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-6 shadow-sm">
+            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-[#333] mb-4">Billing address</h2>
               <div className="space-y-3">
                 <label className="flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-colors border-blue-500 bg-blue-50/30">
@@ -576,7 +576,7 @@ const CheckoutPay = () => {
 
           {/* RIGHT SIDE - Order Summary */}
           <div className="lg:w-[35%]">
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-6 shadow-sm sticky top-8">
+            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm lg:sticky lg:top-8">
               {/* Product */}
               <div className="flex items-start gap-4 pb-4 border-b border-[#e5e5e5]">
                 {checkout?.product_image_url ? (

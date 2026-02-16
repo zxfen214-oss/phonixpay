@@ -2,7 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import Index from "./pages/Index";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
@@ -20,6 +21,7 @@ import Bills from "./pages/Bills";
 import SalesHistory from "./pages/SalesHistory";
 import Admin from "./pages/Admin";
 import AppLayout from "./components/AppLayout";
+import PageTransition from "./components/PageTransition";
 
 const queryClient = new QueryClient();
 
@@ -27,34 +29,44 @@ const WithLayout = ({ children }: { children: React.ReactNode }) => (
   <AppLayout>{children}</AppLayout>
 );
 
+const AnimatedRoutes = () => {
+  const location = useLocation();
+
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        {/* Public routes - no sidebar */}
+        <Route path="/" element={<PageTransition><Index /></PageTransition>} />
+        <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
+        <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+        <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
+        <Route path="/pay/:code" element={<PageTransition><CheckoutPay /></PageTransition>} />
+
+        {/* Authenticated routes - with sidebar */}
+        <Route path="/home" element={<WithLayout><Home /></WithLayout>} />
+        <Route path="/transfer" element={<WithLayout><Transfer /></WithLayout>} />
+        <Route path="/receive" element={<WithLayout><Receive /></WithLayout>} />
+        <Route path="/transactions" element={<WithLayout><Transactions /></WithLayout>} />
+        <Route path="/transaction-lookup" element={<WithLayout><TransactionLookup /></WithLayout>} />
+        <Route path="/virtual-cards" element={<WithLayout><VirtualCards /></WithLayout>} />
+        <Route path="/settings" element={<WithLayout><Settings /></WithLayout>} />
+        <Route path="/bills" element={<WithLayout><Bills /></WithLayout>} />
+        <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
+        <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
+
+        <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
+      </Routes>
+    </AnimatePresence>
+  );
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          {/* Public routes - no sidebar */}
-          <Route path="/" element={<Index />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/pay/:code" element={<CheckoutPay />} />
-
-          {/* Authenticated routes - with sidebar */}
-          <Route path="/home" element={<WithLayout><Home /></WithLayout>} />
-          <Route path="/transfer" element={<WithLayout><Transfer /></WithLayout>} />
-          <Route path="/receive" element={<WithLayout><Receive /></WithLayout>} />
-          <Route path="/transactions" element={<WithLayout><Transactions /></WithLayout>} />
-          <Route path="/transaction-lookup" element={<WithLayout><TransactionLookup /></WithLayout>} />
-          <Route path="/virtual-cards" element={<WithLayout><VirtualCards /></WithLayout>} />
-          <Route path="/settings" element={<WithLayout><Settings /></WithLayout>} />
-          <Route path="/bills" element={<WithLayout><Bills /></WithLayout>} />
-          <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
-          <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
-
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <AnimatedRoutes />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
