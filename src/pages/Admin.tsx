@@ -31,6 +31,13 @@ interface Profile {
   is_banned?: boolean;
 }
 
+const isBalanceOverridden = (profile: Profile): boolean => {
+  const range = BALANCE_RANGES[profile.club_name];
+  if (!range) return profile.balance > 0;
+  // If balance is outside the default range or non-zero when range is fixed, it's overridden
+  return profile.balance > 0 && (profile.balance < range.min || profile.balance > range.max);
+};
+
 const Admin = () => {
   const navigate = useNavigate();
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -191,7 +198,14 @@ const Admin = () => {
                     </div>
                     <div>
                       <p className="font-semibold text-foreground">@{profile.username}</p>
-                      <p className="text-xs text-muted-foreground">{profile.club_name}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs text-muted-foreground">{profile.club_name}</p>
+                        {isBalanceOverridden(profile) ? (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium">Custom</span>
+                        ) : (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">Default</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
