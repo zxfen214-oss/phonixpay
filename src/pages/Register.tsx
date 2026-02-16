@@ -9,6 +9,8 @@ import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getOrCreateProfile, getProfileByUsername } from '@/lib/database';
 
+const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City'];
+
 const Register = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -224,15 +226,26 @@ const Register = () => {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="clubName" className="text-sm font-medium">Club Name</Label>
-            <Input
-              id="clubName"
-              name="clubName"
-              placeholder="Enter your club name"
-              value={formData.clubName}
-              onChange={handleInputChange}
-              className="h-12 rounded-xl"
-            />
+            <Label className="text-sm font-medium">Region <span className="text-destructive">*</span></Label>
+            <div className="grid grid-cols-2 gap-2">
+              {CLUBS.map((club) => (
+                <button
+                  key={club}
+                  type="button"
+                  onClick={() => {
+                    setFormData(prev => ({ ...prev, clubName: club }));
+                    setFormError('');
+                  }}
+                  className={`h-11 rounded-xl text-sm font-medium transition-all border ${
+                    formData.clubName === club
+                      ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                      : 'bg-muted/50 text-foreground border-border hover:border-primary/50'
+                  }`}
+                >
+                  {club}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="space-y-2">
