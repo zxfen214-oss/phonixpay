@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Fingerprint, KeyRound } from 'lucide-react';
 import FaceIDScanner from '@/components/FaceIDScanner';
@@ -227,25 +228,16 @@ const Register = () => {
 
           <div className="space-y-2">
             <Label className="text-sm font-medium">Region <span className="text-destructive">*</span></Label>
-            <div className="grid grid-cols-2 gap-2">
-              {CLUBS.map((club) => (
-                <button
-                  key={club}
-                  type="button"
-                  onClick={() => {
-                    setFormData(prev => ({ ...prev, clubName: club }));
-                    setFormError('');
-                  }}
-                  className={`h-11 rounded-xl text-sm font-medium transition-all border ${
-                    formData.clubName === club
-                      ? 'bg-primary text-primary-foreground border-primary shadow-md'
-                      : 'bg-muted/50 text-foreground border-border hover:border-primary/50'
-                  }`}
-                >
-                  {club}
-                </button>
-              ))}
-            </div>
+            <Select value={formData.clubName} onValueChange={(val) => { setFormData(prev => ({ ...prev, clubName: val })); setFormError(''); }}>
+              <SelectTrigger className="h-12 rounded-xl">
+                <SelectValue placeholder="Select your region" />
+              </SelectTrigger>
+              <SelectContent>
+                {CLUBS.map((club) => (
+                  <SelectItem key={club} value={club}>{club}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-2">
