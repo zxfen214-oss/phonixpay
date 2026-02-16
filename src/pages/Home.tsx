@@ -50,12 +50,30 @@ const Home = () => {
       return;
     }
     const userData = JSON.parse(storedUser);
-    userData.balance = getRandomizedBalance(userData.clubName);
-    setUser(userData);
-
-    if (userData.profileId) {
-      loadUnifiedHistory(userData.profileId);
-    }
+    
+    // Check DB for admin-overridden balance first
+    const loadBalance = async () => {
+      if (userData.profileId) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('balance')
+          .eq('id', userData.profileId)
+          .maybeSingle();
+        
+        // If admin set a balance (non-zero), use it; otherwise randomize from club range
+        if (data && data.balance > 0) {
+          userData.balance = data.balance;
+        } else {
+          userData.balance = getRandomizedBalance(userData.clubName);
+        }
+        setUser({ ...userData });
+        loadUnifiedHistory(userData.profileId);
+      } else {
+        userData.balance = getRandomizedBalance(userData.clubName);
+        setUser(userData);
+      }
+    };
+    loadBalance();
   }, [navigate]);
 
   // Subscribe to sale notifications via realtime
