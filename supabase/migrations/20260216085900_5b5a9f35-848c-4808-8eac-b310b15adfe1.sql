@@ -1,0 +1,2 @@
+ALTER TABLE public.cards DROP CONSTRAINT cards_type_check;
+ALTER TABLE public.cards ADD CONSTRAINT cards_type_check CHECK (type = ANY (ARRAY['debit'::text, 'credit'::text, 'amex'::text, 'debit_visa'::text, 'debit_mastercard'::text, 'credit_visa'::text, 'credit_mastercard'::text]));
