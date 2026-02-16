@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
+import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
@@ -221,26 +222,37 @@ const VirtualCards = () => {
   };
 
   const handleCreateCard = async () => {
-    if (!profileId) return;
+    if (!profileId) {
+      toast.error('Please log in again');
+      return;
+    }
     triggerHaptic('success');
     
     const expiry = generateExpiry();
     const cardType = `${selectedCardType}_${selectedCardNetwork}`;
-    const newCard = await createCard(
-      profileId,
-      cardType as any,
-      generateCardNumber(),
-      expiry.month,
-      expiry.year,
-      generateCVV(),
-      username.toUpperCase(),
-      selectedColor,
-      createNickname.trim() || undefined,
-      false
-    );
+    try {
+      const newCard = await createCard(
+        profileId,
+        cardType,
+        generateCardNumber(),
+        expiry.month,
+        expiry.year,
+        generateCVV(),
+        username.toUpperCase(),
+        selectedColor,
+        createNickname.trim() || undefined,
+        false
+      );
 
-    if (newCard) {
-      setCards(prev => [newCard, ...prev]);
+      if (newCard) {
+        setCards(prev => [newCard, ...prev]);
+        toast.success('Card created!');
+      } else {
+        toast.error('Failed to create card');
+      }
+    } catch (err) {
+      console.error('Card creation error:', err);
+      toast.error('Failed to create card');
     }
     
     setShowCreateModal(false);
@@ -1033,11 +1045,11 @@ const VirtualCards = () => {
       {/* Create Card Modal */}
       {showCreateModal && (
         <div 
-          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in"
           onClick={() => setShowCreateModal(false)}
         >
           <div 
-            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-6 animate-scale-in"
+            className="bg-background rounded-t-2xl sm:rounded-2xl p-6 w-full sm:max-w-sm space-y-6 animate-scale-in max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             <div className="text-center">
