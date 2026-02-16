@@ -22,6 +22,7 @@ import SalesHistory from "./pages/SalesHistory";
 import Admin from "./pages/Admin";
 import AppLayout from "./components/AppLayout";
 import PageTransition from "./components/PageTransition";
+import SplashScreen from "./components/SplashScreen";
 
 const queryClient = new QueryClient();
 
@@ -66,7 +67,9 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <AnimatedRoutes />
+        <SplashScreen>
+          <AnimatedRoutes />
+        </SplashScreen>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
