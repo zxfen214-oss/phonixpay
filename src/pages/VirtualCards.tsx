@@ -463,7 +463,7 @@ const VirtualCards = () => {
     <div className="p-4 md:p-8">
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between animate-fade-in">
+        <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold text-foreground">Cards & Banks</h1>
           <div className="flex items-center gap-1">
             {activeTab === 'cards' && (
