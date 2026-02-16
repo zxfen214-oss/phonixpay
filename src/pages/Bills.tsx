@@ -158,10 +158,10 @@ const Bills = () => {
     return (
       <div className="p-4 md:p-8">
         <div className="max-w-lg mx-auto space-y-6">
-          <h1 className="text-2xl font-bold text-foreground animate-fade-in">Pay Bills</h1>
+          <h1 className="text-2xl font-bold text-foreground">Pay Bills</h1>
 
           {/* Main Action */}
-          <div className="animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <div>
             <HapticButton
               className="w-full h-32 gradient-primary rounded-2xl flex flex-col items-center justify-center gap-3 shadow-xl"
               onClick={() => {
@@ -175,7 +175,7 @@ const Bills = () => {
           </div>
 
           {/* Info Card */}
-          <div className="glass-card rounded-2xl p-6 space-y-3 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+          <div className="glass-card rounded-2xl p-6 space-y-3">
             <h3 className="font-semibold text-foreground">Supported Bill Types</h3>
             <div className="grid grid-cols-3 gap-3">
               {BILL_CATEGORIES.slice(0, 6).map((cat) => {
@@ -202,7 +202,7 @@ const Bills = () => {
       <div className="min-h-screen bg-background p-4 md:p-6">
         <div className="max-w-md mx-auto space-y-6">
           {/* Header */}
-          <div className="flex items-center gap-4 animate-fade-in">
+          <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => setPhase('menu')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
             </HapticButton>
@@ -217,8 +217,7 @@ const Bills = () => {
                 <HapticButton
                   key={category.id}
                   variant="outline"
-                  className="h-28 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all animate-fade-in-up"
-                  style={{ animationDelay: `${0.05 * index}s` }}
+                  className="h-28 flex-col gap-2 rounded-2xl glass-card hover:border-primary/50 transition-all"
                   onClick={() => handleCategorySelect(category)}
                 >
                   <div className={`w-12 h-12 rounded-full ${category.bg} flex items-center justify-center`}>
@@ -240,7 +239,7 @@ const Bills = () => {
       <div className="min-h-screen bg-background p-4 md:p-6">
         <div className="max-w-md mx-auto space-y-6">
           {/* Header */}
-          <div className="flex items-center gap-4 animate-fade-in">
+          <div className="flex items-center gap-4">
             <HapticButton variant="ghost" size="icon" onClick={() => setPhase('category')} className="rounded-full">
               <ArrowLeft className="w-5 h-5" />
             </HapticButton>
@@ -252,7 +251,7 @@ const Bills = () => {
 
           {/* Selected Category Badge */}
           {selectedCategory && (
-            <div className="flex items-center gap-3 glass-card rounded-xl p-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+            <div className="flex items-center gap-3 glass-card rounded-xl p-4">
               <div className={`w-12 h-12 rounded-full ${selectedCategory.bg} flex items-center justify-center`}>
                 {(() => {
                   const Icon = selectedCategory.icon;
@@ -267,7 +266,7 @@ const Bills = () => {
           )}
 
           {/* Payment Form */}
-          <div className="space-y-4 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+          <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="accountNumber" className="text-foreground">Account / Reference Number</Label>
               <Input
@@ -293,7 +292,7 @@ const Bills = () => {
           </div>
 
           {/* Card Selection */}
-          <div className="space-y-3 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+          <div className="space-y-3">
             <Label className="text-foreground">Select Payment Card</Label>
             {cards.length === 0 ? (
               <div className="text-center py-8 glass-card rounded-xl">
@@ -342,8 +341,7 @@ const Bills = () => {
 
           {/* Pay Button */}
           <HapticButton
-            className="w-full h-14 gradient-primary rounded-xl text-lg font-semibold animate-fade-in-up"
-            style={{ animationDelay: '0.4s' }}
+            className="w-full h-14 gradient-primary rounded-xl text-lg font-semibold"
             onClick={handlePayment}
             disabled={!selectedCard || !amount || !accountNumber}
           >

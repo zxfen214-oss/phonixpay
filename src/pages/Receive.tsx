@@ -116,10 +116,10 @@ const Receive = () => {
   return (
     <div className="p-4 md:p-8">
       <div className="max-w-lg mx-auto space-y-6">
-        <h1 className="text-2xl font-bold text-foreground animate-fade-in">Receive Payment</h1>
+        <h1 className="text-2xl font-bold text-foreground">Receive Payment</h1>
 
         {/* QR Code Card */}
-        <div ref={qrRef} className="bg-card rounded-2xl p-6 space-y-6 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+        <div ref={qrRef} className="bg-card rounded-2xl p-6 space-y-6">
           <div className="text-center space-y-2">
             <PhonixLogo size="lg" className="mx-auto" />
             <p className="text-sm text-muted-foreground">Scan to pay</p>
@@ -151,7 +151,7 @@ const Receive = () => {
         </div>
 
         {/* Amount Input */}
-        <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+        <div className="space-y-2">
           <Label htmlFor="amount" className="text-sm font-medium">Request Amount (Optional)</Label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
@@ -168,7 +168,7 @@ const Receive = () => {
         </div>
 
         {/* Transfer Code */}
-        <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.35s' }}>
+        <div className="space-y-2">
           <Label className="text-sm font-medium">Transfer Code</Label>
           <div className="flex gap-2">
             <div className="flex-1 h-12 rounded-xl bg-muted/50 border border-border flex items-center justify-center px-4">
@@ -197,8 +197,7 @@ const Receive = () => {
         {/* Copy Username */}
         <HapticButton
           variant="outline"
-          className="w-full h-12 rounded-xl glass-card gap-2 animate-fade-in-up"
-          style={{ animationDelay: '0.4s' }}
+          className="w-full h-12 rounded-xl glass-card gap-2"
           onClick={copyUsername}
         >
           {copied ? (
@@ -215,7 +214,7 @@ const Receive = () => {
         </HapticButton>
 
         {/* Share/Download buttons */}
-        <div className="flex gap-3 animate-fade-in-up" style={{ animationDelay: '0.45s' }}>
+        <div className="flex gap-3">
           <HapticButton 
             variant="outline"
             className="flex-1 h-12 rounded-xl glass-card gap-2"

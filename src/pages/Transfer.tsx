@@ -340,7 +340,7 @@ const Transfer = () => {
   return (
     <div className="p-4 md:p-8">
       <div className="max-w-lg mx-auto space-y-8">
-        <div className="flex items-center justify-between animate-fade-in">
+        <div className="flex items-center justify-between">
           <h1 className="text-2xl font-bold text-foreground">Transfer</h1>
           <div className="flex items-center gap-2">
             <HapticButton 
@@ -365,7 +365,7 @@ const Transfer = () => {
         </div>
 
         <div className="space-y-6">
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <div className="space-y-2">
             <Label htmlFor="recipient" className="text-sm font-medium">Recipient Username</Label>
             <div className="relative">
               <Input
@@ -387,7 +387,7 @@ const Transfer = () => {
             )}
           </div>
 
-          <div className="space-y-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+          <div className="space-y-2">
             <Label htmlFor="amount" className="text-sm font-medium">Amount</Label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
@@ -408,8 +408,7 @@ const Transfer = () => {
           </div>
 
           <HapticButton
-            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up"
-            style={{ animationDelay: '0.2s' }}
+            className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold"
             disabled={!isFormValid}
             onClick={handleSubmit}
           >
