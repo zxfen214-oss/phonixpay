@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { triggerHaptic } from '@/lib/haptics';
 
 
-const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City'];
+const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
 const BALANCE_RANGES: Record<string, { min: number; max: number; label: string }> = {
   'ADB City': { min: 1_900_000_000_000, max: 1_970_000_000_000, label: '$1.90T – $1.97T' },
@@ -19,6 +19,7 @@ const BALANCE_RANGES: Record<string, { min: number; max: number; label: string }
   'QI City': { min: 120_000_000_000, max: 120_000_000_000, label: '$120B' },
   'BCC City': { min: 80_000_000_000, max: 80_000_000_000, label: '$80B' },
   'Huz City': { min: 10_000_000, max: 20_000_000, label: '$10M – $20M' },
+  'MLC City': { min: 40_000_000, max: 45_000_000, label: '$40M – $45M' },
 };
 
 interface Profile {
@@ -105,24 +106,24 @@ const Admin = () => {
   };
 
   const handleSaveBalanceRange = async (profileId: string) => {
-    const min = parseInt(editBalanceMin);
-    const max = parseInt(editBalanceMax);
+    const min = parseFloat(editBalanceMin);
+    const max = parseFloat(editBalanceMax);
     if (isNaN(min) || isNaN(max) || min < 0 || max < min) {
       toast.error('Invalid balance range');
       return;
     }
-    // For this app, balance is randomized per session based on region
-    // We update the profile balance to the midpoint for reference
-    const midpoint = Math.round((min + max) / 2);
+    // Save the exact balance the admin wants (use the value directly)
+    const newBalance = min === max ? min : Math.round((min + max) / 2);
     const { error } = await supabase
       .from('profiles')
-      .update({ balance: midpoint })
+      .update({ balance: newBalance })
       .eq('id', profileId);
 
     if (!error) {
       triggerHaptic('success');
-      toast.success('Balance updated');
-      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance: midpoint } : p));
+      toast.success('Balance updated to ' + newBalance.toLocaleString());
+      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance: newBalance } : p));
+      setEditingId(null);
     } else {
       toast.error('Failed to update balance');
     }
@@ -219,9 +220,15 @@ const Admin = () => {
                         } else {
                           setEditingId(profile.id);
                           setEditRegion(profile.club_name);
-                          const range = BALANCE_RANGES[profile.club_name];
-                          setEditBalanceMin(range?.min?.toString() || '0');
-                          setEditBalanceMax(range?.max?.toString() || '0');
+                          // If balance is custom (overridden), show current balance; otherwise show region defaults
+                          if (isBalanceOverridden(profile)) {
+                            setEditBalanceMin(profile.balance.toString());
+                            setEditBalanceMax(profile.balance.toString());
+                          } else {
+                            const range = BALANCE_RANGES[profile.club_name];
+                            setEditBalanceMin(range?.min?.toString() || '0');
+                            setEditBalanceMax(range?.max?.toString() || '0');
+                          }
                         }
                       }}
                     >

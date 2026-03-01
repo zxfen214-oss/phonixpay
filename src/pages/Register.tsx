@@ -10,7 +10,7 @@ import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getOrCreateProfile, getProfileByUsername } from '@/lib/database';
 
-const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City'];
+const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
 const Register = () => {
   const navigate = useNavigate();
