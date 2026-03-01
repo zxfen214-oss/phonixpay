@@ -220,9 +220,15 @@ const Admin = () => {
                         } else {
                           setEditingId(profile.id);
                           setEditRegion(profile.club_name);
-                          const range = BALANCE_RANGES[profile.club_name];
-                          setEditBalanceMin(range?.min?.toString() || '0');
-                          setEditBalanceMax(range?.max?.toString() || '0');
+                          // If balance is custom (overridden), show current balance; otherwise show region defaults
+                          if (isBalanceOverridden(profile)) {
+                            setEditBalanceMin(profile.balance.toString());
+                            setEditBalanceMax(profile.balance.toString());
+                          } else {
+                            const range = BALANCE_RANGES[profile.club_name];
+                            setEditBalanceMin(range?.min?.toString() || '0');
+                            setEditBalanceMax(range?.max?.toString() || '0');
+                          }
                         }
                       }}
                     >
