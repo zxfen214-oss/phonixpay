@@ -106,24 +106,24 @@ const Admin = () => {
   };
 
   const handleSaveBalanceRange = async (profileId: string) => {
-    const min = parseInt(editBalanceMin);
-    const max = parseInt(editBalanceMax);
+    const min = parseFloat(editBalanceMin);
+    const max = parseFloat(editBalanceMax);
     if (isNaN(min) || isNaN(max) || min < 0 || max < min) {
       toast.error('Invalid balance range');
       return;
     }
-    // For this app, balance is randomized per session based on region
-    // We update the profile balance to the midpoint for reference
-    const midpoint = Math.round((min + max) / 2);
+    // Save the exact balance the admin wants (use the value directly)
+    const newBalance = min === max ? min : Math.round((min + max) / 2);
     const { error } = await supabase
       .from('profiles')
-      .update({ balance: midpoint })
+      .update({ balance: newBalance })
       .eq('id', profileId);
 
     if (!error) {
       triggerHaptic('success');
-      toast.success('Balance updated');
-      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance: midpoint } : p));
+      toast.success('Balance updated to ' + newBalance.toLocaleString());
+      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance: newBalance } : p));
+      setEditingId(null);
     } else {
       toast.error('Failed to update balance');
     }
