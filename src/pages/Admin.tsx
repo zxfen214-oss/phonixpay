@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { triggerHaptic } from '@/lib/haptics';
 
 
-const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City'];
+const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
 const BALANCE_RANGES: Record<string, { min: number; max: number; label: string }> = {
   'ADB City': { min: 1_900_000_000_000, max: 1_970_000_000_000, label: '$1.90T – $1.97T' },
@@ -19,6 +19,7 @@ const BALANCE_RANGES: Record<string, { min: number; max: number; label: string }
   'QI City': { min: 120_000_000_000, max: 120_000_000_000, label: '$120B' },
   'BCC City': { min: 80_000_000_000, max: 80_000_000_000, label: '$80B' },
   'Huz City': { min: 10_000_000, max: 20_000_000, label: '$10M – $20M' },
+  'MLC City': { min: 40_000_000, max: 45_000_000, label: '$40M – $45M' },
 };
 
 interface Profile {
