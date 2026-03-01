@@ -17,12 +17,18 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
     const alreadyShown = sessionStorage.getItem(SPLASH_KEY);
     return alreadyShown ? 'done' : 'loading';
   });
+  const [showRefresh, setShowRefresh] = useState(false);
   const imageReady = useRef(preloadedImage.complete);
 
   useEffect(() => {
     if (phase === 'done') return;
 
+    // Show refresh hint if stuck loading for 5 seconds
+    const refreshTimer = setTimeout(() => setShowRefresh(true), 5000);
+
     const start = () => {
+      clearTimeout(refreshTimer);
+      setShowRefresh(false);
       setPhase('logo');
       const timers = [
         setTimeout(() => setPhase('slide'), 900),
@@ -37,17 +43,15 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
 
     if (imageReady.current) {
       const timers = start();
-      return () => timers.forEach(clearTimeout);
+      return () => { clearTimeout(refreshTimer); timers.forEach(clearTimeout); };
     }
 
     const onLoad = () => {
       imageReady.current = true;
-      const timers = start();
-      // Can't clean these up from onLoad, but they're short-lived
-      return timers;
+      start();
     };
     preloadedImage.addEventListener('load', onLoad);
-    return () => preloadedImage.removeEventListener('load', onLoad);
+    return () => { clearTimeout(refreshTimer); preloadedImage.removeEventListener('load', onLoad); };
   }, [phase]);
 
   if (phase === 'done') {
@@ -63,7 +67,7 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
       <AnimatePresence>
         {(phase === 'loading' || phase === 'logo' || phase === 'slide' || phase === 'fadeout') && (
           <motion.div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-white"
+            className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white"
             initial={{ opacity: 1 }}
             animate={{ opacity: phase === 'fadeout' ? 0 : 1 }}
             transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
@@ -83,25 +87,41 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
                 transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               />
 
-              {/* "Pay" text - slides in smoothly */}
-              <motion.span
-                className="text-4xl font-extrabold tracking-tight overflow-hidden"
-                style={{
-                  background: 'linear-gradient(135deg, #f97316, #ef4444)',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                }}
-                initial={{ opacity: 0, x: -15, maxWidth: 0 }}
-                animate={{
-                  opacity: showPay ? 1 : 0,
-                  x: showPay ? 0 : -15,
-                  maxWidth: showPay ? 100 : 0,
-                }}
-                transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              >
-                Pay
-              </motion.span>
+              {/* "Pay" text - slides in from right */}
+              <AnimatePresence>
+                {showPay && (
+                  <motion.span
+                    className="text-4xl font-extrabold tracking-tight whitespace-nowrap"
+                    style={{
+                      background: 'linear-gradient(135deg, #f97316, #ef4444)',
+                      WebkitBackgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                    }}
+                    initial={{ opacity: 0, x: 20, width: 0 }}
+                    animate={{ opacity: 1, x: 0, width: 'auto' }}
+                    transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    Pay
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </div>
+
+            {/* Refresh hint */}
+            <AnimatePresence>
+              {showRefresh && (
+                <motion.button
+                  className="mt-12 text-sm text-muted-foreground underline"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                  onClick={() => window.location.reload()}
+                >
+                  Taking too long? Tap to refresh
+                </motion.button>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>
