@@ -33,6 +33,7 @@ interface Checkout {
   redirect_url: string | null;
   stripe_checkout_url: string | null;
   gpay_checkout_url: string | null;
+  category: string;
 }
 
 const VisaLogo = () => (
