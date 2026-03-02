@@ -60,6 +60,7 @@ const Admin = () => {
   const [editRegion, setEditRegion] = useState('');
   const [editBalanceMin, setEditBalanceMin] = useState('');
   const [editBalanceMax, setEditBalanceMax] = useState('');
+  const [promoRedemptions, setPromoRedemptions] = useState<PromoRedemption[]>([]);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
