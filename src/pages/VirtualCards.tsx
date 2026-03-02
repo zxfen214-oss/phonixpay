@@ -384,6 +384,7 @@ const VirtualCards = () => {
     setEditRedirectUrl((checkout as any).redirect_url || '');
     setEditStripeCheckoutUrl((checkout as any).stripe_checkout_url || '');
     setEditGpayCheckoutUrl((checkout as any).gpay_checkout_url || '');
+    setEditCategory((checkout as any).category || 'Digital Products');
   };
   const handleSaveCheckout = async () => {
     if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
