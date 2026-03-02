@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, CreditCard, Lock, AlertCircle, ShoppingBag, Building2, Wallet, ChevronDown } from 'lucide-react';
+import { Check, CreditCard, Lock, AlertCircle, ShoppingBag, Building2, Wallet, ChevronDown, Ticket, Gift } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
