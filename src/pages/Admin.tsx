@@ -90,13 +90,16 @@ const Admin = () => {
   };
 
   const fetchProfiles = async () => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .order('username');
+    const [profilesRes, promosRes] = await Promise.all([
+      supabase.from('profiles').select('*').order('username'),
+      supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
+    ]);
 
-    if (!error && data) {
-      setProfiles(data as Profile[]);
+    if (!profilesRes.error && profilesRes.data) {
+      setProfiles(profilesRes.data as Profile[]);
+    }
+    if (!promosRes.error && promosRes.data) {
+      setPromoRedemptions(promosRes.data as PromoRedemption[]);
     }
     setLoading(false);
   };
