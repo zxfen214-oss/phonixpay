@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCardNumber, validateExpiry, validateCVV, getCardType, formatCardNumberInput } from '@/lib/cardValidation';
-import { type PaymentMethodConfig } from '@/lib/database';
+import { type PaymentMethodConfig, VALID_PROMO_CODES } from '@/lib/database';
+import { toast } from 'sonner';
 import gpayLogoImg from '@/assets/gpay-logo.png';
 import stripeLogoImg from '@/assets/stripe-logo.jpg';
 
