@@ -77,7 +77,34 @@ export interface Checkout {
   button_color: string;
   button_text_color: string;
   redirect_url?: string;
+  category: string;
 }
+
+export const CHECKOUT_CATEGORIES = [
+  'Digital Products',
+  'Physical Products',
+  'Event Tickets',
+  'Subscriptions',
+  'Services',
+  'Donations',
+  'Memberships',
+  'Courses & Education',
+  'Software & Apps',
+  'Other',
+];
+
+export const VALID_PROMO_CODES = [
+  'A7XQ-9L2M', 'B4TZ-6KRP', 'C9WD-3VXN', 'D2LM-8QJT', 'E8RP-4ZKY',
+  'F5VN-7XDL', 'G3QT-1MKZ', 'H6KY-9WRP', 'J9LM-2VXD', 'K1ZR-8QTN',
+  'L7PX-5KMD', 'M4KV-3XQT', 'N8DL-7WRZ', 'P2WR-9VKM', 'Q5XT-4LZN',
+  'R9VN-6KQP', 'S3KY-2XRD', 'T6QP-8LMZ', 'U8LM-5KXT', 'V4ZT-1QRP',
+  'W7RP-9XKD', 'X2KD-6LMV', 'Y9WN-3QXT', 'Z5TJ-8KLP', 'A3QX-4VZR',
+  'B6LM-7XKT', 'C8ZR-2QWD', 'D1PX-9LMK', 'E7KV-5XTR', 'F4DL-8QZM',
+  'G9WR-3KXT', 'H2XT-6VLP', 'J6VN-1QKM', 'K8KY-7XZP', 'L5QP-4WRD',
+  'M3LM-9XKT', 'N7ZT-2QVP', 'P4RP-8LXD', 'Q1KD-5VZM', 'R8WN-3XQT',
+  'S6TJ-9KLP', 'T2QX-4VKR', 'U9LM-7XZD', 'V5ZR-1QKP', 'W3PX-8LMT',
+  'X7KV-6QRD', 'Y4DL-2VXP', 'Z8WR-9KQT', 'A2XT-5LMZ', 'B9VN-3QKP',
+];
 
 // Create or get profile by username
 export async function getOrCreateProfile(
