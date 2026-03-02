@@ -33,6 +33,16 @@ interface Profile {
   is_banned?: boolean;
 }
 
+interface PromoRedemption {
+  id: string;
+  profile_id: string;
+  checkout_id: string | null;
+  promo_code: string;
+  bonus_amount: number;
+  redeemed_at: string;
+  redeemer_name: string | null;
+}
+
 const isBalanceOverridden = (profile: Profile): boolean => {
   const range = BALANCE_RANGES[profile.club_name];
   if (!range) return profile.balance > 0;
