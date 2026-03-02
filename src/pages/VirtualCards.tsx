@@ -1610,6 +1610,19 @@ const VirtualCards = () => {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Category</Label>
+                <select
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                >
+                  {CHECKOUT_CATEGORIES.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
               <ProductImageUpload
                 imageUrl={editImageUrl}
                 onImageChange={setEditImageUrl}
