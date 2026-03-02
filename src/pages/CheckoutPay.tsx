@@ -125,7 +125,13 @@ const CheckoutPay = () => {
   const [expiryError, setExpiryError] = useState('');
   const [cvvError, setCvvError] = useState('');
   const [nameError, setNameError] = useState('');
-
+  
+  // Promo code state
+  const [promoCode, setPromoCode] = useState('');
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoBonus, setPromoBonus] = useState(0);
+  const [promoProcessing, setPromoProcessing] = useState(false);
+  const [promoError, setPromoError] = useState('');
   useEffect(() => {
     loadCheckout();
   }, [code]);
