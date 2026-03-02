@@ -6,7 +6,7 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig } from '@/lib/database';
+import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
@@ -75,6 +75,7 @@ const VirtualCards = () => {
   const [checkoutPrice, setCheckoutPrice] = useState('');
   const [checkoutImageUrl, setCheckoutImageUrl] = useState<string | null>(null);
   const [checkoutPaymentMethods, setCheckoutPaymentMethods] = useState<PaymentMethodConfig>({});
+  const [checkoutCategory, setCheckoutCategory] = useState('Digital Products');
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
   
   // Edit checkout state
@@ -91,6 +92,7 @@ const VirtualCards = () => {
   const [editRedirectUrl, setEditRedirectUrl] = useState('');
   const [editStripeCheckoutUrl, setEditStripeCheckoutUrl] = useState('');
   const [editGpayCheckoutUrl, setEditGpayCheckoutUrl] = useState('');
+  const [editCategory, setEditCategory] = useState('Digital Products');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
   
   // Loading states
@@ -382,6 +384,7 @@ const VirtualCards = () => {
     setEditRedirectUrl((checkout as any).redirect_url || '');
     setEditStripeCheckoutUrl((checkout as any).stripe_checkout_url || '');
     setEditGpayCheckoutUrl((checkout as any).gpay_checkout_url || '');
+    setEditCategory((checkout as any).category || 'Digital Products');
   };
   const handleSaveCheckout = async () => {
     if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
@@ -404,6 +407,7 @@ const VirtualCards = () => {
       redirect_url: editRedirectUrl.trim() || null,
       stripe_checkout_url: editStripeCheckoutUrl.trim() || null,
       gpay_checkout_url: editGpayCheckoutUrl.trim() || null,
+      category: editCategory,
     });
 
     if (updated) {
@@ -1488,6 +1492,19 @@ const VirtualCards = () => {
                 />
               </div>
 
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Category *</Label>
+                <select
+                  value={checkoutCategory}
+                  onChange={(e) => setCheckoutCategory(e.target.value)}
+                  className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                >
+                  {CHECKOUT_CATEGORIES.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+
               <ProductImageUpload
                 imageUrl={checkoutImageUrl}
                 onImageChange={setCheckoutImageUrl}
@@ -1591,6 +1608,19 @@ const VirtualCards = () => {
                   min="0.01"
                   step="0.01"
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm font-medium">Category</Label>
+                <select
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                >
+                  {CHECKOUT_CATEGORIES.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
               </div>
 
               <ProductImageUpload

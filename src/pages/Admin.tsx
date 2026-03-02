@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, MapPin, DollarSign, Shield, ShieldOff, Save, Search } from 'lucide-react';
+import { ArrowLeft, Users, MapPin, DollarSign, Shield, ShieldOff, Save, Search, Gift, Ticket } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/lib/haptics';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
@@ -32,6 +33,16 @@ interface Profile {
   is_banned?: boolean;
 }
 
+interface PromoRedemption {
+  id: string;
+  profile_id: string;
+  checkout_id: string | null;
+  promo_code: string;
+  bonus_amount: number;
+  redeemed_at: string;
+  redeemer_name: string | null;
+}
+
 const isBalanceOverridden = (profile: Profile): boolean => {
   const range = BALANCE_RANGES[profile.club_name];
   if (!range) return profile.balance > 0;
@@ -49,6 +60,7 @@ const Admin = () => {
   const [editRegion, setEditRegion] = useState('');
   const [editBalanceMin, setEditBalanceMin] = useState('');
   const [editBalanceMax, setEditBalanceMax] = useState('');
+  const [promoRedemptions, setPromoRedemptions] = useState<PromoRedemption[]>([]);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -78,13 +90,16 @@ const Admin = () => {
   };
 
   const fetchProfiles = async () => {
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .order('username');
+    const [profilesRes, promosRes] = await Promise.all([
+      supabase.from('profiles').select('*').order('username'),
+      supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
+    ]);
 
-    if (!error && data) {
-      setProfiles(data as Profile[]);
+    if (!profilesRes.error && profilesRes.data) {
+      setProfiles(profilesRes.data as Profile[]);
+    }
+    if (!promosRes.error && promosRes.data) {
+      setPromoRedemptions(promosRes.data as PromoRedemption[]);
     }
     setLoading(false);
   };
@@ -152,7 +167,7 @@ const Admin = () => {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-3 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+        <div className="grid grid-cols-4 gap-3 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <div className="glass-card rounded-2xl p-4 text-center">
             <Users className="w-5 h-5 text-primary mx-auto mb-1" />
             <p className="text-2xl font-bold text-foreground">{profiles.length}</p>
@@ -168,142 +183,192 @@ const Admin = () => {
             <p className="text-2xl font-bold text-foreground">1</p>
             <p className="text-xs text-muted-foreground">Admins</p>
           </div>
+          <div className="glass-card rounded-2xl p-4 text-center">
+            <Gift className="w-5 h-5 text-primary mx-auto mb-1" />
+            <p className="text-2xl font-bold text-foreground">{promoRedemptions.length}</p>
+            <p className="text-xs text-muted-foreground">Promos</p>
+          </div>
         </div>
 
-        {/* Search */}
-        <div className="relative animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search users..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 h-12 rounded-xl glass-card border-border/50"
-          />
-        </div>
+        <Tabs defaultValue="users" className="space-y-4">
+          <TabsList className="w-full">
+            <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
+            <TabsTrigger value="promotions" className="flex-1">Promotions</TabsTrigger>
+          </TabsList>
 
-        {/* User List */}
-        <div className="space-y-3">
-          {loading ? (
-            <div className="text-center py-12 text-muted-foreground">Loading users...</div>
-          ) : (
-            filteredProfiles.map((profile, i) => (
-              <div
-                key={profile.id}
-                className="glass-card rounded-2xl p-4 space-y-3 animate-fade-in-up"
-                style={{ animationDelay: `${0.2 + i * 0.05}s` }}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                      {profile.username.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="font-semibold text-foreground">@{profile.username}</p>
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-xs text-muted-foreground">{profile.club_name}</p>
-                        {isBalanceOverridden(profile) ? (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium">Custom</span>
-                        ) : (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">Default</span>
-                        )}
+          <TabsContent value="users" className="space-y-4">
+            {/* Search */}
+            <div className="relative animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search users..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 h-12 rounded-xl glass-card border-border/50"
+              />
+            </div>
+
+            {/* User List */}
+            <div className="space-y-3">
+              {loading ? (
+                <div className="text-center py-12 text-muted-foreground">Loading users...</div>
+              ) : (
+                filteredProfiles.map((profile, i) => (
+                  <div
+                    key={profile.id}
+                    className="glass-card rounded-2xl p-4 space-y-3 animate-fade-in-up"
+                    style={{ animationDelay: `${0.2 + i * 0.05}s` }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                          {profile.username.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-foreground">@{profile.username}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs text-muted-foreground">{profile.club_name}</p>
+                            {isBalanceOverridden(profile) ? (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium">Custom</span>
+                            ) : (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">Default</span>
+                            )}
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <HapticButton
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full h-8 w-8"
-                      onClick={() => {
-                        if (editingId === profile.id) {
-                          setEditingId(null);
-                        } else {
-                          setEditingId(profile.id);
-                          setEditRegion(profile.club_name);
-                          // If balance is custom (overridden), show current balance; otherwise show region defaults
-                          if (isBalanceOverridden(profile)) {
-                            setEditBalanceMin(profile.balance.toString());
-                            setEditBalanceMax(profile.balance.toString());
-                          } else {
-                            const range = BALANCE_RANGES[profile.club_name];
-                            setEditBalanceMin(range?.min?.toString() || '0');
-                            setEditBalanceMax(range?.max?.toString() || '0');
-                          }
-                        }
-                      }}
-                    >
-                      <Settings2Icon className={`w-4 h-4 ${editingId === profile.id ? 'text-primary' : 'text-muted-foreground'}`} />
-                    </HapticButton>
-                  </div>
-                </div>
-
-                {editingId === profile.id && (
-                  <div className="space-y-3 pt-2 border-t border-border/50">
-                    {/* Region Edit */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                        <MapPin className="w-3 h-3" /> Region
-                      </label>
-                      <div className="flex gap-2">
-                        <Select value={editRegion} onValueChange={setEditRegion}>
-                          <SelectTrigger className="h-10 rounded-xl flex-1">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {CITIES.map(city => (
-                              <SelectItem key={city} value={city}>{city}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      <div className="flex items-center gap-2">
                         <HapticButton
+                          variant="ghost"
                           size="icon"
-                          className="h-10 w-10 rounded-xl"
-                          onClick={() => handleSaveRegion(profile.id, editRegion)}
+                          className="rounded-full h-8 w-8"
+                          onClick={() => {
+                            if (editingId === profile.id) {
+                              setEditingId(null);
+                            } else {
+                              setEditingId(profile.id);
+                              setEditRegion(profile.club_name);
+                              if (isBalanceOverridden(profile)) {
+                                setEditBalanceMin(profile.balance.toString());
+                                setEditBalanceMax(profile.balance.toString());
+                              } else {
+                                const range = BALANCE_RANGES[profile.club_name];
+                                setEditBalanceMin(range?.min?.toString() || '0');
+                                setEditBalanceMax(range?.max?.toString() || '0');
+                              }
+                            }
+                          }}
                         >
-                          <Save className="w-4 h-4" />
-                        </HapticButton>
-                      </div>
-                      {BALANCE_RANGES[editRegion] && (
-                        <p className="text-xs text-muted-foreground">
-                          Default range: {BALANCE_RANGES[editRegion].label}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Balance Edit */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                        <DollarSign className="w-3 h-3" /> Balance Range Override
-                      </label>
-                      <div className="flex gap-2 items-center">
-                        <Input
-                          placeholder="Min"
-                          value={editBalanceMin}
-                          onChange={e => setEditBalanceMin(e.target.value)}
-                          className="h-10 rounded-xl"
-                        />
-                        <span className="text-muted-foreground text-sm">–</span>
-                        <Input
-                          placeholder="Max"
-                          value={editBalanceMax}
-                          onChange={e => setEditBalanceMax(e.target.value)}
-                          className="h-10 rounded-xl"
-                        />
-                        <HapticButton
-                          size="icon"
-                          className="h-10 w-10 rounded-xl"
-                          onClick={() => handleSaveBalanceRange(profile.id)}
-                        >
-                          <Save className="w-4 h-4" />
+                          <Settings2Icon className={`w-4 h-4 ${editingId === profile.id ? 'text-primary' : 'text-muted-foreground'}`} />
                         </HapticButton>
                       </div>
                     </div>
+
+                    {editingId === profile.id && (
+                      <div className="space-y-3 pt-2 border-t border-border/50">
+                        {/* Region Edit */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                            <MapPin className="w-3 h-3" /> Region
+                          </label>
+                          <div className="flex gap-2">
+                            <Select value={editRegion} onValueChange={setEditRegion}>
+                              <SelectTrigger className="h-10 rounded-xl flex-1">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CITIES.map(city => (
+                                  <SelectItem key={city} value={city}>{city}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <HapticButton
+                              size="icon"
+                              className="h-10 w-10 rounded-xl"
+                              onClick={() => handleSaveRegion(profile.id, editRegion)}
+                            >
+                              <Save className="w-4 h-4" />
+                            </HapticButton>
+                          </div>
+                          {BALANCE_RANGES[editRegion] && (
+                            <p className="text-xs text-muted-foreground">
+                              Default range: {BALANCE_RANGES[editRegion].label}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Balance Edit */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                            <DollarSign className="w-3 h-3" /> Balance Range Override
+                          </label>
+                          <div className="flex gap-2 items-center">
+                            <Input
+                              placeholder="Min"
+                              value={editBalanceMin}
+                              onChange={e => setEditBalanceMin(e.target.value)}
+                              className="h-10 rounded-xl"
+                            />
+                            <span className="text-muted-foreground text-sm">–</span>
+                            <Input
+                              placeholder="Max"
+                              value={editBalanceMax}
+                              onChange={e => setEditBalanceMax(e.target.value)}
+                              className="h-10 rounded-xl"
+                            />
+                            <HapticButton
+                              size="icon"
+                              className="h-10 w-10 rounded-xl"
+                              onClick={() => handleSaveBalanceRange(profile.id)}
+                            >
+                              <Save className="w-4 h-4" />
+                            </HapticButton>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
+                ))
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="promotions" className="space-y-4">
+            <div className="glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 mb-4">
+                <Ticket className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold text-foreground">Promotion Code Redemptions</h3>
               </div>
-            ))
-          )}
-        </div>
+              
+              {promoRedemptions.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Gift className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No promotion codes redeemed yet</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {promoRedemptions.map((promo) => (
+                    <div key={promo.id} className="flex items-center justify-between p-3 rounded-xl bg-muted/50 border border-border/50">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-purple-500/10 flex items-center justify-center">
+                          <Gift className="w-4 h-4 text-purple-500" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-mono font-semibold text-foreground">{promo.promo_code}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {promo.redeemer_name || 'Anonymous'} • {new Date(promo.redeemed_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-sm font-semibold text-green-600 dark:text-green-400">
+                        +${(promo.bonus_amount / 1_000_000).toFixed(0)}M
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

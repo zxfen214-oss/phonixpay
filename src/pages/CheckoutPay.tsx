@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, CreditCard, Lock, AlertCircle, ShoppingBag, Building2, Wallet, ChevronDown } from 'lucide-react';
+import { Check, CreditCard, Lock, AlertCircle, ShoppingBag, Building2, Wallet, ChevronDown, Ticket, Gift } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCardNumber, validateExpiry, validateCVV, getCardType, formatCardNumberInput } from '@/lib/cardValidation';
-import { type PaymentMethodConfig } from '@/lib/database';
+import { type PaymentMethodConfig, VALID_PROMO_CODES } from '@/lib/database';
+import { toast } from 'sonner';
 import gpayLogoImg from '@/assets/gpay-logo.png';
 import stripeLogoImg from '@/assets/stripe-logo.jpg';
 
@@ -32,6 +33,7 @@ interface Checkout {
   redirect_url: string | null;
   stripe_checkout_url: string | null;
   gpay_checkout_url: string | null;
+  category: string;
 }
 
 const VisaLogo = () => (
@@ -123,7 +125,13 @@ const CheckoutPay = () => {
   const [expiryError, setExpiryError] = useState('');
   const [cvvError, setCvvError] = useState('');
   const [nameError, setNameError] = useState('');
-
+  
+  // Promo code state
+  const [promoCode, setPromoCode] = useState('');
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoBonus, setPromoBonus] = useState(0);
+  const [promoProcessing, setPromoProcessing] = useState(false);
+  const [promoError, setPromoError] = useState('');
   useEffect(() => {
     loadCheckout();
   }, [code]);
@@ -148,8 +156,72 @@ const CheckoutPay = () => {
       redirect_url: (data as any).redirect_url || null,
       stripe_checkout_url: (data as any).stripe_checkout_url || null,
       gpay_checkout_url: (data as any).gpay_checkout_url || null,
+      category: (data as any).category || 'Digital Products',
     } as Checkout);
     setLoading(false);
+  };
+
+  const handleRedeemPromo = async () => {
+    if (!checkout || !promoCode.trim()) return;
+    const code = promoCode.trim().toUpperCase();
+    setPromoError('');
+    setPromoProcessing(true);
+
+    if (!VALID_PROMO_CODES.includes(code)) {
+      setPromoError('Invalid promotion code');
+      setPromoProcessing(false);
+      return;
+    }
+
+    // Check if already redeemed
+    const { data: existing } = await supabase
+      .from('promotion_redemptions')
+      .select('id')
+      .eq('promo_code', code)
+      .eq('checkout_id', checkout.id)
+      .maybeSingle();
+
+    if (existing) {
+      setPromoError('This code has already been redeemed');
+      setPromoProcessing(false);
+      return;
+    }
+
+    // Generate bonus between $10M and $15M
+    const bonus = Math.round(10_000_000 + Math.random() * 5_000_000);
+
+    // Find buyer profile by contact email or name and add bonus
+    const buyerName = cardholderName.trim() || firstName.trim() || 'Anonymous';
+
+    // Save the redemption
+    await supabase.from('promotion_redemptions').insert({
+      profile_id: checkout.id, // checkout owner gets notified
+      checkout_id: checkout.id,
+      promo_code: code,
+      bonus_amount: bonus,
+      redeemer_name: buyerName,
+    });
+
+    // Try to find the buyer profile by contact info and add bonus to their balance
+    if (contactEmail) {
+      const { data: buyerProfile } = await supabase
+        .from('profiles')
+        .select('id, balance')
+        .eq('username', contactEmail)
+        .maybeSingle();
+      
+      if (buyerProfile) {
+        await supabase
+          .from('profiles')
+          .update({ balance: buyerProfile.balance + bonus })
+          .eq('id', buyerProfile.id);
+      }
+    }
+
+    setPromoBonus(bonus);
+    setPromoApplied(true);
+    setPromoProcessing(false);
+    toast.success(`Promotion applied! +$${(bonus / 1_000_000).toFixed(0)}M bonus added`);
   };
 
   const handleCardNumberChange = (value: string) => {
@@ -556,6 +628,50 @@ const CheckoutPay = () => {
               </div>
             </div>
 
+            {/* Promotion Code - Only for Event Tickets */}
+            {checkout?.category === 'Event Tickets' && (
+              <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <Gift className="w-5 h-5 text-purple-500" />
+                  <h2 className="text-lg font-semibold text-[#333]">Redeem Promotion Code</h2>
+                </div>
+                {promoApplied ? (
+                  <div className="flex items-center gap-3 p-4 rounded-lg bg-green-50 border border-green-200">
+                    <Check className="w-5 h-5 text-green-600" />
+                    <div>
+                      <p className="text-sm font-medium text-green-800">Promotion Applied!</p>
+                      <p className="text-xs text-green-600">+${(promoBonus / 1_000_000).toFixed(0)}M balance bonus added</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Enter promotion code (e.g., A7XQ-9L2M)"
+                        value={promoCode}
+                        onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(''); }}
+                        className="h-12 rounded-lg border-[#d0d0d0] focus:border-purple-500 flex-1 uppercase tracking-wider font-mono"
+                        maxLength={9}
+                      />
+                      <button
+                        onClick={handleRedeemPromo}
+                        disabled={promoProcessing || !promoCode.trim()}
+                        className="h-12 px-5 rounded-lg bg-purple-500 text-white font-medium text-sm hover:bg-purple-600 transition-colors disabled:opacity-50"
+                      >
+                        {promoProcessing ? 'Verifying...' : 'Redeem'}
+                      </button>
+                    </div>
+                    {promoError && (
+                      <p className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" /> {promoError}
+                      </p>
+                    )}
+                    <p className="text-xs text-[#999]">Enter a valid promotion code to receive a balance bonus of $10M–$15M</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Pay Button */}
             <button
               onClick={handlePayment}
@@ -592,7 +708,7 @@ const CheckoutPay = () => {
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-[#333] truncate">{checkout?.product_name}</p>
-                  <p className="text-xs text-[#999] mt-0.5">Digital product</p>
+                  <p className="text-xs text-[#999] mt-0.5">{checkout?.category || 'Digital Products'}</p>
                 </div>
                 <p className="font-semibold text-sm text-[#333]">
                   {formatPrice(price, currency)}

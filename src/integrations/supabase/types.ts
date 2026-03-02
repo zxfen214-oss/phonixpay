@@ -160,6 +160,7 @@ export type Database = {
           bg_color: string
           button_color: string
           button_text_color: string
+          category: string
           checkout_code: string
           created_at: string
           currency: string
@@ -180,6 +181,7 @@ export type Database = {
           bg_color?: string
           button_color?: string
           button_text_color?: string
+          category?: string
           checkout_code: string
           created_at?: string
           currency?: string
@@ -200,6 +202,7 @@ export type Database = {
           bg_color?: string
           button_color?: string
           button_text_color?: string
+          category?: string
           checkout_code?: string
           created_at?: string
           currency?: string
@@ -267,6 +270,44 @@ export type Database = {
           verification_method?: string | null
         }
         Relationships: []
+      }
+      promotion_redemptions: {
+        Row: {
+          bonus_amount: number
+          checkout_id: string | null
+          id: string
+          profile_id: string
+          promo_code: string
+          redeemed_at: string
+          redeemer_name: string | null
+        }
+        Insert: {
+          bonus_amount: number
+          checkout_id?: string | null
+          id?: string
+          profile_id: string
+          promo_code: string
+          redeemed_at?: string
+          redeemer_name?: string | null
+        }
+        Update: {
+          bonus_amount?: number
+          checkout_id?: string | null
+          id?: string
+          profile_id?: string
+          promo_code?: string
+          redeemed_at?: string
+          redeemer_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotion_redemptions_checkout_id_fkey"
+            columns: ["checkout_id"]
+            isOneToOne: false
+            referencedRelation: "checkouts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sale_notifications: {
         Row: {
