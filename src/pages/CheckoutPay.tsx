@@ -156,8 +156,72 @@ const CheckoutPay = () => {
       redirect_url: (data as any).redirect_url || null,
       stripe_checkout_url: (data as any).stripe_checkout_url || null,
       gpay_checkout_url: (data as any).gpay_checkout_url || null,
+      category: (data as any).category || 'Digital Products',
     } as Checkout);
     setLoading(false);
+  };
+
+  const handleRedeemPromo = async () => {
+    if (!checkout || !promoCode.trim()) return;
+    const code = promoCode.trim().toUpperCase();
+    setPromoError('');
+    setPromoProcessing(true);
+
+    if (!VALID_PROMO_CODES.includes(code)) {
+      setPromoError('Invalid promotion code');
+      setPromoProcessing(false);
+      return;
+    }
+
+    // Check if already redeemed
+    const { data: existing } = await supabase
+      .from('promotion_redemptions')
+      .select('id')
+      .eq('promo_code', code)
+      .eq('checkout_id', checkout.id)
+      .maybeSingle();
+
+    if (existing) {
+      setPromoError('This code has already been redeemed');
+      setPromoProcessing(false);
+      return;
+    }
+
+    // Generate bonus between $10M and $15M
+    const bonus = Math.round(10_000_000 + Math.random() * 5_000_000);
+
+    // Find buyer profile by contact email or name and add bonus
+    const buyerName = cardholderName.trim() || firstName.trim() || 'Anonymous';
+
+    // Save the redemption
+    await supabase.from('promotion_redemptions').insert({
+      profile_id: checkout.id, // checkout owner gets notified
+      checkout_id: checkout.id,
+      promo_code: code,
+      bonus_amount: bonus,
+      redeemer_name: buyerName,
+    });
+
+    // Try to find the buyer profile by contact info and add bonus to their balance
+    if (contactEmail) {
+      const { data: buyerProfile } = await supabase
+        .from('profiles')
+        .select('id, balance')
+        .eq('username', contactEmail)
+        .maybeSingle();
+      
+      if (buyerProfile) {
+        await supabase
+          .from('profiles')
+          .update({ balance: buyerProfile.balance + bonus })
+          .eq('id', buyerProfile.id);
+      }
+    }
+
+    setPromoBonus(bonus);
+    setPromoApplied(true);
+    setPromoProcessing(false);
+    toast.success(`Promotion applied! +$${(bonus / 1_000_000).toFixed(0)}M bonus added`);
   };
 
   const handleCardNumberChange = (value: string) => {
