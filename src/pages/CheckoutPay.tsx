@@ -708,7 +708,7 @@ const CheckoutPay = () => {
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-[#333] truncate">{checkout?.product_name}</p>
-                  <p className="text-xs text-[#999] mt-0.5">Digital product</p>
+                  <p className="text-xs text-[#999] mt-0.5">{checkout?.category || 'Digital Products'}</p>
                 </div>
                 <p className="font-semibold text-sm text-[#333]">
                   {formatPrice(price, currency)}
