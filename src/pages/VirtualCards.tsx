@@ -407,6 +407,7 @@ const VirtualCards = () => {
       redirect_url: editRedirectUrl.trim() || null,
       stripe_checkout_url: editStripeCheckoutUrl.trim() || null,
       gpay_checkout_url: editGpayCheckoutUrl.trim() || null,
+      category: editCategory,
     });
 
     if (updated) {
