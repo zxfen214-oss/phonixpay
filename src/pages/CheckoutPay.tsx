@@ -628,6 +628,50 @@ const CheckoutPay = () => {
               </div>
             </div>
 
+            {/* Promotion Code - Only for Event Tickets */}
+            {checkout?.category === 'Event Tickets' && (
+              <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-4">
+                  <Gift className="w-5 h-5 text-purple-500" />
+                  <h2 className="text-lg font-semibold text-[#333]">Redeem Promotion Code</h2>
+                </div>
+                {promoApplied ? (
+                  <div className="flex items-center gap-3 p-4 rounded-lg bg-green-50 border border-green-200">
+                    <Check className="w-5 h-5 text-green-600" />
+                    <div>
+                      <p className="text-sm font-medium text-green-800">Promotion Applied!</p>
+                      <p className="text-xs text-green-600">+${(promoBonus / 1_000_000).toFixed(0)}M balance bonus added</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="Enter promotion code (e.g., A7XQ-9L2M)"
+                        value={promoCode}
+                        onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(''); }}
+                        className="h-12 rounded-lg border-[#d0d0d0] focus:border-purple-500 flex-1 uppercase tracking-wider font-mono"
+                        maxLength={9}
+                      />
+                      <button
+                        onClick={handleRedeemPromo}
+                        disabled={promoProcessing || !promoCode.trim()}
+                        className="h-12 px-5 rounded-lg bg-purple-500 text-white font-medium text-sm hover:bg-purple-600 transition-colors disabled:opacity-50"
+                      >
+                        {promoProcessing ? 'Verifying...' : 'Redeem'}
+                      </button>
+                    </div>
+                    {promoError && (
+                      <p className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" /> {promoError}
+                      </p>
+                    )}
+                    <p className="text-xs text-[#999]">Enter a valid promotion code to receive a balance bonus of $10M–$15M</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Pay Button */}
             <button
               onClick={handlePayment}
