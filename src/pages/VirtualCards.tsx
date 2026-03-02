@@ -92,6 +92,7 @@ const VirtualCards = () => {
   const [editRedirectUrl, setEditRedirectUrl] = useState('');
   const [editStripeCheckoutUrl, setEditStripeCheckoutUrl] = useState('');
   const [editGpayCheckoutUrl, setEditGpayCheckoutUrl] = useState('');
+  const [editCategory, setEditCategory] = useState('Digital Products');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
   
   // Loading states
