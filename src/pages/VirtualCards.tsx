@@ -75,6 +75,7 @@ const VirtualCards = () => {
   const [checkoutPrice, setCheckoutPrice] = useState('');
   const [checkoutImageUrl, setCheckoutImageUrl] = useState<string | null>(null);
   const [checkoutPaymentMethods, setCheckoutPaymentMethods] = useState<PaymentMethodConfig>({});
+  const [checkoutCategory, setCheckoutCategory] = useState('Digital Products');
   const [isCreatingCheckout, setIsCreatingCheckout] = useState(false);
   
   // Edit checkout state
