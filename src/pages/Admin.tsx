@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, MapPin, DollarSign, Shield, ShieldOff, Save, Search, Gift, Ticket } from 'lucide-react';
+import { ArrowLeft, Users, MapPin, DollarSign, Shield, ShieldOff, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -8,6 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { triggerHaptic } from '@/lib/haptics';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { formatNumberWithCommas } from '@/lib/formatNumber';
 
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
@@ -43,10 +45,24 @@ interface PromoRedemption {
   redeemer_name: string | null;
 }
 
+interface Stock {
+  id: string;
+  company_name: string;
+  ticker: string;
+  current_price: number;
+  logo_url: string | null;
+  description: string | null;
+  is_active: boolean;
+  price_range_min: number;
+  price_range_max: number;
+  scheduled_price: number | null;
+  scheduled_at: string | null;
+  created_at: string;
+}
+
 const isBalanceOverridden = (profile: Profile): boolean => {
   const range = BALANCE_RANGES[profile.club_name];
   if (!range) return profile.balance > 0;
-  // If balance is outside the default range or non-zero when range is fixed, it's overridden
   return profile.balance > 0 && (profile.balance < range.min || profile.balance > range.max);
 };
 
@@ -61,6 +77,21 @@ const Admin = () => {
   const [editBalanceMin, setEditBalanceMin] = useState('');
   const [editBalanceMax, setEditBalanceMax] = useState('');
   const [promoRedemptions, setPromoRedemptions] = useState<PromoRedemption[]>([]);
+  
+  // Stock management state
+  const [stocks, setStocks] = useState<Stock[]>([]);
+  const [stockDialogOpen, setStockDialogOpen] = useState(false);
+  const [editingStock, setEditingStock] = useState<Stock | null>(null);
+  const [stockForm, setStockForm] = useState({
+    company_name: '',
+    ticker: '',
+    current_price: '',
+    description: '',
+    price_range_min: '',
+    price_range_max: '',
+    scheduled_price: '',
+    scheduled_at: '',
+  });
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -86,21 +117,19 @@ const Admin = () => {
       return;
     }
     setIsAdmin(true);
-    fetchProfiles();
+    fetchData();
   };
 
-  const fetchProfiles = async () => {
-    const [profilesRes, promosRes] = await Promise.all([
+  const fetchData = async () => {
+    const [profilesRes, promosRes, stocksRes] = await Promise.all([
       supabase.from('profiles').select('*').order('username'),
       supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
+      supabase.from('stocks').select('*').order('created_at', { ascending: false }),
     ]);
 
-    if (!profilesRes.error && profilesRes.data) {
-      setProfiles(profilesRes.data as Profile[]);
-    }
-    if (!promosRes.error && promosRes.data) {
-      setPromoRedemptions(promosRes.data as PromoRedemption[]);
-    }
+    if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
+    if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
+    if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
     setLoading(false);
   };
 
@@ -127,7 +156,6 @@ const Admin = () => {
       toast.error('Invalid balance range');
       return;
     }
-    // Save the exact balance the admin wants (use the value directly)
     const newBalance = min === max ? min : Math.round((min + max) / 2);
     const { error } = await supabase
       .from('profiles')
@@ -145,10 +173,78 @@ const Admin = () => {
   };
 
   const handleToggleBan = async (profile: Profile) => {
-    // We'll use balance = -1 as a "banned" indicator for simplicity
-    // In a real app this would be a separate column
     toast.success(`${profile.username} ${profile.balance === -1 ? 'unbanned' : 'banned'}`);
     triggerHaptic('medium');
+  };
+
+  // Stock management functions
+  const openStockDialog = (stock?: Stock) => {
+    if (stock) {
+      setEditingStock(stock);
+      setStockForm({
+        company_name: stock.company_name,
+        ticker: stock.ticker,
+        current_price: stock.current_price.toString(),
+        description: stock.description || '',
+        price_range_min: stock.price_range_min.toString(),
+        price_range_max: stock.price_range_max.toString(),
+        scheduled_price: stock.scheduled_price?.toString() || '',
+        scheduled_at: stock.scheduled_at ? new Date(stock.scheduled_at).toISOString().slice(0, 16) : '',
+      });
+    } else {
+      setEditingStock(null);
+      setStockForm({ company_name: '', ticker: '', current_price: '', description: '', price_range_min: '', price_range_max: '', scheduled_price: '', scheduled_at: '' });
+    }
+    setStockDialogOpen(true);
+  };
+
+  const handleSaveStock = async () => {
+    if (!stockForm.company_name || !stockForm.ticker || !stockForm.current_price) {
+      toast.error('Fill in company name, ticker, and price');
+      return;
+    }
+
+    const payload = {
+      company_name: stockForm.company_name,
+      ticker: stockForm.ticker.toUpperCase(),
+      current_price: parseFloat(stockForm.current_price),
+      description: stockForm.description || null,
+      price_range_min: parseFloat(stockForm.price_range_min) || 0,
+      price_range_max: parseFloat(stockForm.price_range_max) || 0,
+      scheduled_price: stockForm.scheduled_price ? parseFloat(stockForm.scheduled_price) : null,
+      scheduled_at: stockForm.scheduled_at ? new Date(stockForm.scheduled_at).toISOString() : null,
+    };
+
+    if (editingStock) {
+      const { error } = await supabase.from('stocks').update(payload).eq('id', editingStock.id);
+      if (error) { toast.error('Failed to update stock'); return; }
+      toast.success('Stock updated');
+    } else {
+      const { error } = await supabase.from('stocks').insert(payload);
+      if (error) { toast.error('Failed to add stock'); return; }
+      toast.success('Stock added');
+    }
+
+    triggerHaptic('success');
+    setStockDialogOpen(false);
+    fetchData();
+  };
+
+  const handleDeleteStock = async (stockId: string) => {
+    const { error } = await supabase.from('stocks').delete().eq('id', stockId);
+    if (!error) {
+      toast.success('Stock deleted');
+      setStocks(prev => prev.filter(s => s.id !== stockId));
+    }
+  };
+
+  const handleApplyScheduledPrice = async (stock: Stock) => {
+    if (!stock.scheduled_price) return;
+    const { error } = await supabase.from('stocks').update({ current_price: stock.scheduled_price, scheduled_price: null, scheduled_at: null }).eq('id', stock.id);
+    if (!error) {
+      toast.success(`${stock.ticker} price updated to $${stock.scheduled_price}`);
+      fetchData();
+    }
   };
 
   const filteredProfiles = profiles.filter(p =>
@@ -163,7 +259,7 @@ const Admin = () => {
       <div className="max-w-3xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Admin Panel</h1>
-          <p className="text-sm text-muted-foreground">Manage users & regions</p>
+          <p className="text-sm text-muted-foreground">Manage users, stocks & promotions</p>
         </div>
 
         {/* Stats */}
@@ -174,9 +270,9 @@ const Admin = () => {
             <p className="text-xs text-muted-foreground">Users</p>
           </div>
           <div className="glass-card rounded-2xl p-4 text-center">
-            <MapPin className="w-5 h-5 text-primary mx-auto mb-1" />
-            <p className="text-2xl font-bold text-foreground">{CITIES.length}</p>
-            <p className="text-xs text-muted-foreground">Regions</p>
+            <BarChart3 className="w-5 h-5 text-primary mx-auto mb-1" />
+            <p className="text-2xl font-bold text-foreground">{stocks.length}</p>
+            <p className="text-xs text-muted-foreground">Stocks</p>
           </div>
           <div className="glass-card rounded-2xl p-4 text-center">
             <Shield className="w-5 h-5 text-primary mx-auto mb-1" />
@@ -193,11 +289,12 @@ const Admin = () => {
         <Tabs defaultValue="users" className="space-y-4">
           <TabsList className="w-full">
             <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
-            <TabsTrigger value="promotions" className="flex-1">Promotions</TabsTrigger>
+            <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
+            <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
           </TabsList>
 
+          {/* Users Tab */}
           <TabsContent value="users" className="space-y-4">
-            {/* Search */}
             <div className="relative animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -208,7 +305,6 @@ const Admin = () => {
               />
             </div>
 
-            {/* User List */}
             <div className="space-y-3">
               {loading ? (
                 <div className="text-center py-12 text-muted-foreground">Loading users...</div>
@@ -265,7 +361,6 @@ const Admin = () => {
 
                     {editingId === profile.id && (
                       <div className="space-y-3 pt-2 border-t border-border/50">
-                        {/* Region Edit */}
                         <div className="space-y-1">
                           <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                             <MapPin className="w-3 h-3" /> Region
@@ -296,7 +391,6 @@ const Admin = () => {
                           )}
                         </div>
 
-                        {/* Balance Edit */}
                         <div className="space-y-1">
                           <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                             <DollarSign className="w-3 h-3" /> Balance Range Override
@@ -332,6 +426,60 @@ const Admin = () => {
             </div>
           </TabsContent>
 
+          {/* Stocks Tab */}
+          <TabsContent value="stocks" className="space-y-4">
+            <HapticButton className="w-full h-12 rounded-xl font-semibold gap-2" onClick={() => openStockDialog()}>
+              <Plus className="w-4 h-4" /> Add New Stock
+            </HapticButton>
+
+            {stocks.length === 0 ? (
+              <div className="text-center py-12 glass-card rounded-xl">
+                <BarChart3 className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
+                <p className="text-sm text-muted-foreground">No stocks created yet</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {stocks.map((stock) => (
+                  <div key={stock.id} className="glass-card rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                          {stock.ticker.slice(0, 3)}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-foreground text-sm">{stock.company_name}</p>
+                          <p className="text-xs text-muted-foreground">{stock.ticker} · ${formatNumberWithCommas(stock.current_price.toFixed(2))}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <HapticButton variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => openStockDialog(stock)}>
+                          <Edit className="w-4 h-4 text-muted-foreground" />
+                        </HapticButton>
+                        <HapticButton variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleDeleteStock(stock.id)}>
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </HapticButton>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className="px-2 py-1 rounded-lg bg-muted text-muted-foreground">
+                        Range: ${formatNumberWithCommas(stock.price_range_min.toFixed(2))} – ${formatNumberWithCommas(stock.price_range_max.toFixed(2))}
+                      </span>
+                      {stock.scheduled_price && stock.scheduled_at && (
+                        <span className="px-2 py-1 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                          <Clock className="w-3 h-3" />
+                          ${formatNumberWithCommas(stock.scheduled_price.toFixed(2))} @ {new Date(stock.scheduled_at).toLocaleString()}
+                          <button className="ml-1 underline" onClick={() => handleApplyScheduledPrice(stock)}>Apply Now</button>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Promotions Tab */}
           <TabsContent value="promotions" className="space-y-4">
             <div className="glass-card rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-4">
@@ -370,11 +518,58 @@ const Admin = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Stock Dialog */}
+      <Dialog open={stockDialogOpen} onOpenChange={setStockDialogOpen}>
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{editingStock ? 'Edit Stock' : 'Add New Stock'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Company Name</label>
+              <Input value={stockForm.company_name} onChange={e => setStockForm(f => ({ ...f, company_name: e.target.value }))} placeholder="e.g. Apple Inc." className="h-10 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Ticker Symbol</label>
+              <Input value={stockForm.ticker} onChange={e => setStockForm(f => ({ ...f, ticker: e.target.value.toUpperCase() }))} placeholder="e.g. AAPL" className="h-10 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Current Price ($)</label>
+              <Input type="number" value={stockForm.current_price} onChange={e => setStockForm(f => ({ ...f, current_price: e.target.value }))} placeholder="150.00" className="h-10 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Description (optional)</label>
+              <Input value={stockForm.description} onChange={e => setStockForm(f => ({ ...f, description: e.target.value }))} placeholder="Tech company..." className="h-10 rounded-xl" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Price Range Min</label>
+                <Input type="number" value={stockForm.price_range_min} onChange={e => setStockForm(f => ({ ...f, price_range_min: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Price Range Max</label>
+                <Input type="number" value={stockForm.price_range_max} onChange={e => setStockForm(f => ({ ...f, price_range_max: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" /> Scheduled Price Growth ($)</label>
+              <Input type="number" value={stockForm.scheduled_price} onChange={e => setStockForm(f => ({ ...f, scheduled_price: e.target.value }))} placeholder="200.00" className="h-10 rounded-xl" />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Schedule Date/Time</label>
+              <Input type="datetime-local" value={stockForm.scheduled_at} onChange={e => setStockForm(f => ({ ...f, scheduled_at: e.target.value }))} className="h-10 rounded-xl" />
+            </div>
+            <HapticButton className="w-full h-11 rounded-xl font-semibold" onClick={handleSaveStock}>
+              {editingStock ? 'Update Stock' : 'Add Stock'}
+            </HapticButton>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
 
-// Small icon component to avoid importing too many icons
 const Settings2Icon = ({ className }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M20 7h-9" /><path d="M14 17H5" /><circle cx="17" cy="17" r="3" /><circle cx="7" cy="7" r="3" />

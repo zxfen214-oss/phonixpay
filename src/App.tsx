@@ -20,6 +20,7 @@ import CheckoutPay from "./pages/CheckoutPay";
 import Bills from "./pages/Bills";
 import SalesHistory from "./pages/SalesHistory";
 import Admin from "./pages/Admin";
+import StockMarket from "./pages/StockMarket";
 import AppLayout from "./components/AppLayout";
 import PageTransition from "./components/PageTransition";
 import SplashScreen from "./components/SplashScreen";
@@ -54,6 +55,7 @@ const AnimatedRoutes = () => {
         <Route path="/bills" element={<WithLayout><Bills /></WithLayout>} />
         <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
         <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
+        <Route path="/stocks" element={<WithLayout><StockMarket /></WithLayout>} />
 
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>
