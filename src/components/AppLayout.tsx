@@ -32,6 +32,7 @@ const NAV_ITEMS = [
   { label: 'Cards', icon: CreditCard, route: '/virtual-cards' },
   { label: 'History', icon: History, route: '/transactions' },
   { label: 'Sales', icon: ShoppingBag, route: '/sales-history' },
+  { label: 'Stocks', icon: BarChart3, route: '/stocks' },
   { label: 'Settings', icon: Settings, route: '/settings' },
 ];
 
