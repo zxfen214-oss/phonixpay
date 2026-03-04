@@ -14,6 +14,7 @@ import {
   Menu,
   X,
   LogOut,
+  BarChart3,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
