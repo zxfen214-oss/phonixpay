@@ -20,6 +20,7 @@ import CheckoutPay from "./pages/CheckoutPay";
 import Bills from "./pages/Bills";
 import SalesHistory from "./pages/SalesHistory";
 import Admin from "./pages/Admin";
+import StockMarket from "./pages/StockMarket";
 import AppLayout from "./components/AppLayout";
 import PageTransition from "./components/PageTransition";
 import SplashScreen from "./components/SplashScreen";
