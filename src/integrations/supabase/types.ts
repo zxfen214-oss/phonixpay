@@ -333,6 +333,102 @@ export type Database = {
         }
         Relationships: []
       }
+      stock_transactions: {
+        Row: {
+          created_at: string
+          id: string
+          price_per_share: number
+          profile_id: string
+          shares: number
+          stock_id: string
+          total_amount: number
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          price_per_share: number
+          profile_id: string
+          shares: number
+          stock_id: string
+          total_amount: number
+          type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          price_per_share?: number
+          profile_id?: string
+          shares?: number
+          stock_id?: string
+          total_amount?: number
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_transactions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_transactions_stock_id_fkey"
+            columns: ["stock_id"]
+            isOneToOne: false
+            referencedRelation: "stocks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stocks: {
+        Row: {
+          company_name: string
+          created_at: string
+          current_price: number
+          description: string | null
+          id: string
+          is_active: boolean
+          logo_url: string | null
+          price_range_max: number
+          price_range_min: number
+          scheduled_at: string | null
+          scheduled_price: number | null
+          ticker: string
+          updated_at: string
+        }
+        Insert: {
+          company_name: string
+          created_at?: string
+          current_price?: number
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          price_range_max?: number
+          price_range_min?: number
+          scheduled_at?: string | null
+          scheduled_price?: number | null
+          ticker: string
+          updated_at?: string
+        }
+        Update: {
+          company_name?: string
+          created_at?: string
+          current_price?: number
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          logo_url?: string | null
+          price_range_max?: number
+          price_range_min?: number
+          scheduled_at?: string | null
+          scheduled_price?: number | null
+          ticker?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
@@ -391,6 +487,51 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_stocks: {
+        Row: {
+          avg_buy_price: number
+          created_at: string
+          id: string
+          profile_id: string
+          shares: number
+          stock_id: string
+          updated_at: string
+        }
+        Insert: {
+          avg_buy_price?: number
+          created_at?: string
+          id?: string
+          profile_id: string
+          shares?: number
+          stock_id: string
+          updated_at?: string
+        }
+        Update: {
+          avg_buy_price?: number
+          created_at?: string
+          id?: string
+          profile_id?: string
+          shares?: number
+          stock_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_stocks_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_stocks_stock_id_fkey"
+            columns: ["stock_id"]
+            isOneToOne: false
+            referencedRelation: "stocks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
