@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Users, MapPin, DollarSign, Shield, ShieldOff, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -10,20 +10,11 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
-
+import { formatBalance } from '@/lib/balanceUtils';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
-const BALANCE_RANGES: Record<string, { min: number; max: number; label: string }> = {
-  'ADB City': { min: 1_900_000_000_000, max: 1_970_000_000_000, label: '$1.90T – $1.97T' },
-  'CC City': { min: 1_200_000_000_000, max: 1_300_000_000_000, label: '$1.2T – $1.3T' },
-  'CV City': { min: 750_000_000_000, max: 780_000_000_000, label: '$750B – $780B' },
-  'IQ City': { min: 650_000_000_000, max: 680_000_000_000, label: '$650B – $680B' },
-  'QI City': { min: 120_000_000_000, max: 120_000_000_000, label: '$120B' },
-  'BCC City': { min: 80_000_000_000, max: 80_000_000_000, label: '$80B' },
-  'Huz City': { min: 10_000_000, max: 20_000_000, label: '$10M – $20M' },
-  'MLC City': { min: 40_000_000, max: 45_000_000, label: '$40M – $45M' },
-};
+const SALARY_FREQUENCIES = ['daily', 'weekly', 'bi-weekly', 'monthly', 'yearly'];
 
 interface Profile {
   id: string;
@@ -32,7 +23,8 @@ interface Profile {
   balance: number;
   created_at: string;
   avatar_url: string | null;
-  is_banned?: boolean;
+  salary_amount?: number;
+  salary_frequency?: string;
 }
 
 interface PromoRedemption {
@@ -60,12 +52,6 @@ interface Stock {
   created_at: string;
 }
 
-const isBalanceOverridden = (profile: Profile): boolean => {
-  const range = BALANCE_RANGES[profile.club_name];
-  if (!range) return profile.balance > 0;
-  return profile.balance > 0 && (profile.balance < range.min || profile.balance > range.max);
-};
-
 const Admin = () => {
   const navigate = useNavigate();
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -74,8 +60,9 @@ const Admin = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRegion, setEditRegion] = useState('');
-  const [editBalanceMin, setEditBalanceMin] = useState('');
-  const [editBalanceMax, setEditBalanceMax] = useState('');
+  const [editBalance, setEditBalance] = useState('');
+  const [editSalaryAmount, setEditSalaryAmount] = useState('');
+  const [editSalaryFrequency, setEditSalaryFrequency] = useState('monthly');
   const [promoRedemptions, setPromoRedemptions] = useState<PromoRedemption[]>([]);
   
   // Stock management state
@@ -149,32 +136,45 @@ const Admin = () => {
     }
   };
 
-  const handleSaveBalanceRange = async (profileId: string) => {
-    const min = parseFloat(editBalanceMin);
-    const max = parseFloat(editBalanceMax);
-    if (isNaN(min) || isNaN(max) || min < 0 || max < min) {
-      toast.error('Invalid balance range');
+  const handleSaveBalance = async (profileId: string) => {
+    const balance = parseFloat(editBalance);
+    if (isNaN(balance) || balance < 0) {
+      toast.error('Invalid balance');
       return;
     }
-    const newBalance = min === max ? min : Math.round((min + max) / 2);
     const { error } = await supabase
       .from('profiles')
-      .update({ balance: newBalance })
+      .update({ balance })
       .eq('id', profileId);
 
     if (!error) {
       triggerHaptic('success');
-      toast.success('Balance updated to ' + newBalance.toLocaleString());
-      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance: newBalance } : p));
+      toast.success('Balance updated to $' + formatNumberWithCommas(balance.toString()));
+      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance } : p));
       setEditingId(null);
     } else {
       toast.error('Failed to update balance');
     }
   };
 
-  const handleToggleBan = async (profile: Profile) => {
-    toast.success(`${profile.username} ${profile.balance === -1 ? 'unbanned' : 'banned'}`);
-    triggerHaptic('medium');
+  const handleSaveSalary = async (profileId: string) => {
+    const salaryAmount = parseFloat(editSalaryAmount);
+    if (isNaN(salaryAmount) || salaryAmount < 0) {
+      toast.error('Invalid salary amount');
+      return;
+    }
+    const { error } = await supabase
+      .from('profiles')
+      .update({ salary_amount: salaryAmount, salary_frequency: editSalaryFrequency })
+      .eq('id', profileId);
+
+    if (!error) {
+      triggerHaptic('success');
+      toast.success(`Salary set: $${formatNumberWithCommas(salaryAmount.toString())} ${editSalaryFrequency}`);
+      setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, salary_amount: salaryAmount, salary_frequency: editSalaryFrequency } : p));
+    } else {
+      toast.error('Failed to update salary');
+    }
   };
 
   // Stock management functions
@@ -324,11 +324,9 @@ const Admin = () => {
                           <p className="font-semibold text-foreground">@{profile.username}</p>
                           <div className="flex items-center gap-1.5">
                             <p className="text-xs text-muted-foreground">{profile.club_name}</p>
-                            {isBalanceOverridden(profile) ? (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-medium">Custom</span>
-                            ) : (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">Default</span>
-                            )}
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
+                              {formatBalance(profile.balance)}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -343,14 +341,9 @@ const Admin = () => {
                             } else {
                               setEditingId(profile.id);
                               setEditRegion(profile.club_name);
-                              if (isBalanceOverridden(profile)) {
-                                setEditBalanceMin(profile.balance.toString());
-                                setEditBalanceMax(profile.balance.toString());
-                              } else {
-                                const range = BALANCE_RANGES[profile.club_name];
-                                setEditBalanceMin(range?.min?.toString() || '0');
-                                setEditBalanceMax(range?.max?.toString() || '0');
-                              }
+                              setEditBalance(profile.balance.toString());
+                              setEditSalaryAmount((profile.salary_amount || 0).toString());
+                              setEditSalaryFrequency(profile.salary_frequency || 'monthly');
                             }
                           }}
                         >
@@ -361,6 +354,7 @@ const Admin = () => {
 
                     {editingId === profile.id && (
                       <div className="space-y-3 pt-2 border-t border-border/50">
+                        {/* Region */}
                         <div className="space-y-1">
                           <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                             <MapPin className="w-3 h-3" /> Region
@@ -384,39 +378,67 @@ const Admin = () => {
                               <Save className="w-4 h-4" />
                             </HapticButton>
                           </div>
-                          {BALANCE_RANGES[editRegion] && (
-                            <p className="text-xs text-muted-foreground">
-                              Default range: {BALANCE_RANGES[editRegion].label}
-                            </p>
-                          )}
                         </div>
 
+                        {/* Balance */}
                         <div className="space-y-1">
                           <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                            <DollarSign className="w-3 h-3" /> Balance Range Override
+                            <DollarSign className="w-3 h-3" /> Balance
                           </label>
                           <div className="flex gap-2 items-center">
                             <Input
-                              placeholder="Min"
-                              value={editBalanceMin}
-                              onChange={e => setEditBalanceMin(e.target.value)}
-                              className="h-10 rounded-xl"
-                            />
-                            <span className="text-muted-foreground text-sm">–</span>
-                            <Input
-                              placeholder="Max"
-                              value={editBalanceMax}
-                              onChange={e => setEditBalanceMax(e.target.value)}
-                              className="h-10 rounded-xl"
+                              placeholder="Balance"
+                              value={editBalance}
+                              onChange={e => setEditBalance(e.target.value)}
+                              className="h-10 rounded-xl flex-1"
+                              type="number"
                             />
                             <HapticButton
                               size="icon"
                               className="h-10 w-10 rounded-xl"
-                              onClick={() => handleSaveBalanceRange(profile.id)}
+                              onClick={() => handleSaveBalance(profile.id)}
                             >
                               <Save className="w-4 h-4" />
                             </HapticButton>
                           </div>
+                        </div>
+
+                        {/* Salary */}
+                        <div className="space-y-1">
+                          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                            <Calendar className="w-3 h-3" /> Salary
+                          </label>
+                          <div className="flex gap-2 items-center">
+                            <Input
+                              placeholder="Amount"
+                              value={editSalaryAmount}
+                              onChange={e => setEditSalaryAmount(e.target.value)}
+                              className="h-10 rounded-xl flex-1"
+                              type="number"
+                            />
+                            <Select value={editSalaryFrequency} onValueChange={setEditSalaryFrequency}>
+                              <SelectTrigger className="h-10 rounded-xl w-28">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {SALARY_FREQUENCIES.map(f => (
+                                  <SelectItem key={f} value={f}>{f.charAt(0).toUpperCase() + f.slice(1)}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <HapticButton
+                              size="icon"
+                              className="h-10 w-10 rounded-xl"
+                              onClick={() => handleSaveSalary(profile.id)}
+                            >
+                              <Save className="w-4 h-4" />
+                            </HapticButton>
+                          </div>
+                          {(profile.salary_amount ?? 0) > 0 && (
+                            <p className="text-xs text-muted-foreground">
+                              Current: ${formatNumberWithCommas((profile.salary_amount || 0).toString())} / {profile.salary_frequency || 'monthly'}
+                            </p>
+                          )}
                         </div>
                       </div>
                     )}

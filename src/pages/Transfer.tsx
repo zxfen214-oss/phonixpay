@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, Download, Share2, ScanLine, Hash, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
-import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
+import { formatBalance } from '@/lib/balanceUtils';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { notifyTransactionSuccess } from '@/lib/notifications';
 import VerificationSelector from '@/components/VerificationSelector';
@@ -45,8 +45,22 @@ const Transfer = () => {
       return;
     }
     const userData = JSON.parse(storedUser);
-    userData.balance = getRandomizedBalance(userData.clubName);
-    setUser(userData);
+    
+    // Load real balance from DB
+    const loadBalance = async () => {
+      if (userData.profileId) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('balance')
+          .eq('id', userData.profileId)
+          .maybeSingle();
+        if (data) {
+          userData.balance = data.balance;
+        }
+      }
+      setUser(userData);
+    };
+    loadBalance();
 
     const recipient = searchParams.get('to');
     const amount = searchParams.get('amount');
@@ -111,17 +125,29 @@ const Transfer = () => {
     // Look up both sender and recipient profiles
     const { data: senderProfile } = await supabase
       .from('profiles')
-      .select('id, username')
+      .select('id, username, balance')
       .ilike('username', user.username)
       .maybeSingle();
 
     const { data: recipientProfile } = await supabase
       .from('profiles')
-      .select('id, username')
+      .select('id, username, balance')
       .ilike('username', formData.recipient.trim())
       .maybeSingle();
 
     if (senderProfile && recipientProfile) {
+      // Deduct from sender balance
+      await supabase
+        .from('profiles')
+        .update({ balance: senderProfile.balance - amount })
+        .eq('id', senderProfile.id);
+
+      // Add to receiver balance
+      await supabase
+        .from('profiles')
+        .update({ balance: recipientProfile.balance + amount })
+        .eq('id', recipientProfile.id);
+
       // Record sent transaction for sender
       await supabase.from('transactions').insert({
         profile_id: senderProfile.id,
@@ -145,7 +171,7 @@ const Transfer = () => {
 
     const updatedUser = {
       ...user,
-      balance: user.balance - amount,
+      balance: (senderProfile?.balance ?? user.balance) - amount,
       transactions: [
         {
           id: Date.now(),
@@ -175,7 +201,6 @@ const Transfer = () => {
       return;
     }
 
-    // Parse the transfer code - format: USERNAME-AMOUNT or just USERNAME
     const code = transferCode.trim().toUpperCase();
     const parts = code.split('-');
     

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
-import { getRandomizedBalance, formatBalance } from '@/lib/balanceUtils';
+import { formatBalance } from '@/lib/balanceUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
@@ -51,7 +51,7 @@ const Home = () => {
     }
     const userData = JSON.parse(storedUser);
     
-    // Check DB for admin-overridden balance first
+    // Always load balance from DB
     const loadBalance = async () => {
       if (userData.profileId) {
         const { data } = await supabase
@@ -60,16 +60,14 @@ const Home = () => {
           .eq('id', userData.profileId)
           .maybeSingle();
         
-        // If admin set a balance (non-zero), use it; otherwise randomize from club range
-        if (data && data.balance > 0) {
+        if (data) {
           userData.balance = data.balance;
-        } else {
-          userData.balance = getRandomizedBalance(userData.clubName);
         }
         setUser({ ...userData });
+        // Update localStorage with current balance
+        localStorage.setItem('phoenixpay_user', JSON.stringify({ ...userData, balance: userData.balance }));
         loadUnifiedHistory(userData.profileId);
       } else {
-        userData.balance = getRandomizedBalance(userData.clubName);
         setUser(userData);
       }
     };
