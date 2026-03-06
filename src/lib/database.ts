@@ -12,6 +12,8 @@ export interface Profile {
   verification_method: 'faceid' | 'passcode';
   created_at: string;
   updated_at: string;
+  salary_amount?: number;
+  salary_frequency?: string;
 }
 
 export interface Transaction {
@@ -40,7 +42,7 @@ export interface Bank {
 export interface Card {
   id: string;
   profile_id: string;
-  type: string; // 'debit' | 'credit' | 'amex' | 'debit_visa' | 'debit_mastercard' | 'credit_visa' | 'credit_mastercard'
+  type: string;
   card_number: string;
   expiry_month: string;
   expiry_year: string;
@@ -114,7 +116,6 @@ export async function getOrCreateProfile(
   passcode?: string,
   verificationMethod?: 'faceid' | 'passcode'
 ): Promise<Profile | null> {
-  // First try to get existing profile
   const { data: existing } = await supabase
     .from('profiles')
     .select('*')
@@ -125,13 +126,13 @@ export async function getOrCreateProfile(
     return existing as Profile;
   }
 
-  // Create new profile
+  // New users start with $0 balance - admin sets salary
   const { data: newProfile, error } = await supabase
     .from('profiles')
     .insert({
       username,
       club_name: clubName,
-      balance: Math.floor(Math.random() * 50000) + 10000,
+      balance: 0,
       password: password || null,
       passcode: passcode || null,
       verification_method: verificationMethod || 'faceid',
@@ -147,7 +148,6 @@ export async function getOrCreateProfile(
   return newProfile as Profile;
 }
 
-// Authenticate user by username and password
 export async function authenticateUser(
   username: string,
   password: string
@@ -167,7 +167,6 @@ export async function authenticateUser(
   return data as Profile | null;
 }
 
-// Get profile by username
 export async function getProfileByUsername(username: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from('profiles')
@@ -183,7 +182,6 @@ export async function getProfileByUsername(username: string): Promise<Profile | 
   return data as Profile | null;
 }
 
-// Update profile
 export async function updateProfile(
   profileId: string,
   updates: Partial<Pick<Profile, 'balance' | 'passcode' | 'verification_method' | 'password'>>
@@ -203,7 +201,6 @@ export async function updateProfile(
   return data as Profile;
 }
 
-// Get transactions for a profile
 export async function getTransactions(profileId: string): Promise<Transaction[]> {
   const { data, error } = await supabase
     .from('transactions')
@@ -219,7 +216,6 @@ export async function getTransactions(profileId: string): Promise<Transaction[]>
   return data as Transaction[];
 }
 
-// Create a transaction
 export async function createTransaction(
   profileId: string,
   type: 'sent' | 'received',
@@ -250,7 +246,6 @@ export async function createTransaction(
   return data as Transaction;
 }
 
-// Get banks for a profile
 export async function getBanks(profileId: string): Promise<Bank[]> {
   const { data, error } = await supabase
     .from('banks')
@@ -266,12 +261,10 @@ export async function getBanks(profileId: string): Promise<Bank[]> {
   return data as Bank[];
 }
 
-// Create a bank
 export async function createBank(
   profileId: string,
   bankName: string
 ): Promise<Bank | null> {
-  // Generate API key, secret key, expiry date and CVV
   const apiKey = `pk_live_${generateRandomString(32)}`;
   const secretKey = `sk_live_${generateRandomString(32)}`;
   const expiryDate = generateExpiryDate();
@@ -298,7 +291,6 @@ export async function createBank(
   return data as Bank;
 }
 
-// Delete a bank
 export async function deleteBank(bankId: string): Promise<boolean> {
   const { error } = await supabase
     .from('banks')
@@ -313,7 +305,6 @@ export async function deleteBank(bankId: string): Promise<boolean> {
   return true;
 }
 
-// Get cards for a profile
 export async function getCards(profileId: string): Promise<Card[]> {
   const { data, error } = await supabase
     .from('cards')
@@ -329,7 +320,6 @@ export async function getCards(profileId: string): Promise<Card[]> {
   return data as Card[];
 }
 
-// Create a card
 export async function createCard(
   profileId: string,
   type: string,
@@ -367,7 +357,6 @@ export async function createCard(
   return data as Card;
 }
 
-// Update a card
 export async function updateCard(
   cardId: string,
   updates: Partial<Pick<Card, 'nickname' | 'color' | 'is_active'>>
@@ -387,7 +376,6 @@ export async function updateCard(
   return data as Card;
 }
 
-// Delete a card
 export async function deleteCard(cardId: string): Promise<boolean> {
   const { error } = await supabase
     .from('cards')
@@ -402,7 +390,6 @@ export async function deleteCard(cardId: string): Promise<boolean> {
   return true;
 }
 
-// Get checkouts for a profile
 export async function getCheckouts(profileId: string): Promise<Checkout[]> {
   const { data, error } = await supabase
     .from('checkouts')
@@ -421,7 +408,6 @@ export async function getCheckouts(profileId: string): Promise<Checkout[]> {
   })) as Checkout[];
 }
 
-// Create a checkout
 export async function createCheckout(
   profileId: string,
   productName: string,
@@ -459,7 +445,6 @@ export async function createCheckout(
   } as Checkout;
 }
 
-// Update a checkout
 export async function updateCheckout(
   checkoutId: string,
   updates: {
@@ -501,7 +486,6 @@ export async function updateCheckout(
   } as Checkout;
 }
 
-// Delete a checkout
 export async function deleteCheckout(checkoutId: string): Promise<boolean> {
   const { error } = await supabase
     .from('checkouts')
@@ -516,7 +500,27 @@ export async function deleteCheckout(checkoutId: string): Promise<boolean> {
   return true;
 }
 
-// Helper functions
+export async function getCheckoutByCode(code: string): Promise<Checkout | null> {
+  const { data, error } = await supabase
+    .from('checkouts')
+    .select('*')
+    .eq('checkout_code', code)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error fetching checkout:', error);
+    return null;
+  }
+
+  if (!data) return null;
+
+  return {
+    ...data,
+    payment_methods: (data.payment_methods || {}) as PaymentMethodConfig
+  } as Checkout;
+}
+
 function generateRandomString(length: number): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let result = '';
@@ -528,14 +532,14 @@ function generateRandomString(length: number): string {
 
 function generateExpiryDate(): string {
   const now = new Date();
-  const futureYear = now.getFullYear() + 3 + Math.floor(Math.random() * 3);
-  const month = (Math.floor(Math.random() * 12) + 1).toString().padStart(2, '0');
-  return `${month}/${futureYear.toString().slice(-2)}`;
+  const futureYear = now.getFullYear() + Math.floor(Math.random() * 5) + 1;
+  const month = Math.floor(Math.random() * 12) + 1;
+  return `${month.toString().padStart(2, '0')}/${futureYear.toString().slice(-2)}`;
 }
 
 function generateCheckoutCode(): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let code = 'CK';
+  let code = '';
   for (let i = 0; i < 8; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
