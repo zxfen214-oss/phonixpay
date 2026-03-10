@@ -14,6 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
+      api_payments: {
+        Row: {
+          amount: number
+          checkout_id: string
+          completed_at: string | null
+          created_at: string
+          currency: string
+          expires_at: string | null
+          id: string
+          metadata: Json | null
+          payer_name: string | null
+          payer_profile_id: string | null
+          payment_reference: string
+          status: string
+          webhook_sent: boolean
+          webhook_url: string | null
+        }
+        Insert: {
+          amount: number
+          checkout_id: string
+          completed_at?: string | null
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          id?: string
+          metadata?: Json | null
+          payer_name?: string | null
+          payer_profile_id?: string | null
+          payment_reference: string
+          status?: string
+          webhook_sent?: boolean
+          webhook_url?: string | null
+        }
+        Update: {
+          amount?: number
+          checkout_id?: string
+          completed_at?: string | null
+          created_at?: string
+          currency?: string
+          expires_at?: string | null
+          id?: string
+          metadata?: Json | null
+          payer_name?: string | null
+          payer_profile_id?: string | null
+          payment_reference?: string
+          status?: string
+          webhook_sent?: boolean
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_payments_checkout_id_fkey"
+            columns: ["checkout_id"]
+            isOneToOne: false
+            referencedRelation: "checkouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       banks: {
         Row: {
           api_key: string
@@ -176,6 +235,7 @@ export type Database = {
           store_logo_url: string | null
           store_name: string
           stripe_checkout_url: string | null
+          webhook_url: string | null
         }
         Insert: {
           bg_color?: string
@@ -197,6 +257,7 @@ export type Database = {
           store_logo_url?: string | null
           store_name?: string
           stripe_checkout_url?: string | null
+          webhook_url?: string | null
         }
         Update: {
           bg_color?: string
@@ -218,6 +279,7 @@ export type Database = {
           store_logo_url?: string | null
           store_name?: string
           stripe_checkout_url?: string | null
+          webhook_url?: string | null
         }
         Relationships: [
           {
@@ -231,6 +293,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          api_key: string | null
           avatar_url: string | null
           balance: number
           club_name: string
@@ -246,6 +309,7 @@ export type Database = {
           verification_method: string | null
         }
         Insert: {
+          api_key?: string | null
           avatar_url?: string | null
           balance?: number
           club_name: string
@@ -261,6 +325,7 @@ export type Database = {
           verification_method?: string | null
         }
         Update: {
+          api_key?: string | null
           avatar_url?: string | null
           balance?: number
           club_name?: string
