@@ -214,7 +214,7 @@ const ApiDocs = () => {
             <TabsContent value="list" className="space-y-4">
               <div className="glass-card rounded-2xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-1 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-bold">GET</span>
+                  <span className="px-2 py-1 rounded-md bg-primary/20 text-primary text-xs font-bold">GET</span>
                   <code className="text-sm font-mono text-foreground">/payments?status=completed&limit=50</code>
                 </div>
                 <p className="text-sm text-muted-foreground">List all your API payments with optional filters.</p>
