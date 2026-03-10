@@ -57,6 +57,7 @@ const AnimatedRoutes = () => {
         <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
         <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
         <Route path="/stocks" element={<WithLayout><StockMarket /></WithLayout>} />
+        <Route path="/api-docs" element={<WithLayout><ApiDocs /></WithLayout>} />
 
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>

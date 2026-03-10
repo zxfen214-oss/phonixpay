@@ -34,6 +34,7 @@ const NAV_ITEMS = [
   { label: 'History', icon: History, route: '/transactions' },
   { label: 'Sales', icon: ShoppingBag, route: '/sales-history' },
   { label: 'Stocks', icon: BarChart3, route: '/stocks' },
+  { label: 'API', icon: Code, route: '/api-docs' },
   { label: 'Settings', icon: Settings, route: '/settings' },
 ];
 
