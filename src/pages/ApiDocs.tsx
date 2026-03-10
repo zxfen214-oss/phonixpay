@@ -1,0 +1,294 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Copy, RefreshCw, Key, Code, CheckCircle, BookOpen } from 'lucide-react';
+import { HapticButton } from '@/components/HapticButton';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const ApiDocs = () => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<any>(null);
+  const [apiKey, setApiKey] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
+  const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('phoenixpay_user');
+    if (!storedUser) { navigate('/'); return; }
+    const parsed = JSON.parse(storedUser);
+    setUser(parsed);
+    loadApiKey(parsed.id);
+  }, []);
+
+  const loadApiKey = async (profileId: string) => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('api_key')
+      .eq('id', profileId)
+      .single();
+    setApiKey(data?.api_key || null);
+    setLoading(false);
+  };
+
+  const generateApiKey = async () => {
+    if (!user) return;
+    setGenerating(true);
+    const key = 'ppay_' + crypto.randomUUID().replace(/-/g, '');
+    const { error } = await supabase
+      .from('profiles')
+      .update({ api_key: key } as any)
+      .eq('id', user.id);
+    if (error) {
+      toast.error('Failed to generate API key');
+    } else {
+      setApiKey(key);
+      toast.success('API key generated!');
+    }
+    setGenerating(false);
+  };
+
+  const copyToClipboard = (text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    toast.success('Copied to clipboard');
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const CodeBlock = ({ code, language = 'bash' }: { code: string; language?: string }) => (
+    <div className="relative group">
+      <pre className="bg-card/80 border border-border rounded-xl p-4 text-sm overflow-x-auto text-foreground font-mono">
+        <code>{code}</code>
+      </pre>
+      <button
+        onClick={() => copyToClipboard(code, code.slice(0, 20))}
+        className="absolute top-2 right-2 p-1.5 rounded-lg bg-muted/80 opacity-0 group-hover:opacity-100 transition-opacity"
+      >
+        {copiedField === code.slice(0, 20) ? <CheckCircle className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4 text-muted-foreground" />}
+      </button>
+    </div>
+  );
+
+  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading...</div>;
+
+  return (
+    <div className="p-4 md:p-8">
+      <div className="max-w-4xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="flex items-center gap-4 animate-fade-in">
+          <HapticButton variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-full">
+            <ArrowLeft className="w-5 h-5" />
+          </HapticButton>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">API Documentation</h1>
+            <p className="text-sm text-muted-foreground">Integrate PhonixPay payments into your website</p>
+          </div>
+        </div>
+
+        {/* API Key Section */}
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <Key className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Your API Key</h2>
+              <p className="text-sm text-muted-foreground">Use this key in the x-api-key header</p>
+            </div>
+          </div>
+
+          {apiKey ? (
+            <div className="flex items-center gap-2">
+              <code className="flex-1 bg-card/80 border border-border rounded-xl px-4 py-3 text-sm font-mono text-foreground break-all">
+                {apiKey}
+              </code>
+              <HapticButton variant="outline" size="icon" onClick={() => copyToClipboard(apiKey, 'apikey')}>
+                {copiedField === 'apikey' ? <CheckCircle className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
+              </HapticButton>
+              <HapticButton variant="outline" size="icon" onClick={generateApiKey} disabled={generating}>
+                <RefreshCw className={`w-4 h-4 ${generating ? 'animate-spin' : ''}`} />
+              </HapticButton>
+            </div>
+          ) : (
+            <HapticButton onClick={generateApiKey} disabled={generating} className="w-full">
+              {generating ? <RefreshCw className="w-4 h-4 animate-spin mr-2" /> : <Key className="w-4 h-4 mr-2" />}
+              Generate API Key
+            </HapticButton>
+          )}
+        </div>
+
+        {/* Base URL */}
+        <div className="glass-card rounded-2xl p-6 space-y-3 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+          <h2 className="font-semibold text-foreground flex items-center gap-2">
+            <Code className="w-5 h-5 text-primary" /> Base URL
+          </h2>
+          <CodeBlock code={baseUrl} />
+        </div>
+
+        {/* Endpoints */}
+        <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+          <Tabs defaultValue="create" className="w-full">
+            <TabsList className="w-full grid grid-cols-4 mb-4">
+              <TabsTrigger value="create">Create</TabsTrigger>
+              <TabsTrigger value="verify">Verify</TabsTrigger>
+              <TabsTrigger value="balance">Balance</TabsTrigger>
+              <TabsTrigger value="list">List</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="create" className="space-y-4">
+              <div className="glass-card rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded-md bg-primary/20 text-primary text-xs font-bold">POST</span>
+                  <code className="text-sm font-mono text-foreground">/create-payment</code>
+                </div>
+                <p className="text-sm text-muted-foreground">Create a payment request. Returns a payment reference and URL.</p>
+                <h3 className="text-sm font-semibold text-foreground">Headers</h3>
+                <CodeBlock code={`x-api-key: your_api_key\nx-checkout-code: your_checkout_code\nContent-Type: application/json`} />
+                <h3 className="text-sm font-semibold text-foreground">Body (optional overrides)</h3>
+                <CodeBlock code={`{
+  "amount": 29.99,
+  "currency": "USD",
+  "webhook_url": "https://yoursite.com/webhook",
+  "metadata": { "order_id": "123" },
+  "expires_in_minutes": 30
+}`} language="json" />
+                <h3 className="text-sm font-semibold text-foreground">Response</h3>
+                <CodeBlock code={`{
+  "success": true,
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "currency": "USD",
+    "status": "pending",
+    "payment_url": "https://...",
+    "expires_at": "2026-03-10T..."
+  }
+}`} language="json" />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="verify" className="space-y-4">
+              <div className="glass-card rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-bold">GET</span>
+                  <code className="text-sm font-mono text-foreground">/verify-payment?reference=PAY-XXXXX</code>
+                </div>
+                <p className="text-sm text-muted-foreground">Check if a payment has been completed.</p>
+                <h3 className="text-sm font-semibold text-foreground">Headers</h3>
+                <CodeBlock code={`x-api-key: your_api_key`} />
+                <h3 className="text-sm font-semibold text-foreground">Response</h3>
+                <CodeBlock code={`{
+  "success": true,
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "status": "completed",
+    "payer_name": "john_doe",
+    "completed_at": "2026-03-10T..."
+  }
+}`} language="json" />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="balance" className="space-y-4">
+              <div className="glass-card rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-bold">GET</span>
+                  <code className="text-sm font-mono text-foreground">/balance</code>
+                </div>
+                <p className="text-sm text-muted-foreground">Get your current PhonixPay balance.</p>
+                <h3 className="text-sm font-semibold text-foreground">Headers</h3>
+                <CodeBlock code={`x-api-key: your_api_key`} />
+                <h3 className="text-sm font-semibold text-foreground">Response</h3>
+                <CodeBlock code={`{
+  "success": true,
+  "balance": 15000000,
+  "username": "merchant_name"
+}`} language="json" />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="list" className="space-y-4">
+              <div className="glass-card rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded-md bg-emerald-500/20 text-emerald-400 text-xs font-bold">GET</span>
+                  <code className="text-sm font-mono text-foreground">/payments?status=completed&limit=50</code>
+                </div>
+                <p className="text-sm text-muted-foreground">List all your API payments with optional filters.</p>
+                <h3 className="text-sm font-semibold text-foreground">Headers</h3>
+                <CodeBlock code={`x-api-key: your_api_key`} />
+                <h3 className="text-sm font-semibold text-foreground">Query Parameters</h3>
+                <div className="text-sm text-muted-foreground space-y-1">
+                  <p><code className="text-foreground">status</code> — Filter by status (pending, completed, expired)</p>
+                  <p><code className="text-foreground">limit</code> — Max results (1-100, default 50)</p>
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Webhook Info */}
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.25s' }}>
+          <h2 className="font-semibold text-foreground flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-primary" /> Webhook Notifications
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            When a payment is completed, PhonixPay will send a POST request to your webhook URL with this payload:
+          </p>
+          <CodeBlock code={`{
+  "event": "payment.completed",
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "currency": "USD",
+    "payer_name": "john_doe",
+    "status": "completed",
+    "completed_at": "2026-03-10T...",
+    "metadata": { "order_id": "123" }
+  }
+}`} language="json" />
+        </div>
+
+        {/* Quick Start */}
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+          <h2 className="font-semibold text-foreground flex items-center gap-2">
+            <Code className="w-5 h-5 text-primary" /> Quick Start (JavaScript)
+          </h2>
+          <CodeBlock code={`// 1. Create a payment
+const response = await fetch('${baseUrl}/create-payment', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': 'your_api_key',
+    'x-checkout-code': 'your_checkout_code',
+  },
+  body: JSON.stringify({
+    webhook_url: 'https://yoursite.com/webhook',
+    metadata: { order_id: '123' },
+  }),
+});
+
+const { payment } = await response.json();
+console.log(payment.reference); // PAY-XXXXX
+
+// 2. Redirect user to payment URL
+window.location.href = payment.payment_url;
+
+// 3. Verify payment (after webhook or polling)
+const verify = await fetch(
+  '${baseUrl}/verify-payment?reference=' + payment.reference,
+  { headers: { 'x-api-key': 'your_api_key' } }
+);
+const result = await verify.json();
+console.log(result.payment.status); // "completed"
+`} language="javascript" />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ApiDocs;
