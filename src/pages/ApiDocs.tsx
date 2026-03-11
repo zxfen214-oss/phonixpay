@@ -21,7 +21,7 @@ const ApiDocs = () => {
     if (!storedUser) { navigate('/'); return; }
     const parsed = JSON.parse(storedUser);
     setUser(parsed);
-    loadApiKey(parsed.id);
+    loadApiKey(parsed.profileId);
   }, []);
 
   const loadApiKey = async (profileId: string) => {
