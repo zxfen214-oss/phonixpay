@@ -37,16 +37,26 @@ const ApiDocs = () => {
   const generateApiKey = async () => {
     if (!user) return;
     setGenerating(true);
-    const key = 'ppay_' + crypto.randomUUID().replace(/-/g, '');
-    const { error } = await supabase
-      .from('profiles')
-      .update({ api_key: key } as any)
-      .eq('id', user.id);
-    if (error) {
+    try {
+      const key = 'ppay_' + crypto.randomUUID().replace(/-/g, '');
+      const { error } = await supabase
+        .from('profiles')
+        .update({ api_key: key })
+        .eq('id', user.id);
+      if (error) {
+        console.error('API key generation error:', error);
+        toast.error('Failed to generate API key: ' + error.message);
+      } else {
+        setApiKey(key);
+        // Update localStorage too
+        const stored = JSON.parse(localStorage.getItem('phoenixpay_user') || '{}');
+        stored.api_key = key;
+        localStorage.setItem('phoenixpay_user', JSON.stringify(stored));
+        toast.success('API key generated!');
+      }
+    } catch (err: any) {
+      console.error('API key error:', err);
       toast.error('Failed to generate API key');
-    } else {
-      setApiKey(key);
-      toast.success('API key generated!');
     }
     setGenerating(false);
   };
