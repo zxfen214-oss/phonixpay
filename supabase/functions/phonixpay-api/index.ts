@@ -80,8 +80,9 @@ serve(async (req) => {
       const reference = generateReference();
       const expiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000).toISOString();
 
-      const projectId = Deno.env.get('SUPABASE_URL')!.match(/https:\/\/(.+)\.supabase\.co/)?.[1];
-      const paymentUrl = `https://${projectId}.supabase.co/functions/v1/phonixpay-api/pay?ref=${reference}`;
+      // Use the published app URL for payment page
+      const appUrl = 'https://phonixpay.lovable.app';
+      const paymentUrl = `${appUrl}/api-pay?ref=${reference}`;
 
       const { error: insertErr } = await supabase
         .from('api_payments')

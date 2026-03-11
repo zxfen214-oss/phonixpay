@@ -45,6 +45,7 @@ const AnimatedRoutes = () => {
         <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
         <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
         <Route path="/pay/:code" element={<PageTransition><CheckoutPay /></PageTransition>} />
+        <Route path="/api-pay" element={<PageTransition><ApiPayment /></PageTransition>} />
 
         {/* Authenticated routes - with sidebar */}
         <Route path="/home" element={<WithLayout><Home /></WithLayout>} />
