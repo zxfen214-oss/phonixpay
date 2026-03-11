@@ -36,7 +36,7 @@ const Transfer = () => {
   const [transferCode, setTransferCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [recipientStatus, setRecipientStatus] = useState<'idle' | 'checking' | 'found' | 'not_found'>('idle');
-  const recipientCheckTimeout = useRef<NodeJS.Timeout | null>(null);
+  const recipientCheckTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');

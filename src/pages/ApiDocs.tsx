@@ -262,6 +262,27 @@ const ApiDocs = () => {
 }`} language="json" />
         </div>
 
+        {/* Copy-Paste Integration Guide */}
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.28s' }}>
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-foreground flex items-center gap-2">
+              <Copy className="w-5 h-5 text-primary" /> Copy & Paste Integration
+            </h2>
+            <HapticButton
+              variant="default"
+              size="sm"
+              onClick={() => copyToClipboard(getFullIntegrationGuide(), 'full-guide')}
+            >
+              {copiedField === 'full-guide' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+              {copiedField === 'full-guide' ? 'Copied!' : 'Copy Full Guide'}
+            </HapticButton>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Copy this entire integration guide and paste it into any AI assistant (ChatGPT, Claude, etc.) to have them integrate PhonixPay into your website automatically.
+          </p>
+          <CodeBlock code={getFullIntegrationGuide()} language="markdown" />
+        </div>
+
         {/* Quick Start */}
         <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
           <h2 className="font-semibold text-foreground flex items-center gap-2">
@@ -272,7 +293,7 @@ const response = await fetch('${baseUrl}/create-payment', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'x-api-key': 'your_api_key',
+    'x-api-key': '${apiKey || 'your_api_key'}',
     'x-checkout-code': 'your_checkout_code',
   },
   body: JSON.stringify({
@@ -290,7 +311,7 @@ window.location.href = payment.payment_url;
 // 3. Verify payment (after webhook or polling)
 const verify = await fetch(
   '${baseUrl}/verify-payment?reference=' + payment.reference,
-  { headers: { 'x-api-key': 'your_api_key' } }
+  { headers: { 'x-api-key': '${apiKey || 'your_api_key'}' } }
 );
 const result = await verify.json();
 console.log(result.payment.status); // "completed"
