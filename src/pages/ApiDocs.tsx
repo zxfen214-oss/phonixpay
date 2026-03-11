@@ -42,7 +42,7 @@ const ApiDocs = () => {
       const { error } = await supabase
         .from('profiles')
         .update({ api_key: key })
-        .eq('id', user.id);
+        .eq('id', user.profileId);
       if (error) {
         console.error('API key generation error:', error);
         toast.error('Failed to generate API key: ' + error.message);
