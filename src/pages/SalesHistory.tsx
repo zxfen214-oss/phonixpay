@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DollarSign, TrendingUp, ShoppingBag, Calendar } from 'lucide-react';
+import { DollarSign, TrendingUp, ShoppingBag, Calendar, Globe, Zap } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface SaleNotification {
   id: string;
@@ -12,9 +13,28 @@ interface SaleNotification {
   created_at: string;
 }
 
+interface ApiPaymentRecord {
+  id: string;
+  payment_reference: string;
+  amount: number;
+  currency: string;
+  status: string;
+  payer_name: string | null;
+  created_at: string;
+  completed_at: string | null;
+  webhook_sent: boolean;
+  metadata: any;
+  checkouts: {
+    product_name: string;
+    store_name: string;
+    checkout_code: string;
+  };
+}
+
 const SalesHistory = () => {
   const navigate = useNavigate();
   const [sales, setSales] = useState<SaleNotification[]>([]);
+  const [apiPayments, setApiPayments] = useState<ApiPaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
 
@@ -22,7 +42,10 @@ const SalesHistory = () => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (!storedUser) { navigate('/'); return; }
     const user = JSON.parse(storedUser);
-    if (user.profileId) loadSales(user.profileId);
+    if (user.profileId) {
+      loadSales(user.profileId);
+      loadApiPayments(user.profileId);
+    }
   }, [navigate]);
 
   const loadSales = async (profileId: string) => {
@@ -35,6 +58,15 @@ const SalesHistory = () => {
     setLoading(false);
   };
 
+  const loadApiPayments = async (profileId: string) => {
+    const { data } = await supabase
+      .from('api_payments')
+      .select('*, checkouts!inner(product_name, store_name, checkout_code, profile_id)')
+      .eq('checkouts.profile_id', profileId)
+      .order('created_at', { ascending: false });
+    if (data) setApiPayments(data as unknown as ApiPaymentRecord[]);
+  };
+
   const totalThisMonth = useMemo(() => {
     const now = new Date();
     return sales
@@ -44,6 +76,17 @@ const SalesHistory = () => {
       })
       .reduce((sum, s) => sum + s.amount, 0);
   }, [sales]);
+
+  const apiRevenueThisMonth = useMemo(() => {
+    const now = new Date();
+    return apiPayments
+      .filter((p) => {
+        if (p.status !== 'completed') return false;
+        const d = new Date(p.created_at);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      })
+      .reduce((sum, p) => sum + p.amount, 0);
+  }, [apiPayments]);
 
   const chartData = useMemo(() => {
     if (period === 'week') {
@@ -76,12 +119,25 @@ const SalesHistory = () => {
     }
   }, [sales, period]);
 
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <span className="text-xs px-1.5 py-0.5 rounded bg-success/10 text-success font-medium">Completed</span>;
+      case 'pending':
+        return <span className="text-xs px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 font-medium">Pending</span>;
+      case 'expired':
+        return <span className="text-xs px-1.5 py-0.5 rounded bg-destructive/10 text-destructive font-medium">Expired</span>;
+      default:
+        return <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">{status}</span>;
+    }
+  };
+
   return (
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
       <h1 className="text-2xl font-bold text-foreground">Sales</h1>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="glass-card rounded-xl p-4 space-y-1">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-success/10 flex items-center justify-center">
@@ -99,6 +155,24 @@ const SalesHistory = () => {
             <p className="text-xs text-muted-foreground">Total Sales</p>
           </div>
           <p className="text-xl font-bold text-foreground">{sales.length}</p>
+        </div>
+        <div className="glass-card rounded-xl p-4 space-y-1">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+              <Globe className="w-4 h-4 text-blue-500" />
+            </div>
+            <p className="text-xs text-muted-foreground">API Revenue</p>
+          </div>
+          <p className="text-xl font-bold text-foreground">${formatNumberWithCommas(apiRevenueThisMonth.toString())}</p>
+        </div>
+        <div className="glass-card rounded-xl p-4 space-y-1">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+              <Zap className="w-4 h-4 text-purple-500" />
+            </div>
+            <p className="text-xs text-muted-foreground">API Payments</p>
+          </div>
+          <p className="text-xl font-bold text-foreground">{apiPayments.length}</p>
         </div>
       </div>
 
@@ -140,33 +214,37 @@ const SalesHistory = () => {
         </div>
       </div>
 
-      {/* Recent Sales */}
-      <div className="space-y-3">
-        <h3 className="font-semibold text-foreground">Recent Sales</h3>
-        {loading ? (
-          <div className="space-y-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-muted" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-3.5 bg-muted rounded w-2/3" />
-                    <div className="h-3 bg-muted rounded w-1/3" />
+      {/* Tabs: Checkout Sales vs API Payments */}
+      <Tabs defaultValue="sales" className="w-full">
+        <TabsList className="w-full grid grid-cols-2 mb-4">
+          <TabsTrigger value="sales">Checkout Sales ({sales.length})</TabsTrigger>
+          <TabsTrigger value="api">API Payments ({apiPayments.length})</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="sales" className="space-y-2">
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-muted" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3.5 bg-muted rounded w-2/3" />
+                      <div className="h-3 bg-muted rounded w-1/3" />
+                    </div>
+                    <div className="h-4 bg-muted rounded w-16" />
                   </div>
-                  <div className="h-4 bg-muted rounded w-16" />
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : sales.length === 0 ? (
-          <div className="text-center py-12 glass-card rounded-xl">
-            <ShoppingBag className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
-            <p className="font-medium text-foreground">No Sales Yet</p>
-            <p className="text-sm text-muted-foreground mt-1">Sales from your checkout pages will appear here</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {sales.map((sale) => (
+              ))}
+            </div>
+          ) : sales.length === 0 ? (
+            <div className="text-center py-12 glass-card rounded-xl">
+              <ShoppingBag className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
+              <p className="font-medium text-foreground">No Sales Yet</p>
+              <p className="text-sm text-muted-foreground mt-1">Sales from your checkout pages will appear here</p>
+            </div>
+          ) : (
+            sales.map((sale) => (
               <div key={sale.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center">
                   <DollarSign className="w-4 h-4 text-success" />
@@ -182,10 +260,51 @@ const SalesHistory = () => {
                 </div>
                 <p className="font-semibold text-sm text-success">+${formatNumberWithCommas(sale.amount.toString())}</p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+            ))
+          )}
+        </TabsContent>
+
+        <TabsContent value="api" className="space-y-2">
+          {apiPayments.length === 0 ? (
+            <div className="text-center py-12 glass-card rounded-xl">
+              <Globe className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
+              <p className="font-medium text-foreground">No API Payments Yet</p>
+              <p className="text-sm text-muted-foreground mt-1">Payments from your API integrations will appear here</p>
+            </div>
+          ) : (
+            apiPayments.map((p) => (
+              <div key={p.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  p.status === 'completed' ? 'bg-success/10' : p.status === 'pending' ? 'bg-amber-500/10' : 'bg-destructive/10'
+                }`}>
+                  <Globe className={`w-4 h-4 ${
+                    p.status === 'completed' ? 'text-success' : p.status === 'pending' ? 'text-amber-600' : 'text-destructive'
+                  }`} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{p.checkouts.product_name}</p>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    {getStatusBadge(p.status)}
+                    {p.payer_name && (
+                      <span className="text-xs text-muted-foreground">by {p.payer_name}</span>
+                    )}
+                    {p.webhook_sent && (
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Webhook ✓</span>
+                    )}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{p.payment_reference}</p>
+                </div>
+                <p className={`font-semibold text-sm ${p.status === 'completed' ? 'text-success' : 'text-muted-foreground'}`}>
+                  {p.status === 'completed' ? '+' : ''}${formatNumberWithCommas(p.amount.toString())}
+                </p>
+              </div>
+            ))
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
