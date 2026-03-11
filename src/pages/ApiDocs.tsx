@@ -82,6 +82,132 @@ const ApiDocs = () => {
     </div>
   );
 
+  const getFullIntegrationGuide = () => `# PhonixPay Payment Integration Guide
+
+## API Base URL
+${baseUrl}
+
+## Authentication
+All requests require an API key in the \`x-api-key\` header.
+${apiKey ? `Your API Key: ${apiKey}` : 'Generate your API key at the PhonixPay dashboard.'}
+
+## Endpoints
+
+### 1. Create Payment (POST /create-payment)
+Creates a new payment session and returns a payment URL to redirect the customer to.
+
+Headers:
+- x-api-key: ${apiKey || '<your_api_key>'}
+- x-checkout-code: <your_checkout_code> (from your PhonixPay checkout)
+- Content-Type: application/json
+
+Optional Body:
+{
+  "amount": 29.99,
+  "currency": "USD",
+  "webhook_url": "https://yoursite.com/webhook",
+  "metadata": { "order_id": "123" },
+  "expires_in_minutes": 30
+}
+
+Response:
+{
+  "success": true,
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "currency": "USD",
+    "status": "pending",
+    "payment_url": "https://...",
+    "expires_at": "2026-03-10T..."
+  }
+}
+
+### 2. Verify Payment (GET /verify-payment?reference=PAY-XXXXX)
+Check if a payment has been completed.
+
+Headers:
+- x-api-key: ${apiKey || '<your_api_key>'}
+
+Response:
+{
+  "success": true,
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "status": "completed",
+    "payer_name": "john_doe",
+    "completed_at": "2026-03-10T..."
+  }
+}
+
+### 3. Get Balance (GET /balance)
+Returns your current PhonixPay balance.
+
+Headers:
+- x-api-key: ${apiKey || '<your_api_key>'}
+
+### 4. List Payments (GET /payments?status=completed&limit=50)
+List all API payments with optional status filter.
+
+Headers:
+- x-api-key: ${apiKey || '<your_api_key>'}
+
+## Webhook Notifications
+When a payment is completed, PhonixPay sends a POST request to your webhook_url:
+{
+  "event": "payment.completed",
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "currency": "USD",
+    "payer_name": "john_doe",
+    "status": "completed",
+    "completed_at": "2026-03-10T...",
+    "metadata": { "order_id": "123" }
+  }
+}
+
+## JavaScript Example
+\`\`\`javascript
+// Create payment
+const res = await fetch('${baseUrl}/create-payment', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': '${apiKey || '<your_api_key>'}',
+    'x-checkout-code': '<your_checkout_code>',
+  },
+  body: JSON.stringify({
+    webhook_url: 'https://yoursite.com/webhook',
+    metadata: { order_id: '123' },
+  }),
+});
+const { payment } = await res.json();
+
+// Redirect customer to pay
+window.location.href = payment.payment_url;
+
+// Later: verify payment
+const verify = await fetch(
+  '${baseUrl}/verify-payment?reference=' + payment.reference,
+  { headers: { 'x-api-key': '${apiKey || '<your_api_key>'}' } }
+);
+const result = await verify.json();
+if (result.payment.status === 'completed') {
+  // Payment successful!
+}
+\`\`\`
+
+## Integration Steps
+1. Generate an API key from the PhonixPay dashboard
+2. Create a checkout in PhonixPay to get a checkout_code
+3. Use the create-payment endpoint to generate payment sessions
+4. Redirect customers to the payment_url
+5. Listen for webhook notifications or poll verify-payment
+6. Fulfill the order when payment status is "completed"
+`;
+
   if (loading) return <div className="p-8 text-center text-muted-foreground">Loading...</div>;
 
   return (
