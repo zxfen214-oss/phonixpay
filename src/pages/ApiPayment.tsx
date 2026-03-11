@@ -127,7 +127,7 @@ const ApiPayment = () => {
 
     if (!validateCardNumber(cardNumber.replace(/\s/g, ''))) { setCardError('Invalid card number'); hasError = true; }
     if (!validateExpiry(expiryMonth, expiryYear)) { setExpiryError('Invalid expiry'); hasError = true; }
-    if (!validateCVV(cvv)) { setCvvError('Invalid CVV'); hasError = true; }
+    if (!validateCVV(cvv, getCardType(cardNumber.replace(/\s/g, '')))) { setCvvError('Invalid CVV'); hasError = true; }
     if (!cardholderName.trim()) { hasError = true; }
     if (hasError) return;
 
