@@ -79,6 +79,11 @@ const Transfer = () => {
       setRecipientStatus('idle');
       return;
     }
+    // Prevent self-transfer
+    if (user && username.trim().toLowerCase() === user.username?.toLowerCase()) {
+      setRecipientStatus('not_found');
+      return;
+    }
     setRecipientStatus('checking');
     const { data } = await supabase
       .from('profiles')
