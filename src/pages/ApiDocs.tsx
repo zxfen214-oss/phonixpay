@@ -124,7 +124,7 @@ Response:
 }
 
 ### 2. Verify Payment (GET /verify-payment?reference=PAY-XXXXX)
-Check if a payment has been completed.
+Check if a payment has been completed. Use this to confirm payment before granting access.
 
 Headers:
 - x-api-key: ${apiKey || '<your_api_key>'}
@@ -137,9 +137,14 @@ Response:
     "amount": 29.99,
     "status": "completed",
     "payer_name": "john_doe",
-    "completed_at": "2026-03-10T..."
+    "product_name": "Premium Plan",
+    "store_name": "My Store",
+    "completed_at": "2026-03-10T...",
+    "metadata": { "order_id": "123" }
   }
 }
+
+Status values: "pending" | "completed" | "expired"
 
 ### 3. Get Balance (GET /balance)
 Returns your current PhonixPay balance.
@@ -168,10 +173,11 @@ When a payment is completed, PhonixPay sends a POST request to your webhook_url:
   }
 }
 
-## JavaScript Example
+## Complete Integration Flow (JavaScript)
+
 \`\`\`javascript
-// Create payment
-const res = await fetch('${baseUrl}/create-payment', {
+// ====== STEP 1: Create a payment when user clicks "Pay" ======
+const response = await fetch('${baseUrl}/create-payment', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -179,24 +185,62 @@ const res = await fetch('${baseUrl}/create-payment', {
     'x-checkout-code': '<your_checkout_code>',
   },
   body: JSON.stringify({
-    webhook_url: 'https://yoursite.com/webhook',
-    metadata: { order_id: '123' },
+    webhook_url: 'https://yoursite.com/api/phonixpay-webhook',
+    metadata: { user_id: 'your_user_id', plan: 'premium' },
   }),
 });
-const { payment } = await res.json();
+const { payment } = await response.json();
 
-// Redirect customer to pay
+// Save the reference to your database for later verification
+await savePaymentReference(payment.reference, userId);
+
+// ====== STEP 2: Redirect user to PhonixPay ======
 window.location.href = payment.payment_url;
 
-// Later: verify payment
+// ====== STEP 3: After user returns, verify payment ======
+// On your return/callback page:
+const ref = new URLSearchParams(window.location.search).get('ref');
 const verify = await fetch(
-  '${baseUrl}/verify-payment?reference=' + payment.reference,
+  '${baseUrl}/verify-payment?reference=' + ref,
   { headers: { 'x-api-key': '${apiKey || '<your_api_key>'}' } }
 );
 const result = await verify.json();
-if (result.payment.status === 'completed') {
-  // Payment successful!
+
+if (result.success && result.payment.status === 'completed') {
+  // ✅ Payment confirmed! Grant access / activate subscription
+  console.log('Paid by:', result.payment.payer_name);
+  console.log('Amount:', result.payment.amount);
+  await activateSubscription(userId);
+} else {
+  // ❌ Payment not completed yet
+  console.log('Status:', result.payment.status);
 }
+\`\`\`
+
+## Webhook Handler Example (Node.js/Express)
+
+\`\`\`javascript
+app.post('/api/phonixpay-webhook', async (req, res) => {
+  const { event, payment } = req.body;
+  
+  if (event === 'payment.completed') {
+    const { reference, amount, payer_name, metadata } = payment;
+    
+    // Verify the payment server-side for security
+    const verify = await fetch(
+      '${baseUrl}/verify-payment?reference=' + reference,
+      { headers: { 'x-api-key': '${apiKey || '<your_api_key>'}' } }
+    );
+    const result = await verify.json();
+    
+    if (result.success && result.payment.status === 'completed') {
+      // Activate the user's subscription/access
+      await db.activateSubscription(metadata.user_id, metadata.plan);
+    }
+  }
+  
+  res.status(200).json({ received: true });
+});
 \`\`\`
 
 ## Integration Steps
@@ -204,8 +248,9 @@ if (result.payment.status === 'completed') {
 2. Create a checkout in PhonixPay to get a checkout_code
 3. Use the create-payment endpoint to generate payment sessions
 4. Redirect customers to the payment_url
-5. Listen for webhook notifications or poll verify-payment
-6. Fulfill the order when payment status is "completed"
+5. Listen for webhook notifications OR poll verify-payment on your return page
+6. Always verify payment server-side before granting access
+7. Fulfill the order / activate subscription when status is "completed"
 `;
 
   if (loading) return <div className="p-8 text-center text-muted-foreground">Loading...</div>;
@@ -312,7 +357,9 @@ if (result.payment.status === 'completed') {
                   <span className="px-2 py-1 rounded-md bg-primary/20 text-primary text-xs font-bold">GET</span>
                   <code className="text-sm font-mono text-foreground">/verify-payment?reference=PAY-XXXXX</code>
                 </div>
-                <p className="text-sm text-muted-foreground">Check if a payment has been completed.</p>
+                <p className="text-sm text-muted-foreground">
+                  Verify that a user has paid. Use this on your return page or server-side to confirm payment before granting access to subscriptions, downloads, or services.
+                </p>
                 <h3 className="text-sm font-semibold text-foreground">Headers</h3>
                 <CodeBlock code={`x-api-key: your_api_key`} />
                 <h3 className="text-sm font-semibold text-foreground">Response</h3>
@@ -323,9 +370,18 @@ if (result.payment.status === 'completed') {
     "amount": 29.99,
     "status": "completed",
     "payer_name": "john_doe",
-    "completed_at": "2026-03-10T..."
+    "product_name": "Premium Plan",
+    "store_name": "My Store",
+    "completed_at": "2026-03-10T...",
+    "metadata": { "order_id": "123" }
   }
 }`} language="json" />
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-2">
+                  <h4 className="text-sm font-semibold text-foreground">💡 Usage Tip</h4>
+                  <p className="text-xs text-muted-foreground">
+                    After redirecting a user to PhonixPay, call this endpoint on your return page to check if payment is <code className="text-foreground">completed</code>. Only grant access when status is <code className="text-foreground">"completed"</code>. For extra security, always verify server-side in addition to webhooks.
+                  </p>
+                </div>
               </div>
             </TabsContent>
 
