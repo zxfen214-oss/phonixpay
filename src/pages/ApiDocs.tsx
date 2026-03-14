@@ -357,7 +357,9 @@ app.post('/api/phonixpay-webhook', async (req, res) => {
                   <span className="px-2 py-1 rounded-md bg-primary/20 text-primary text-xs font-bold">GET</span>
                   <code className="text-sm font-mono text-foreground">/verify-payment?reference=PAY-XXXXX</code>
                 </div>
-                <p className="text-sm text-muted-foreground">Check if a payment has been completed.</p>
+                <p className="text-sm text-muted-foreground">
+                  Verify that a user has paid. Use this on your return page or server-side to confirm payment before granting access to subscriptions, downloads, or services.
+                </p>
                 <h3 className="text-sm font-semibold text-foreground">Headers</h3>
                 <CodeBlock code={`x-api-key: your_api_key`} />
                 <h3 className="text-sm font-semibold text-foreground">Response</h3>
@@ -368,9 +370,18 @@ app.post('/api/phonixpay-webhook', async (req, res) => {
     "amount": 29.99,
     "status": "completed",
     "payer_name": "john_doe",
-    "completed_at": "2026-03-10T..."
+    "product_name": "Premium Plan",
+    "store_name": "My Store",
+    "completed_at": "2026-03-10T...",
+    "metadata": { "order_id": "123" }
   }
 }`} language="json" />
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-2">
+                  <h4 className="text-sm font-semibold text-foreground">💡 Usage Tip</h4>
+                  <p className="text-xs text-muted-foreground">
+                    After redirecting a user to PhonixPay, call this endpoint on your return page to check if payment is <code className="text-foreground">completed</code>. Only grant access when status is <code className="text-foreground">"completed"</code>. For extra security, always verify server-side in addition to webhooks.
+                  </p>
+                </div>
               </div>
             </TabsContent>
 
