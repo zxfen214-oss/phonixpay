@@ -413,7 +413,11 @@ const Transfer = () => {
               </div>
             </div>
             {recipientStatus === 'not_found' && (
-              <p className="text-sm text-destructive">Username not found. Please check and try again.</p>
+              <p className="text-sm text-destructive">
+                {user && formData.recipient.trim().toLowerCase() === user.username?.toLowerCase()
+                  ? "You can't send money to yourself."
+                  : 'Username not found. Please check and try again.'}
+              </p>
             )}
           </div>
 
