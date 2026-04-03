@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
@@ -12,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
 import { ProductImageUpload } from '@/components/ProductImageUpload';
+import { supabase } from '@/integrations/supabase/client';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -94,6 +96,9 @@ const VirtualCards = () => {
   const [editGpayCheckoutUrl, setEditGpayCheckoutUrl] = useState('');
   const [editCategory, setEditCategory] = useState('Digital Products');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
+  const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
+  const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
+  const [qrCheckout, setQrCheckout] = useState<Checkout | null>(null);
   
   // Loading states
   const [isLoadingCards, setIsLoadingCards] = useState(true);
@@ -117,6 +122,7 @@ const VirtualCards = () => {
       loadCards(user.profileId);
       loadBanks(user.profileId);
       loadCheckouts(user.profileId);
+      loadSubscriptionSettings(user.profileId);
     }
   }, [navigate]);
 
@@ -140,6 +146,50 @@ const VirtualCards = () => {
     setCheckouts(checkoutsData);
     setIsLoadingCheckouts(false);
   };
+
+  const loadSubscriptionSettings = async (pId: string) => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('salary_amount, salary_frequency')
+      .eq('id', pId)
+      .maybeSingle();
+
+    if (data) {
+      setOwnerSubscriptionAmount(Number(data.salary_amount) || 0);
+      setOwnerSubscriptionFrequency(data.salary_frequency || 'monthly');
+    }
+  };
+
+  const getSubscriptionIntervalLabel = (frequency: string) => {
+    switch (frequency) {
+      case 'daily':
+        return 'day';
+      case 'weekly':
+        return 'week';
+      default:
+        return 'month';
+    }
+  };
+
+  const getSubscriptionPricingNote = () => {
+    if (ownerSubscriptionAmount <= 0) {
+      return 'Set the owner billing amount first before creating a subscription checkout.';
+    }
+
+    return `Subscription amount is locked to $${ownerSubscriptionAmount.toFixed(2)} per ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}.`;
+  };
+
+  useEffect(() => {
+    if (checkoutCategory === 'Subscriptions') {
+      setCheckoutPrice(ownerSubscriptionAmount > 0 ? ownerSubscriptionAmount.toFixed(2) : '');
+    }
+  }, [checkoutCategory, ownerSubscriptionAmount]);
+
+  useEffect(() => {
+    if (editCategory === 'Subscriptions') {
+      setEditPrice(ownerSubscriptionAmount > 0 ? ownerSubscriptionAmount.toFixed(2) : '');
+    }
+  }, [editCategory, ownerSubscriptionAmount]);
 
   const generateCardNumber = () => {
     const segments = [];
@@ -332,7 +382,13 @@ const VirtualCards = () => {
     setIsCreatingCheckout(true);
     triggerHaptic('success');
     
-    const price = parseFloat(checkoutPrice);
+    if (checkoutCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0) {
+      toast.error('Set the owner subscription amount first');
+      setIsCreatingCheckout(false);
+      return;
+    }
+
+    const price = checkoutCategory === 'Subscriptions' ? ownerSubscriptionAmount : parseFloat(checkoutPrice);
     if (isNaN(price) || price <= 0) {
       setIsCreatingCheckout(false);
       return;
@@ -345,7 +401,8 @@ const VirtualCards = () => {
       'USD',
       checkoutImageUrl || undefined,
       checkoutPaymentMethods,
-      checkoutStoreName.trim()
+      checkoutStoreName.trim(),
+      checkoutCategory
     );
     
     if (newCheckout) {
@@ -358,6 +415,7 @@ const VirtualCards = () => {
     setCheckoutPrice('');
     setCheckoutImageUrl(null);
     setCheckoutPaymentMethods({});
+    setCheckoutCategory('Digital Products');
     setIsCreatingCheckout(false);
   };
 
@@ -391,7 +449,13 @@ const VirtualCards = () => {
     setIsSavingCheckout(true);
     triggerHaptic('medium');
 
-    const price = parseFloat(editPrice);
+    if (editCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0) {
+      toast.error('Set the owner subscription amount first');
+      setIsSavingCheckout(false);
+      return;
+    }
+
+    const price = editCategory === 'Subscriptions' ? ownerSubscriptionAmount : parseFloat(editPrice);
     if (isNaN(price) || price <= 0) { setIsSavingCheckout(false); return; }
 
     const updated = await updateCheckout(editCheckout.id, {
@@ -978,10 +1042,9 @@ const VirtualCards = () => {
                       )}
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-foreground truncate">{checkout.product_name}</h3>
-                        <p className="text-xl font-bold text-primary">{formatPrice(checkout.price)}</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Code: {checkout.checkout_code}
-                        </p>
+                        <p className="text-xl font-bold text-primary">{formatPrice(checkout.price)}{checkout.category === 'Subscriptions' ? ` / ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}` : ''}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{checkout.category === 'Subscriptions' ? `Subscription · billed every ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}` : checkout.category}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Code: {checkout.checkout_code}</p>
                       </div>
                       <div className="flex flex-col gap-1">
                         <HapticButton 
@@ -1004,6 +1067,13 @@ const VirtualCards = () => {
                     </div>
                     
                     <div className="mt-3 flex gap-2">
+                      <HapticButton 
+                        variant="outline"
+                        className="h-10 w-10 rounded-xl"
+                        onClick={() => setQrCheckout(checkout)}
+                      >
+                        <QrCode className="w-4 h-4" />
+                      </HapticButton>
                       <HapticButton 
                         variant="outline"
                         className="flex-1 h-10 rounded-xl text-sm"
@@ -1045,6 +1115,38 @@ const VirtualCards = () => {
           </TabsContent>
         </Tabs>
       </div>
+
+      {qrCheckout && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in" onClick={() => setQrCheckout(null)}>
+          <div className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-5 animate-scale-in" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
+                <QrCode className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Checkout QR Code</h2>
+              <p className="text-sm text-muted-foreground">Scan to open this checkout instantly</p>
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 flex justify-center">
+              <QRCodeSVG value={getCheckoutLink(qrCheckout.checkout_code)} size={220} level="H" includeMargin fgColor="#0aaaf7" bgColor="#ffffff" />
+            </div>
+
+            <div className="text-center space-y-1">
+              <p className="font-semibold text-foreground">{qrCheckout.product_name}</p>
+              <p className="text-sm text-muted-foreground break-all">{getCheckoutLink(qrCheckout.checkout_code)}</p>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton variant="outline" className="flex-1 h-12 rounded-xl" onClick={() => copyToClipboard(getCheckoutLink(qrCheckout.checkout_code), `qr_${qrCheckout.id}`)}>
+                {copiedField === `qr_${qrCheckout.id}` ? <><Check className="w-4 h-4 mr-2 text-green-500" />Copied!</> : <><Copy className="w-4 h-4 mr-2" />Copy Link</>}
+              </HapticButton>
+              <HapticButton className="flex-1 h-12 rounded-xl gradient-primary" onClick={() => window.open(getCheckoutLink(qrCheckout.checkout_code), '_blank')}>
+                Open Checkout
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create Card Modal */}
       {showCreateModal && (
@@ -1433,6 +1535,7 @@ const VirtualCards = () => {
             setCheckoutPrice('');
             setCheckoutImageUrl(null);
             setCheckoutPaymentMethods({});
+              setCheckoutCategory('Digital Products');
           }}
         >
           <div 
@@ -1478,7 +1581,7 @@ const VirtualCards = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="price" className="text-sm font-medium">
-                  Price (USD) *
+                  {checkoutCategory === 'Subscriptions' ? `Subscription Price (${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)})` : 'Price (USD) *'}
                 </Label>
                 <Input
                   id="price"
@@ -1489,7 +1592,11 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                   min="0.01"
                   step="0.01"
+                  disabled={checkoutCategory === 'Subscriptions'}
                 />
+                {checkoutCategory === 'Subscriptions' && (
+                  <p className={`text-xs ${ownerSubscriptionAmount > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>{getSubscriptionPricingNote()}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -1540,6 +1647,7 @@ const VirtualCards = () => {
                   setCheckoutPrice('');
                   setCheckoutImageUrl(null);
                   setCheckoutPaymentMethods({});
+                  setCheckoutCategory('Digital Products');
                 }}
               >
                 Cancel
@@ -1547,7 +1655,7 @@ const VirtualCards = () => {
               <HapticButton 
                 className="flex-1 h-12 rounded-xl gradient-primary"
                 onClick={handleCreateCheckout}
-                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
+                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout || (checkoutCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0)}
               >
                 {isCreatingCheckout ? 'Installing...' : 'Install'}
               </HapticButton>
@@ -1607,7 +1715,11 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                   min="0.01"
                   step="0.01"
+                  disabled={editCategory === 'Subscriptions'}
                 />
+                {editCategory === 'Subscriptions' && (
+                  <p className={`text-xs ${ownerSubscriptionAmount > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>{getSubscriptionPricingNote()}</p>
+                )}
               </div>
 
               <div className="space-y-2">

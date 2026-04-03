@@ -1,0 +1,425 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "npm:zod@3.25.76";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-api-key, x-checkout-code, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+};
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const appUrl = 'https://phonixpay.lovable.app';
+
+const CreatePaymentSchema = z.object({
+  amount: z.number().positive().max(1_000_000_000).optional(),
+  currency: z.string().trim().min(3).max(10).optional(),
+  webhook_url: z.string().url().max(2048).optional(),
+  metadata: z.record(z.unknown()).optional(),
+  expires_in_minutes: z.number().int().min(1).max(1440).optional(),
+});
+
+const CompletePaymentSchema = z.object({
+  reference: z.string().trim().min(1),
+  payment_method: z.enum(['card', 'phonixpay']),
+  payer_name: z.string().trim().min(1).max(255).optional(),
+  card_last_four: z.string().regex(/^\d{4}$/).optional(),
+  card_type: z.string().trim().min(1).max(50).optional(),
+  phonix_username: z.string().trim().min(1).max(255).optional(),
+  phonix_password: z.string().trim().min(1).max(255).optional(),
+});
+
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
+}
+
+function generateReference() {
+  return 'PAY-' + crypto.randomUUID().split('-').slice(0, 2).join('').toUpperCase();
+}
+
+function getSubscriptionIntervalLabel(frequency?: string) {
+  switch (frequency) {
+    case 'daily': return 'day';
+    case 'weekly': return 'week';
+    default: return 'month';
+  }
+}
+
+function buildReturnUrl(redirectUrl: string | null | undefined, reference: string) {
+  if (!redirectUrl) return null;
+
+  try {
+    const url = new URL(redirectUrl);
+    url.searchParams.set('ref', reference);
+    url.searchParams.set('status', 'completed');
+    return url.toString();
+  } catch {
+    const separator = redirectUrl.includes('?') ? '&' : '?';
+    return `${redirectUrl}${separator}ref=${encodeURIComponent(reference)}&status=completed`;
+  }
+}
+
+function getEffectivePaymentStatus(payment: { status: string; expires_at?: string | null }) {
+  if (payment.status === 'completed' || payment.status === 'expired') return payment.status;
+  if (payment.expires_at && new Date(payment.expires_at).getTime() <= Date.now()) return 'expired';
+  return payment.status;
+}
+
+async function authenticateMerchant(supabase: ReturnType<typeof createClient>, apiKey: string) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, username')
+    .eq('api_key', apiKey)
+    .single();
+
+  if (error || !data) return null;
+  return data;
+}
+
+async function getOwnerSubscriptionConfig(supabase: ReturnType<typeof createClient>, profileId: string) {
+  const { data } = await supabase
+    .from('profiles')
+    .select('salary_amount, salary_frequency')
+    .eq('id', profileId)
+    .maybeSingle();
+
+  return {
+    amount: Number(data?.salary_amount) || 0,
+    interval: getSubscriptionIntervalLabel(data?.salary_frequency || 'monthly'),
+  };
+}
+
+async function sendPaymentWebhook(supabase: ReturnType<typeof createClient>, payment: any, checkout: any, payerName: string | null, completedAt: string) {
+  if (!payment.webhook_url) return false;
+
+  try {
+    const response = await fetch(payment.webhook_url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        event: 'payment.completed',
+        payment: {
+          reference: payment.payment_reference,
+          amount: payment.amount,
+          currency: payment.currency,
+          payer_name: payerName,
+          status: 'completed',
+          completed_at: completedAt,
+          product_name: checkout.product_name,
+          store_name: checkout.store_name,
+          metadata: payment.metadata,
+          return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference),
+        },
+      }),
+    });
+
+    if (!response.ok) return false;
+
+    await supabase.from('api_payments').update({ webhook_sent: true }).eq('id', payment.id);
+    return true;
+  } catch (error) {
+    console.error('Webhook delivery failed:', error);
+    return false;
+  }
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+  try {
+    const url = new URL(req.url);
+    const path = url.pathname.replace(/^\/phonixpay-api\/?/, '');
+
+    if (path === 'complete-payment' && req.method === 'POST') {
+      const rawBody = await req.json().catch(() => null);
+      const parsedBody = CompletePaymentSchema.safeParse(rawBody);
+
+      if (!parsedBody.success) {
+        return jsonResponse({ error: 'Invalid payment payload', details: parsedBody.error.flatten() }, 400);
+      }
+
+      const { reference, payment_method, payer_name, card_last_four, card_type, phonix_username, phonix_password } = parsedBody.data;
+
+      if (payment_method === 'card' && (!payer_name || !card_last_four || !card_type)) {
+        return jsonResponse({ error: 'Missing card payment details' }, 400);
+      }
+
+      if (payment_method === 'phonixpay' && (!phonix_username || !phonix_password)) {
+        return jsonResponse({ error: 'Missing PhonixPay credentials' }, 400);
+      }
+
+      const { data: payment, error: paymentError } = await supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(profile_id, product_name, store_name, redirect_url)')
+        .eq('payment_reference', reference)
+        .single();
+
+      if (paymentError || !payment) return jsonResponse({ error: 'Payment not found' }, 404);
+
+      const effectiveStatus = getEffectivePaymentStatus(payment);
+      if (effectiveStatus === 'expired') {
+        if (payment.status !== 'expired') {
+          await supabase.from('api_payments').update({ status: 'expired' }).eq('id', payment.id);
+        }
+        return jsonResponse({ error: 'Payment has expired' }, 400);
+      }
+
+      if (payment.status === 'completed') {
+        return jsonResponse({
+          success: true,
+          payment: {
+            reference: payment.payment_reference,
+            status: 'completed',
+            amount: payment.amount,
+            currency: payment.currency,
+            completed_at: payment.completed_at,
+            payer_name: payment.payer_name,
+            webhook_sent: payment.webhook_sent,
+            return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+          },
+        });
+      }
+
+      const merchantId = (payment as any).checkouts.profile_id;
+      const merchantName = (payment as any).checkouts.store_name;
+      const completedAt = new Date().toISOString();
+      let resolvedPayerName: string | null = payer_name || null;
+      let payerProfileId: string | null = null;
+
+      if (payment_method === 'phonixpay') {
+        const { data: payer } = await supabase
+          .from('profiles')
+          .select('id, username, balance')
+          .eq('username', phonix_username!)
+          .eq('password', phonix_password!)
+          .maybeSingle();
+
+        if (!payer) return jsonResponse({ error: 'Invalid PhonixPay credentials' }, 401);
+        if (Number(payer.balance) < Number(payment.amount)) return jsonResponse({ error: 'Insufficient balance' }, 400);
+
+        const { data: merchantProfile } = await supabase.from('profiles').select('balance').eq('id', merchantId).single();
+
+        await supabase.from('profiles').update({ balance: Number(payer.balance) - Number(payment.amount) }).eq('id', payer.id);
+        await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + Number(payment.amount) }).eq('id', merchantId);
+
+        const transactionId = `PX${Date.now().toString().slice(-8)}`;
+        await supabase.from('transactions').insert([
+          {
+            profile_id: payer.id,
+            type: 'sent',
+            amount: payment.amount,
+            recipient_username: `Store: ${merchantName}`,
+            sender_username: payer.username,
+            transaction_id: transactionId,
+          },
+          {
+            profile_id: merchantId,
+            type: 'received',
+            amount: payment.amount,
+            sender_username: payer.username,
+            recipient_username: merchantName,
+            transaction_id: transactionId,
+          },
+        ]);
+
+        resolvedPayerName = payer.username;
+        payerProfileId = payer.id;
+      } else {
+        const { data: merchantProfile } = await supabase.from('profiles').select('balance').eq('id', merchantId).single();
+
+        await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + Number(payment.amount) }).eq('id', merchantId);
+        await supabase.from('checkout_payments').insert({
+          checkout_id: payment.checkout_id,
+          amount: payment.amount,
+          card_last_four: card_last_four!,
+          card_type: card_type!,
+          payer_name: resolvedPayerName,
+          status: 'completed',
+        });
+      }
+
+      await supabase.from('api_payments').update({
+        status: 'completed',
+        payer_name: resolvedPayerName,
+        payer_profile_id: payerProfileId,
+        completed_at: completedAt,
+      }).eq('id', payment.id);
+
+      await supabase.from('sale_notifications').insert({
+        profile_id: merchantId,
+        product_name: (payment as any).checkouts.product_name,
+        amount: payment.amount,
+      });
+
+      const webhookDelivered = await sendPaymentWebhook(supabase, payment, (payment as any).checkouts, resolvedPayerName, completedAt);
+
+      return jsonResponse({
+        success: true,
+        payment: {
+          reference: payment.payment_reference,
+          status: 'completed',
+          amount: payment.amount,
+          currency: payment.currency,
+          completed_at: completedAt,
+          payer_name: resolvedPayerName,
+          webhook_sent: webhookDelivered,
+          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+        },
+      });
+    }
+
+    const apiKey = req.headers.get('x-api-key');
+    const checkoutCode = req.headers.get('x-checkout-code');
+
+    if (!apiKey) return jsonResponse({ error: 'Missing x-api-key header' }, 401);
+
+    const merchant = await authenticateMerchant(supabase, apiKey);
+    if (!merchant) return jsonResponse({ error: 'Invalid API key' }, 401);
+
+    if (path === 'create-payment' && req.method === 'POST') {
+      if (!checkoutCode) return jsonResponse({ error: 'Missing x-checkout-code header' }, 400);
+
+      const { data: checkout, error: checkoutErr } = await supabase
+        .from('checkouts')
+        .select('*')
+        .eq('checkout_code', checkoutCode)
+        .eq('profile_id', merchant.id)
+        .single();
+
+      if (checkoutErr || !checkout) return jsonResponse({ error: 'Checkout not found or does not belong to this merchant' }, 404);
+      if (!checkout.is_active) return jsonResponse({ error: 'Checkout is inactive' }, 400);
+
+      const rawBody = await req.json().catch(() => ({}));
+      const parsedBody = CreatePaymentSchema.safeParse(rawBody);
+      if (!parsedBody.success) return jsonResponse({ error: 'Invalid payment payload', details: parsedBody.error.flatten() }, 400);
+
+      const body = parsedBody.data;
+      const ownerSubscription = await getOwnerSubscriptionConfig(supabase, checkout.profile_id);
+      const amount = checkout.category === 'Subscriptions' && ownerSubscription.amount > 0 ? ownerSubscription.amount : body.amount || checkout.price;
+      const currency = body.currency || checkout.currency || 'USD';
+      const webhookUrl = body.webhook_url || checkout.webhook_url;
+      const metadata = body.metadata || {};
+      const expiresInMinutes = body.expires_in_minutes || 30;
+      const reference = generateReference();
+      const expiresAt = new Date(Date.now() + expiresInMinutes * 60 * 1000).toISOString();
+      const paymentUrl = `${appUrl}/api-pay?ref=${reference}`;
+
+      const { error: insertErr } = await supabase.from('api_payments').insert({
+        checkout_id: checkout.id,
+        payment_reference: reference,
+        amount,
+        currency,
+        status: 'pending',
+        webhook_url: webhookUrl,
+        metadata,
+        expires_at: expiresAt,
+      });
+
+      if (insertErr) return jsonResponse({ error: 'Failed to create payment', details: insertErr.message }, 500);
+
+      return jsonResponse({
+        success: true,
+        payment: {
+          reference,
+          amount,
+          currency,
+          status: 'pending',
+          checkout_code: checkoutCode,
+          product_name: checkout.product_name,
+          store_name: checkout.store_name,
+          expires_at: expiresAt,
+          payment_url: paymentUrl,
+          billing_interval: checkout.category === 'Subscriptions' ? ownerSubscription.interval : null,
+        },
+      });
+    }
+
+    if (path === 'verify-payment' && req.method === 'GET') {
+      const reference = url.searchParams.get('reference');
+      if (!reference) return jsonResponse({ error: 'Missing reference parameter' }, 400);
+
+      const { data: payment, error: payErr } = await supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(profile_id, product_name, store_name, redirect_url, category)')
+        .eq('payment_reference', reference)
+        .single();
+
+      if (payErr || !payment) return jsonResponse({ error: 'Payment not found' }, 404);
+      if ((payment as any).checkouts.profile_id !== merchant.id) return jsonResponse({ error: 'Payment does not belong to this merchant' }, 403);
+
+      const effectiveStatus = getEffectivePaymentStatus(payment);
+      if (effectiveStatus === 'expired' && payment.status !== 'expired') {
+        await supabase.from('api_payments').update({ status: 'expired' }).eq('id', payment.id);
+      }
+
+      const ownerSubscription = await getOwnerSubscriptionConfig(supabase, (payment as any).checkouts.profile_id);
+
+      return jsonResponse({
+        success: true,
+        payment: {
+          reference: payment.payment_reference,
+          amount: payment.amount,
+          currency: payment.currency,
+          status: effectiveStatus,
+          payer_name: payment.payer_name,
+          product_name: (payment as any).checkouts.product_name,
+          store_name: (payment as any).checkouts.store_name,
+          created_at: payment.created_at,
+          completed_at: payment.completed_at,
+          metadata: payment.metadata,
+          billing_interval: (payment as any).checkouts.category === 'Subscriptions' ? ownerSubscription.interval : null,
+          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+        },
+      });
+    }
+
+    if (path === 'balance' && req.method === 'GET') {
+      const { data: profile } = await supabase.from('profiles').select('balance, username').eq('id', merchant.id).single();
+      return jsonResponse({ success: true, balance: profile?.balance || 0, username: profile?.username });
+    }
+
+    if (path === 'payments' && req.method === 'GET') {
+      const status = url.searchParams.get('status');
+      const limit = Math.min(parseInt(url.searchParams.get('limit') || '50'), 100);
+
+      let query = supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(profile_id, product_name, store_name, checkout_code)')
+        .eq('checkouts.profile_id', merchant.id)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+      if (status) query = query.eq('status', status);
+
+      const { data: payments, error } = await query;
+      if (error) return jsonResponse({ error: 'Failed to fetch payments' }, 500);
+
+      return jsonResponse({
+        success: true,
+        payments: (payments || []).map((p: any) => ({
+          reference: p.payment_reference,
+          amount: p.amount,
+          currency: p.currency,
+          status: getEffectivePaymentStatus(p),
+          payer_name: p.payer_name,
+          product_name: p.checkouts.product_name,
+          checkout_code: p.checkouts.checkout_code,
+          created_at: p.created_at,
+          completed_at: p.completed_at,
+        })),
+      });
+    }
+
+    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, balance, payments, complete-payment' }, 404);
+  } catch (error) {
+    console.error('API Error:', error);
+    return jsonResponse({ error: 'Internal server error' }, 500);
+  }
+});
