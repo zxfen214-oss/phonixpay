@@ -43,13 +43,11 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [username, setUsername] = useState('');
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
-      setUsername(userData.username || '');
       if (userData.profileId) {
         supabase
           .from('user_roles')
@@ -86,16 +84,12 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         }`}
       >
         {/* Logo */}
-        <div className="p-5 flex items-center gap-3 border-b border-border/20">
-          <PhonixLogo size="sm" className="!w-10 !h-10" />
-          <div className="flex-1 min-w-0">
-            <p className="font-bold text-foreground text-sm">PhonixPay</p>
-            <p className="text-xs text-muted-foreground truncate">@{username}</p>
-          </div>
+        <div className="relative border-b border-border/20 px-5 py-6 flex items-center justify-center">
+          <PhonixLogo size="xl" className="!w-20 !h-20" />
           <HapticButton
             variant="ghost"
             size="icon"
-            className="lg:hidden rounded-full h-8 w-8"
+            className="lg:hidden rounded-full h-8 w-8 absolute right-4 top-4"
             onClick={() => setSidebarOpen(false)}
           >
             <X className="w-4 h-4" />

@@ -22,6 +22,7 @@ interface ApiPaymentRecord {
   payer_name: string | null;
   created_at: string;
   completed_at: string | null;
+  expires_at: string | null;
   webhook_sent: boolean;
   metadata: any;
   checkouts: {
@@ -43,28 +44,36 @@ const SalesHistory = () => {
     if (!storedUser) { navigate('/'); return; }
     const user = JSON.parse(storedUser);
     if (user.profileId) {
-      loadSales(user.profileId);
-      loadApiPayments(user.profileId);
+      loadDashboard(user.profileId);
     }
   }, [navigate]);
 
-  const loadSales = async (profileId: string) => {
-    const { data } = await supabase
-      .from('sale_notifications')
-      .select('*')
-      .eq('profile_id', profileId)
-      .order('created_at', { ascending: false });
-    if (data) setSales(data as SaleNotification[]);
+  const loadDashboard = async (profileId: string) => {
+    setLoading(true);
+
+    const [salesRes, apiRes] = await Promise.all([
+      supabase
+        .from('sale_notifications')
+        .select('*')
+        .eq('profile_id', profileId)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(product_name, store_name, checkout_code, profile_id)')
+        .eq('checkouts.profile_id', profileId)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (salesRes.data) setSales(salesRes.data as SaleNotification[]);
+    if (apiRes.data) setApiPayments(apiRes.data as unknown as ApiPaymentRecord[]);
+
     setLoading(false);
   };
 
-  const loadApiPayments = async (profileId: string) => {
-    const { data } = await supabase
-      .from('api_payments')
-      .select('*, checkouts!inner(product_name, store_name, checkout_code, profile_id)')
-      .eq('checkouts.profile_id', profileId)
-      .order('created_at', { ascending: false });
-    if (data) setApiPayments(data as unknown as ApiPaymentRecord[]);
+  const getEffectiveApiPaymentStatus = (payment: ApiPaymentRecord) => {
+    if (payment.status === 'completed' || payment.status === 'expired') return payment.status;
+    if (payment.expires_at && new Date(payment.expires_at).getTime() <= Date.now()) return 'expired';
+    return payment.status;
   };
 
   const totalThisMonth = useMemo(() => {
@@ -81,8 +90,8 @@ const SalesHistory = () => {
     const now = new Date();
     return apiPayments
       .filter((p) => {
-        if (p.status !== 'completed') return false;
-        const d = new Date(p.created_at);
+        if (getEffectiveApiPaymentStatus(p) !== 'completed') return false;
+        const d = new Date(p.completed_at || p.created_at);
         return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
       })
       .reduce((sum, p) => sum + p.amount, 0);
@@ -272,13 +281,15 @@ const SalesHistory = () => {
               <p className="text-sm text-muted-foreground mt-1">Payments from your API integrations will appear here</p>
             </div>
           ) : (
-            apiPayments.map((p) => (
-              <div key={p.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
+            apiPayments.map((p) => {
+              const effectiveStatus = getEffectiveApiPaymentStatus(p);
+
+              return <div key={p.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  p.status === 'completed' ? 'bg-success/10' : p.status === 'pending' ? 'bg-amber-500/10' : 'bg-destructive/10'
+                  effectiveStatus === 'completed' ? 'bg-success/10' : effectiveStatus === 'pending' ? 'bg-amber-500/10' : 'bg-destructive/10'
                 }`}>
                   <Globe className={`w-4 h-4 ${
-                    p.status === 'completed' ? 'text-success' : p.status === 'pending' ? 'text-amber-600' : 'text-destructive'
+                    effectiveStatus === 'completed' ? 'text-success' : effectiveStatus === 'pending' ? 'text-amber-600' : 'text-destructive'
                   }`} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -287,7 +298,7 @@ const SalesHistory = () => {
                     <p className="text-xs text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </p>
-                    {getStatusBadge(p.status)}
+                    {getStatusBadge(effectiveStatus)}
                     {p.payer_name && (
                       <span className="text-xs text-muted-foreground">by {p.payer_name}</span>
                     )}
@@ -297,11 +308,11 @@ const SalesHistory = () => {
                   </div>
                   <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{p.payment_reference}</p>
                 </div>
-                <p className={`font-semibold text-sm ${p.status === 'completed' ? 'text-success' : 'text-muted-foreground'}`}>
-                  {p.status === 'completed' ? '+' : ''}${formatNumberWithCommas(p.amount.toString())}
+                <p className={`font-semibold text-sm ${effectiveStatus === 'completed' ? 'text-success' : 'text-muted-foreground'}`}>
+                  {effectiveStatus === 'completed' ? '+' : ''}${formatNumberWithCommas(p.amount.toString())}
                 </p>
-              </div>
-            ))
+              </div>;
+            })
           )}
         </TabsContent>
       </Tabs>

@@ -415,7 +415,8 @@ export async function createCheckout(
   currency: string = 'USD',
   productImageUrl?: string,
   paymentMethods: PaymentMethodConfig = {},
-  storeName: string = 'My Store'
+  storeName: string = 'My Store',
+  category: string = 'Digital Products'
 ): Promise<Checkout | null> {
   const checkoutCode = generateCheckoutCode();
 
@@ -430,6 +431,7 @@ export async function createCheckout(
       checkout_code: checkoutCode,
       payment_methods: paymentMethods as Json,
       store_name: storeName,
+      category,
     } as any)
     .select()
     .single();

@@ -30,6 +30,21 @@ interface ApiPaymentData {
   };
 }
 
+const buildRedirectUrl = (redirectUrl: string | null, reference: string, method: 'card' | 'phonixpay') => {
+  if (!redirectUrl) return null;
+
+  try {
+    const url = new URL(redirectUrl);
+    url.searchParams.set('ref', reference);
+    url.searchParams.set('status', 'completed');
+    url.searchParams.set('method', method);
+    return url.toString();
+  } catch {
+    const separator = redirectUrl.includes('?') ? '&' : '?';
+    return `${redirectUrl}${separator}ref=${encodeURIComponent(reference)}&status=completed&method=${encodeURIComponent(method)}`;
+  }
+};
+
 const ApiPayment = () => {
   const [searchParams] = useSearchParams();
   const ref = searchParams.get('ref');
@@ -128,61 +143,39 @@ const ApiPayment = () => {
     if (!validateCardNumber(cardNumber.replace(/\s/g, ''))) { setCardError('Invalid card number'); hasError = true; }
     if (!validateExpiry(expiryMonth, expiryYear)) { setExpiryError('Invalid expiry'); hasError = true; }
     if (!validateCVV(cvv, getCardType(cardNumber.replace(/\s/g, '')))) { setCvvError('Invalid CVV'); hasError = true; }
-    if (!cardholderName.trim()) { hasError = true; }
+    if (!cardholderName.trim()) {
+      toast.error('Enter the cardholder name');
+      hasError = true;
+    }
     if (hasError) return;
 
     setProcessing(true);
 
     try {
-      // Add amount to merchant balance
-      const { data: merchant } = await supabase
-        .from('profiles')
-        .select('balance')
-        .eq('id', payment.checkout.profile_id)
-        .single();
-
-      if (merchant) {
-        await supabase
-          .from('profiles')
-          .update({ balance: merchant.balance + payment.amount })
-          .eq('id', payment.checkout.profile_id);
-      }
-
-      // Record checkout payment
-      await supabase.from('checkout_payments').insert({
-        checkout_id: (await supabase.from('api_payments').select('checkout_id').eq('id', payment.id).single()).data?.checkout_id || '',
-        amount: payment.amount,
-        card_last_four: cardNumber.replace(/\s/g, '').slice(-4),
-        card_type: getCardType(cardNumber.replace(/\s/g, '')),
-        payer_name: cardholderName,
-        status: 'completed',
-      });
-
-      // Complete the API payment via edge function (triggers webhook)
       const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
-      await fetch(`${baseUrl}/complete-payment`, {
+      const response = await fetch(`${baseUrl}/complete-payment`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': 'internal' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reference: payment.payment_reference,
+          payment_method: 'card',
           payer_name: cardholderName,
+          card_last_four: cardNumber.replace(/\s/g, '').slice(-4),
+          card_type: getCardType(cardNumber.replace(/\s/g, '')),
         }),
       });
 
-      // Record sale notification
-      await supabase.from('sale_notifications').insert({
-        profile_id: payment.checkout.profile_id,
-        product_name: payment.checkout.product_name,
-        amount: payment.amount,
-      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || 'Payment failed');
 
       setSuccess(true);
       toast.success('Payment completed!');
 
       // Redirect after delay if configured
-      if (payment.checkout.redirect_url) {
+      const redirectTarget = buildRedirectUrl(payment.checkout.redirect_url, payment.payment_reference, 'card');
+      if (redirectTarget) {
         setTimeout(() => {
-          window.location.href = payment.checkout.redirect_url!;
+          window.location.href = redirectTarget;
         }, 3000);
       }
     } catch (err) {
@@ -197,92 +190,28 @@ const ApiPayment = () => {
     setProcessing(true);
 
     try {
-      // Authenticate payer
-      const { data: payer } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('username', phonixUsername)
-        .eq('password', phonixPassword)
-        .single();
-
-      if (!payer) {
-        toast.error('Invalid PhonixPay credentials');
-        setProcessing(false);
-        return;
-      }
-
-      if (payer.balance < payment.amount) {
-        toast.error('Insufficient balance');
-        setProcessing(false);
-        return;
-      }
-
-      // Deduct from payer
-      await supabase
-        .from('profiles')
-        .update({ balance: payer.balance - payment.amount })
-        .eq('id', payer.id);
-
-      // Add to merchant
-      const { data: merchant } = await supabase
-        .from('profiles')
-        .select('balance')
-        .eq('id', payment.checkout.profile_id)
-        .single();
-
-      if (merchant) {
-        await supabase
-          .from('profiles')
-          .update({ balance: merchant.balance + payment.amount })
-          .eq('id', payment.checkout.profile_id);
-      }
-
-      // Record transaction for both parties
-      const txId = 'PX' + Math.random().toString().slice(2, 10);
-      await supabase.from('transactions').insert([
-        {
-          profile_id: payer.id,
-          type: 'sent',
-          amount: payment.amount,
-          recipient_username: 'Store: ' + payment.checkout.store_name,
-          sender_username: payer.username,
-          transaction_id: txId,
-        },
-        {
-          profile_id: payment.checkout.profile_id,
-          type: 'received',
-          amount: payment.amount,
-          sender_username: payer.username,
-          recipient_username: payment.checkout.store_name,
-          transaction_id: txId,
-        },
-      ]);
-
-      // Complete API payment (triggers webhook)
       const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
-      await fetch(`${baseUrl}/complete-payment`, {
+      const response = await fetch(`${baseUrl}/complete-payment`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': 'internal' },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reference: payment.payment_reference,
-          payer_name: payer.username,
-          payer_profile_id: payer.id,
+          payment_method: 'phonixpay',
+          phonix_username: phonixUsername.trim(),
+          phonix_password: phonixPassword,
         }),
       });
 
-      // Sale notification
-      await supabase.from('sale_notifications').insert({
-        profile_id: payment.checkout.profile_id,
-        product_name: payment.checkout.product_name,
-        amount: payment.amount,
-      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || 'Payment failed');
 
       setSuccess(true);
       toast.success('Payment completed!');
 
-      if (payment.checkout.redirect_url) {
+      const redirectTarget = buildRedirectUrl(payment.checkout.redirect_url, payment.payment_reference, 'phonixpay');
+      if (redirectTarget) {
         setTimeout(() => {
-          window.location.href = payment.checkout.redirect_url!;
+          window.location.href = redirectTarget;
         }, 3000);
       }
     } catch (err) {
