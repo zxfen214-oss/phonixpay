@@ -18,6 +18,7 @@ const CLUBS = [
 
 interface Checkout {
   id: string;
+  profile_id: string;
   product_name: string;
   product_image_url: string | null;
   price: number;
@@ -35,6 +36,23 @@ interface Checkout {
   gpay_checkout_url: string | null;
   category: string;
 }
+
+const getSubscriptionIntervalLabel = (frequency?: string) => {
+  switch (frequency) {
+    case 'daily':
+      return 'day';
+    case 'weekly':
+      return 'week';
+    default:
+      return 'month';
+  }
+};
+
+const resolveCheckoutAmount = (checkout: Checkout | null, subscriptionAmount: number) => {
+  if (!checkout) return 0;
+  if (checkout.category === 'Subscriptions' && subscriptionAmount > 0) return subscriptionAmount;
+  return checkout.price;
+};
 
 const VisaLogo = () => (
   <div className="flex flex-col items-center">
@@ -98,6 +116,8 @@ const CheckoutPay = () => {
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
+  const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
 
   // Contact
   const [contactEmail, setContactEmail] = useState('');
@@ -147,6 +167,7 @@ const CheckoutPay = () => {
     if (fetchError || !data) { setError('Checkout not found or expired'); setLoading(false); return; }
     setCheckout({
       ...data,
+      profile_id: data.profile_id,
       payment_methods: (data.payment_methods || {}) as PaymentMethodConfig,
       store_name: (data as any).store_name || 'Store',
       store_logo_url: (data as any).store_logo_url || null,
@@ -158,6 +179,23 @@ const CheckoutPay = () => {
       gpay_checkout_url: (data as any).gpay_checkout_url || null,
       category: (data as any).category || 'Digital Products',
     } as Checkout);
+
+    if ((data as any).category === 'Subscriptions' && data.profile_id) {
+      const { data: ownerProfile } = await supabase
+        .from('profiles')
+        .select('salary_amount, salary_frequency')
+        .eq('id', data.profile_id)
+        .maybeSingle();
+
+      if (ownerProfile) {
+        setOwnerSubscriptionAmount(Number(ownerProfile.salary_amount) || 0);
+        setOwnerSubscriptionFrequency(ownerProfile.salary_frequency || 'monthly');
+      }
+    } else {
+      setOwnerSubscriptionAmount(0);
+      setOwnerSubscriptionFrequency('monthly');
+    }
+
     setLoading(false);
   };
 
@@ -269,12 +307,13 @@ const CheckoutPay = () => {
 
     const cleanedCard = cardNumber.replace(/\s/g, '');
     const cardType = getCardType(cleanedCard);
+    const amountToCharge = resolveCheckoutAmount(checkout, ownerSubscriptionAmount);
 
     await supabase.from('checkout_payments').insert({
       checkout_id: checkout.id,
       card_last_four: cleanedCard.slice(-4) || '0000',
       card_type: cardType,
-      amount: checkout.price,
+      amount: amountToCharge,
       payer_name: cardholderName.trim() || 'Customer',
       status: 'completed',
     });
@@ -289,7 +328,7 @@ const CheckoutPay = () => {
       await supabase.from('sale_notifications').insert({
         profile_id: checkoutData.profile_id,
         product_name: checkoutData.product_name,
-        amount: checkout.price,
+        amount: amountToCharge,
       });
     }
 
@@ -331,6 +370,12 @@ const CheckoutPay = () => {
     );
   }
 
+  const price = resolveCheckoutAmount(checkout, ownerSubscriptionAmount);
+  const currency = checkout ? checkout.currency : 'USD';
+  const billingInterval = checkout?.category === 'Subscriptions'
+    ? getSubscriptionIntervalLabel(ownerSubscriptionFrequency)
+    : null;
+
   if (paymentSuccess) {
     return (
       <div className="min-h-screen bg-[#f5f5f5] flex items-center justify-center p-4">
@@ -342,7 +387,7 @@ const CheckoutPay = () => {
           </div>
           <h1 className="text-2xl font-bold mb-2">Payment Successful!</h1>
           <p className="text-muted-foreground mb-6">
-            Your payment of {checkout && formatPrice(checkout.price, checkout.currency)} has been processed.
+            Your payment of {checkout && formatPrice(price, checkout.currency)} has been processed.
           </p>
           {checkout?.redirect_url ? (
             <p className="text-sm text-muted-foreground">Redirecting you shortly…</p>
@@ -353,9 +398,6 @@ const CheckoutPay = () => {
       </div>
     );
   }
-
-  const price = checkout ? checkout.price : 0;
-  const currency = checkout ? checkout.currency : 'USD';
 
   const bgColor = checkout?.bg_color || '#f5f5f5';
   const btnColor = checkout?.button_color || '#22c55e';
@@ -708,10 +750,14 @@ const CheckoutPay = () => {
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm text-[#333] truncate">{checkout?.product_name}</p>
-                  <p className="text-xs text-[#999] mt-0.5">{checkout?.category || 'Digital Products'}</p>
+                  <p className="text-xs text-[#999] mt-0.5">
+                    {checkout?.category === 'Subscriptions' && billingInterval
+                      ? `Subscription · billed every ${billingInterval}`
+                      : checkout?.category || 'Digital Products'}
+                  </p>
                 </div>
                 <p className="font-semibold text-sm text-[#333]">
-                  {formatPrice(price, currency)}
+                  {formatPrice(price, currency)}{billingInterval ? ` / ${billingInterval}` : ''}
                 </p>
               </div>
 
@@ -721,10 +767,17 @@ const CheckoutPay = () => {
                   <span className="text-[#555]">Subtotal</span>
                   <span className="text-[#333]">{formatPrice(price, currency)}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-[#555]">Shipping</span>
-                  <span className="text-[#333]">FREE</span>
-                </div>
+                {billingInterval ? (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-[#555]">Billing cycle</span>
+                    <span className="text-[#333]">Every {billingInterval}</span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-[#555]">Shipping</span>
+                    <span className="text-[#333]">FREE</span>
+                  </div>
+                )}
               </div>
 
               {/* Total */}
@@ -734,7 +787,7 @@ const CheckoutPay = () => {
                     <span className="text-base font-semibold text-[#333]">Total</span>
                     <span className="text-xs text-[#999] ml-2">{currency}</span>
                   </div>
-                  <span className="text-xl font-bold text-[#333]">{formatPrice(price, currency)}</span>
+                  <span className="text-xl font-bold text-[#333]">{formatPrice(price, currency)}{billingInterval ? ` / ${billingInterval}` : ''}</span>
                 </div>
               </div>
             </div>
