@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
+import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
@@ -137,9 +138,9 @@ const Admin = () => {
   };
 
   const handleSaveBalance = async (profileId: string) => {
-    const balance = parseFloat(editBalance);
-    if (isNaN(balance) || balance < 0) {
-      toast.error('Invalid balance');
+    const balance = parseSmartBalance(editBalance);
+    if (balance === null || balance < 0) {
+      toast.error('Invalid balance. Use formats like: 1T, 500B, 10M, 1.5K, or plain numbers');
       return;
     }
     const { error } = await supabase
@@ -149,7 +150,7 @@ const Admin = () => {
 
     if (!error) {
       triggerHaptic('success');
-      toast.success('Balance updated to $' + formatNumberWithCommas(balance.toString()));
+      toast.success(`Balance updated to $${formatSmartBalance(balance)}`);
       setProfiles(prev => prev.map(p => p.id === profileId ? { ...p, balance } : p));
       setEditingId(null);
     } else {
@@ -387,11 +388,10 @@ const Admin = () => {
                           </label>
                           <div className="flex gap-2 items-center">
                             <Input
-                              placeholder="Balance"
+                              placeholder="e.g. 1T, 500B, 10M, 1.5K"
                               value={editBalance}
                               onChange={e => setEditBalance(e.target.value)}
                               className="h-10 rounded-xl flex-1"
-                              type="number"
                             />
                             <HapticButton
                               size="icon"
