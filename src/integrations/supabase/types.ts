@@ -604,6 +604,50 @@ export type Database = {
           },
         ]
       }
+      webhook_logs: {
+        Row: {
+          api_payment_id: string
+          attempt_number: number
+          created_at: string
+          error_message: string | null
+          id: string
+          response_body: string | null
+          status_code: number | null
+          success: boolean
+          webhook_url: string
+        }
+        Insert: {
+          api_payment_id: string
+          attempt_number?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          response_body?: string | null
+          status_code?: number | null
+          success?: boolean
+          webhook_url: string
+        }
+        Update: {
+          api_payment_id?: string
+          attempt_number?: number
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          response_body?: string | null
+          status_code?: number | null
+          success?: boolean
+          webhook_url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "webhook_logs_api_payment_id_fkey"
+            columns: ["api_payment_id"]
+            isOneToOne: false
+            referencedRelation: "api_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

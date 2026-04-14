@@ -159,7 +159,12 @@ Headers:
 - x-api-key: ${apiKey || '<your_api_key>'}
 
 ## Webhook Notifications
-When a payment is completed, PhonixPay sends a POST request to your webhook_url:
+When a payment is completed, PhonixPay sends a POST request to your webhook_url with these headers:
+- \`Content-Type: application/json\`
+- \`X-PhonixPay-Signature: <HMAC-SHA256 signature>\`
+- \`X-PhonixPay-Event: payment.completed\`
+
+Payload:
 {
   "event": "payment.completed",
   "payment": {
@@ -172,6 +177,26 @@ When a payment is completed, PhonixPay sends a POST request to your webhook_url:
     "metadata": { "order_id": "123" }
   }
 }
+
+## Webhook Signature Verification
+Every webhook includes an \`X-PhonixPay-Signature\` header — an HMAC-SHA256 hash of the raw JSON body, signed with your API key.
+
+**Always verify this signature** to confirm the webhook is authentic:
+
+\`\`\`javascript
+const crypto = require('crypto');
+
+function verifyWebhookSignature(rawBody, signature, apiKey) {
+  const expected = crypto
+    .createHmac('sha256', apiKey)
+    .update(rawBody)
+    .digest('hex');
+  return crypto.timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(expected)
+  );
+}
+\`\`\`
 
 ## Complete Integration Flow (JavaScript)
 
@@ -220,21 +245,33 @@ if (result.success && result.payment.status === 'completed') {
 ## Webhook Handler Example (Node.js/Express)
 
 \`\`\`javascript
-app.post('/api/phonixpay-webhook', async (req, res) => {
-  const { event, payment } = req.body;
+const crypto = require('crypto');
+
+app.post('/api/phonixpay-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  const rawBody = req.body.toString();
+  const signature = req.headers['x-phonixpay-signature'];
+  const YOUR_API_KEY = process.env.PHONIXPAY_API_KEY;
+  
+  // ✅ STEP 1: Verify the webhook signature
+  const expected = crypto.createHmac('sha256', YOUR_API_KEY).update(rawBody).digest('hex');
+  if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+    return res.status(401).json({ error: 'Invalid signature' });
+  }
+  
+  const { event, payment } = JSON.parse(rawBody);
   
   if (event === 'payment.completed') {
     const { reference, amount, payer_name, metadata } = payment;
     
-    // Verify the payment server-side for security
+    // ✅ STEP 2: Optionally double-check via verify-payment API
     const verify = await fetch(
       '${baseUrl}/verify-payment?reference=' + reference,
-      { headers: { 'x-api-key': '${apiKey || '<your_api_key>'}' } }
+      { headers: { 'x-api-key': YOUR_API_KEY } }
     );
     const result = await verify.json();
     
     if (result.success && result.payment.status === 'completed') {
-      // Activate the user's subscription/access
+      // ✅ STEP 3: Activate the user's subscription/access
       await db.activateSubscription(metadata.user_id, metadata.plan);
     }
   }
@@ -249,8 +286,9 @@ app.post('/api/phonixpay-webhook', async (req, res) => {
 3. Use the create-payment endpoint to generate payment sessions
 4. Redirect customers to the payment_url
 5. Listen for webhook notifications OR poll verify-payment on your return page
-6. Always verify payment server-side before granting access
-7. Fulfill the order / activate subscription when status is "completed"
+6. **Verify the X-PhonixPay-Signature** on every webhook using your API key
+7. Always verify payment server-side before granting access
+8. Fulfill the order / activate subscription when status is "completed"
 `;
 
   if (loading) return <div className="p-8 text-center text-muted-foreground">Loading...</div>;
