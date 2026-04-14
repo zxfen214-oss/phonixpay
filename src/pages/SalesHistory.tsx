@@ -342,34 +342,86 @@ const SalesHistory = () => {
           ) : (
             apiPayments.map((p) => {
               const effectiveStatus = getEffectiveApiPaymentStatus(p);
+              const isExpanded = expandedPayment === p.id;
+              const logs = webhookLogs[p.id] || [];
 
-              return <div key={p.id} className="glass-card rounded-xl p-3 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  effectiveStatus === 'completed' ? 'bg-success/10' : effectiveStatus === 'pending' ? 'bg-amber-500/10' : 'bg-destructive/10'
-                }`}>
-                  <Globe className={`w-4 h-4 ${
-                    effectiveStatus === 'completed' ? 'text-success' : effectiveStatus === 'pending' ? 'text-amber-600' : 'text-destructive'
-                  }`} />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{p.checkouts.product_name}</p>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs text-muted-foreground">
-                      {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                    {getStatusBadge(effectiveStatus)}
-                    {p.payer_name && (
-                      <span className="text-xs text-muted-foreground">by {p.payer_name}</span>
-                    )}
-                    {p.webhook_sent && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Webhook ✓</span>
-                    )}
+              return <div key={p.id} className="glass-card rounded-xl overflow-hidden">
+                <div className="p-3 flex items-center gap-3 cursor-pointer" onClick={() => togglePaymentExpand(p.id)}>
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    effectiveStatus === 'completed' ? 'bg-success/10' : effectiveStatus === 'pending' ? 'bg-amber-500/10' : 'bg-destructive/10'
+                  }`}>
+                    <Globe className={`w-4 h-4 ${
+                      effectiveStatus === 'completed' ? 'text-success' : effectiveStatus === 'pending' ? 'text-amber-600' : 'text-destructive'
+                    }`} />
                   </div>
-                  <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{p.payment_reference}</p>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{p.checkouts.product_name}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                      {getStatusBadge(effectiveStatus)}
+                      {p.payer_name && (
+                        <span className="text-xs text-muted-foreground">by {p.payer_name}</span>
+                      )}
+                      {p.webhook_sent ? (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Webhook ✓</span>
+                      ) : effectiveStatus === 'completed' && (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-destructive/10 text-destructive font-medium">Webhook ✗</span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-muted-foreground font-mono mt-0.5">{p.payment_reference}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <p className={`font-semibold text-sm ${effectiveStatus === 'completed' ? 'text-success' : 'text-muted-foreground'}`}>
+                      {effectiveStatus === 'completed' ? '+' : ''}${formatNumberWithCommas(p.amount.toString())}
+                    </p>
+                    {isExpanded ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+                  </div>
                 </div>
-                <p className={`font-semibold text-sm ${effectiveStatus === 'completed' ? 'text-success' : 'text-muted-foreground'}`}>
-                  {effectiveStatus === 'completed' ? '+' : ''}${formatNumberWithCommas(p.amount.toString())}
-                </p>
+
+                {isExpanded && (
+                  <div className="border-t border-border/50 p-3 space-y-3">
+                    {/* Resend button */}
+                    {effectiveStatus === 'completed' && (
+                      <HapticButton
+                        variant="outline"
+                        size="sm"
+                        className="text-xs"
+                        disabled={resending === p.id}
+                        onClick={(e) => { e.stopPropagation(); handleResendWebhook(p.id); }}
+                      >
+                        <RefreshCw className={`w-3 h-3 mr-1.5 ${resending === p.id ? 'animate-spin' : ''}`} />
+                        {resending === p.id ? 'Sending...' : 'Resend Webhook'}
+                      </HapticButton>
+                    )}
+
+                    {/* Webhook delivery log */}
+                    <div>
+                      <p className="text-xs font-medium text-muted-foreground mb-2">Webhook Delivery Log</p>
+                      {logs.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">No webhook attempts yet</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {logs.map((log: any) => (
+                            <div key={log.id} className="flex items-center gap-2 text-xs">
+                              <span className={`w-2 h-2 rounded-full ${log.success ? 'bg-success' : 'bg-destructive'}`} />
+                              <span className="text-muted-foreground">
+                                Attempt {log.attempt_number} — {log.status_code ? `HTTP ${log.status_code}` : 'Network Error'}
+                              </span>
+                              <span className="text-muted-foreground/60">
+                                {new Date(log.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                              {log.error_message && (
+                                <span className="text-destructive truncate max-w-[150px]">{log.error_message}</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>;
             })
           )}
