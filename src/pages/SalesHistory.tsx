@@ -147,7 +147,60 @@ const SalesHistory = () => {
     }
   };
 
-  return (
+  const loadWebhookLogs = async (paymentId: string) => {
+    const { data } = await supabase
+      .from('webhook_logs')
+      .select('*')
+      .eq('api_payment_id', paymentId)
+      .order('created_at', { ascending: false });
+    if (data) {
+      setWebhookLogs(prev => ({ ...prev, [paymentId]: data }));
+    }
+  };
+
+  const handleResendWebhook = async (paymentId: string) => {
+    if (!user?.api_key) {
+      toast.error('No API key found. Generate one in API Docs.');
+      return;
+    }
+    setResending(paymentId);
+    try {
+      const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
+      const res = await fetch(`${baseUrl}/resend-webhook`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': user.api_key,
+        },
+        body: JSON.stringify({ payment_id: paymentId }),
+      });
+      const result = await res.json();
+      if (result.success) {
+        toast.success(result.delivered ? 'Webhook delivered!' : 'Webhook sent but failed delivery');
+        loadWebhookLogs(paymentId);
+        // Refresh payments
+        if (user.profileId) loadDashboard(user.profileId);
+      } else {
+        toast.error(result.error || 'Failed to resend');
+      }
+    } catch {
+      toast.error('Failed to resend webhook');
+    }
+    setResending(null);
+  };
+
+  const togglePaymentExpand = (paymentId: string) => {
+    if (expandedPayment === paymentId) {
+      setExpandedPayment(null);
+    } else {
+      setExpandedPayment(paymentId);
+      if (!webhookLogs[paymentId]) {
+        loadWebhookLogs(paymentId);
+      }
+    }
+  };
+
+
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
       <h1 className="text-2xl font-bold text-foreground">Sales</h1>
 
