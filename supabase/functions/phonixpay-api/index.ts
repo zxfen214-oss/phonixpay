@@ -50,7 +50,6 @@ function getSubscriptionIntervalLabel(frequency?: string) {
 
 function buildReturnUrl(redirectUrl: string | null | undefined, reference: string) {
   if (!redirectUrl) return null;
-
   try {
     const url = new URL(redirectUrl);
     url.searchParams.set('ref', reference);
@@ -71,10 +70,9 @@ function getEffectivePaymentStatus(payment: { status: string; expires_at?: strin
 async function authenticateMerchant(supabase: ReturnType<typeof createClient>, apiKey: string) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, username')
+    .select('id, username, api_key')
     .eq('api_key', apiKey)
     .single();
-
   if (error || !data) return null;
   return data;
 }
@@ -85,45 +83,95 @@ async function getOwnerSubscriptionConfig(supabase: ReturnType<typeof createClie
     .select('salary_amount, salary_frequency')
     .eq('id', profileId)
     .maybeSingle();
-
   return {
     amount: Number(data?.salary_amount) || 0,
     interval: getSubscriptionIntervalLabel(data?.salary_frequency || 'monthly'),
   };
 }
 
-async function sendPaymentWebhook(supabase: ReturnType<typeof createClient>, payment: any, checkout: any, payerName: string | null, completedAt: string) {
+// HMAC-SHA256 signature for webhook verification
+async function signPayload(payload: string, secret: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, encoder.encode(payload));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sendPaymentWebhook(
+  supabase: ReturnType<typeof createClient>,
+  payment: any,
+  checkout: any,
+  payerName: string | null,
+  completedAt: string,
+  merchantApiKey: string,
+  attemptNumber = 1
+): Promise<boolean> {
   if (!payment.webhook_url) return false;
+
+  const body = JSON.stringify({
+    event: 'payment.completed',
+    payment: {
+      reference: payment.payment_reference,
+      amount: payment.amount,
+      currency: payment.currency,
+      payer_name: payerName,
+      status: 'completed',
+      completed_at: completedAt,
+      product_name: checkout.product_name,
+      store_name: checkout.store_name,
+      metadata: payment.metadata,
+      return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference),
+    },
+  });
+
+  const signature = await signPayload(body, merchantApiKey);
+
+  let statusCode: number | null = null;
+  let responseBody: string | null = null;
+  let errorMessage: string | null = null;
+  let success = false;
 
   try {
     const response = await fetch(payment.webhook_url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        event: 'payment.completed',
-        payment: {
-          reference: payment.payment_reference,
-          amount: payment.amount,
-          currency: payment.currency,
-          payer_name: payerName,
-          status: 'completed',
-          completed_at: completedAt,
-          product_name: checkout.product_name,
-          store_name: checkout.store_name,
-          metadata: payment.metadata,
-          return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference),
-        },
-      }),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-PhonixPay-Signature': signature,
+        'X-PhonixPay-Event': 'payment.completed',
+      },
+      body,
     });
 
-    if (!response.ok) return false;
+    statusCode = response.status;
+    responseBody = await response.text().catch(() => null);
+    success = response.ok;
 
-    await supabase.from('api_payments').update({ webhook_sent: true }).eq('id', payment.id);
-    return true;
-  } catch (error) {
+    if (success) {
+      await supabase.from('api_payments').update({ webhook_sent: true }).eq('id', payment.id);
+    }
+  } catch (error: any) {
+    errorMessage = error?.message || 'Network error';
     console.error('Webhook delivery failed:', error);
-    return false;
   }
+
+  // Log the attempt
+  await supabase.from('webhook_logs').insert({
+    api_payment_id: payment.id,
+    attempt_number: attemptNumber,
+    webhook_url: payment.webhook_url,
+    status_code: statusCode,
+    response_body: responseBody?.slice(0, 1000) || null,
+    error_message: errorMessage,
+    success,
+  });
+
+  return success;
 }
 
 serve(async (req) => {
@@ -137,6 +185,44 @@ serve(async (req) => {
     const url = new URL(req.url);
     const path = url.pathname.replace(/^\/phonixpay-api\/?/, '');
 
+    // ===== RESEND WEBHOOK (authenticated) =====
+    if (path === 'resend-webhook' && req.method === 'POST') {
+      const apiKey = req.headers.get('x-api-key');
+      if (!apiKey) return jsonResponse({ error: 'Missing x-api-key header' }, 401);
+      const merchant = await authenticateMerchant(supabase, apiKey);
+      if (!merchant) return jsonResponse({ error: 'Invalid API key' }, 401);
+
+      const rawBody = await req.json().catch(() => null);
+      const paymentId = rawBody?.payment_id;
+      if (!paymentId) return jsonResponse({ error: 'Missing payment_id' }, 400);
+
+      const { data: payment } = await supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(profile_id, product_name, store_name, redirect_url)')
+        .eq('id', paymentId)
+        .single();
+
+      if (!payment) return jsonResponse({ error: 'Payment not found' }, 404);
+      if ((payment as any).checkouts.profile_id !== merchant.id) return jsonResponse({ error: 'Unauthorized' }, 403);
+      if (payment.status !== 'completed') return jsonResponse({ error: 'Payment not completed' }, 400);
+      if (!payment.webhook_url) return jsonResponse({ error: 'No webhook URL configured' }, 400);
+
+      // Get current attempt count
+      const { count } = await supabase
+        .from('webhook_logs')
+        .select('*', { count: 'exact', head: true })
+        .eq('api_payment_id', paymentId);
+
+      const delivered = await sendPaymentWebhook(
+        supabase, payment, (payment as any).checkouts,
+        payment.payer_name, payment.completed_at || new Date().toISOString(),
+        merchant.api_key, (count || 0) + 1
+      );
+
+      return jsonResponse({ success: true, delivered });
+    }
+
+    // ===== COMPLETE PAYMENT (public) =====
     if (path === 'complete-payment' && req.method === 'POST') {
       const rawBody = await req.json().catch(() => null);
       const parsedBody = CompletePaymentSchema.safeParse(rawBody);
@@ -150,7 +236,6 @@ serve(async (req) => {
       if (payment_method === 'card' && (!payer_name || !card_last_four || !card_type)) {
         return jsonResponse({ error: 'Missing card payment details' }, 400);
       }
-
       if (payment_method === 'phonixpay' && (!phonix_username || !phonix_password)) {
         return jsonResponse({ error: 'Missing PhonixPay credentials' }, 400);
       }
@@ -258,7 +343,11 @@ serve(async (req) => {
         amount: payment.amount,
       });
 
-      const webhookDelivered = await sendPaymentWebhook(supabase, payment, (payment as any).checkouts, resolvedPayerName, completedAt);
+      // Get merchant API key for signing
+      const { data: merchantData } = await supabase.from('profiles').select('api_key').eq('id', merchantId).single();
+      const merchantApiKey = merchantData?.api_key || '';
+
+      const webhookDelivered = await sendPaymentWebhook(supabase, payment, (payment as any).checkouts, resolvedPayerName, completedAt, merchantApiKey);
 
       return jsonResponse({
         success: true,
@@ -380,6 +469,31 @@ serve(async (req) => {
       });
     }
 
+    // ===== WEBHOOK LOGS (authenticated) =====
+    if (path === 'webhook-logs' && req.method === 'GET') {
+      const paymentId = url.searchParams.get('payment_id');
+      if (!paymentId) return jsonResponse({ error: 'Missing payment_id parameter' }, 400);
+
+      // Verify ownership
+      const { data: payment } = await supabase
+        .from('api_payments')
+        .select('checkouts!inner(profile_id)')
+        .eq('id', paymentId)
+        .single();
+
+      if (!payment || (payment as any).checkouts.profile_id !== merchant.id) {
+        return jsonResponse({ error: 'Not found' }, 404);
+      }
+
+      const { data: logs } = await supabase
+        .from('webhook_logs')
+        .select('*')
+        .eq('api_payment_id', paymentId)
+        .order('created_at', { ascending: false });
+
+      return jsonResponse({ success: true, logs: logs || [] });
+    }
+
     if (path === 'balance' && req.method === 'GET') {
       const { data: profile } = await supabase.from('profiles').select('balance, username').eq('id', merchant.id).single();
       return jsonResponse({ success: true, balance: profile?.balance || 0, username: profile?.username });
@@ -417,7 +531,7 @@ serve(async (req) => {
       });
     }
 
-    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, balance, payments, complete-payment' }, 404);
+    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, balance, payments, complete-payment, resend-webhook, webhook-logs' }, 404);
   } catch (error) {
     console.error('API Error:', error);
     return jsonResponse({ error: 'Internal server error' }, 500);
