@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DollarSign, TrendingUp, ShoppingBag, Calendar, Globe, Zap } from 'lucide-react';
+import { DollarSign, TrendingUp, ShoppingBag, Calendar, Globe, Zap, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from 'sonner';
+import { HapticButton } from '@/components/HapticButton';
 
 interface SaleNotification {
   id: string;
@@ -38,13 +40,17 @@ const SalesHistory = () => {
   const [apiPayments, setApiPayments] = useState<ApiPaymentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'week' | 'month'>('week');
-
+  const [expandedPayment, setExpandedPayment] = useState<string | null>(null);
+  const [webhookLogs, setWebhookLogs] = useState<Record<string, any[]>>({});
+  const [resending, setResending] = useState<string | null>(null);
+  const [user, setUser] = useState<any>(null);
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (!storedUser) { navigate('/'); return; }
-    const user = JSON.parse(storedUser);
-    if (user.profileId) {
-      loadDashboard(user.profileId);
+    const u = JSON.parse(storedUser);
+    setUser(u);
+    if (u.profileId) {
+      loadDashboard(u.profileId);
     }
   }, [navigate]);
 
