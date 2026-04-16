@@ -735,12 +735,14 @@ const CheckoutPay = () => {
                   Processing...
                 </span>
               ) : (
-                'Pay now'
+                buttonText
               )}
             </button>
-          </div>
 
-          {/* RIGHT SIDE - Order Summary */}
+            {/* Custom HTML */}
+            {checkout?.custom_html && (
+              <div className="mt-4" dangerouslySetInnerHTML={{ __html: checkout.custom_html }} />
+            )}
           <div className="lg:w-[35%]">
             <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm lg:sticky lg:top-8">
               {/* Product */}
