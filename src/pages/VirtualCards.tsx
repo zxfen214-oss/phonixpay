@@ -352,14 +352,8 @@ const VirtualCards = () => {
     
     setIsCreatingCheckout(true);
     triggerHaptic('success');
-    
-    if (checkoutCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0) {
-      toast.error('Set the owner subscription amount first');
-      setIsCreatingCheckout(false);
-      return;
-    }
 
-    const price = checkoutCategory === 'Subscriptions' ? ownerSubscriptionAmount : parseFloat(checkoutPrice);
+    const price = parseFloat(checkoutPrice);
     if (isNaN(price) || price <= 0) {
       setIsCreatingCheckout(false);
       return;
@@ -417,20 +411,19 @@ const VirtualCards = () => {
     setEditButtonText((checkout as any).button_text || 'Pay now');
     setEditCustomCss((checkout as any).custom_css || '');
     setEditCustomHtml((checkout as any).custom_html || '');
+    setEditDesignBlocks(htmlToBlocks((checkout as any).custom_html || ''));
+    setEditBillingFrequency((checkout as any).billing_frequency || 'monthly');
   };
   const handleSaveCheckout = async () => {
     if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
     setIsSavingCheckout(true);
     triggerHaptic('medium');
 
-    if (editCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0) {
-      toast.error('Set the owner subscription amount first');
-      setIsSavingCheckout(false);
-      return;
-    }
-
-    const price = editCategory === 'Subscriptions' ? ownerSubscriptionAmount : parseFloat(editPrice);
+    const price = parseFloat(editPrice);
     if (isNaN(price) || price <= 0) { setIsSavingCheckout(false); return; }
+
+    const generatedHtml = blocksToHtml(editDesignBlocks);
+    const finalHtml = generatedHtml || editCustomHtml;
 
     const updated = await updateCheckout(editCheckout.id, {
       product_name: editProductName.trim(),
@@ -448,7 +441,8 @@ const VirtualCards = () => {
       category: editCategory,
       button_text: editButtonText.trim() || 'Pay now',
       custom_css: editCustomCss,
-      custom_html: editCustomHtml,
+      custom_html: finalHtml,
+      billing_frequency: editCategory === 'Subscriptions' ? editBillingFrequency : null,
     });
 
     if (updated) {
