@@ -38,22 +38,20 @@ interface Checkout {
   button_text: string | null;
   custom_css: string | null;
   custom_html: string | null;
+  billing_frequency: string | null;
 }
 
-const getSubscriptionIntervalLabel = (frequency?: string) => {
+const getSubscriptionIntervalLabel = (frequency?: string | null) => {
   switch (frequency) {
-    case 'daily':
-      return 'day';
-    case 'weekly':
-      return 'week';
-    default:
-      return 'month';
+    case 'daily': return 'day';
+    case 'weekly': return 'week';
+    case 'yearly': return 'year';
+    default: return 'month';
   }
 };
 
-const resolveCheckoutAmount = (checkout: Checkout | null, subscriptionAmount: number) => {
+const resolveCheckoutAmount = (checkout: Checkout | null) => {
   if (!checkout) return 0;
-  if (checkout.category === 'Subscriptions' && subscriptionAmount > 0) return subscriptionAmount;
   return checkout.price;
 };
 
@@ -119,8 +117,6 @@ const CheckoutPay = () => {
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
-  const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
-  const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
 
   // Contact
   const [contactEmail, setContactEmail] = useState('');
@@ -183,21 +179,6 @@ const CheckoutPay = () => {
       category: (data as any).category || 'Digital Products',
     } as Checkout);
 
-    if ((data as any).category === 'Subscriptions' && data.profile_id) {
-      const { data: ownerProfile } = await supabase
-        .from('profiles')
-        .select('salary_amount, salary_frequency')
-        .eq('id', data.profile_id)
-        .maybeSingle();
-
-      if (ownerProfile) {
-        setOwnerSubscriptionAmount(Number(ownerProfile.salary_amount) || 0);
-        setOwnerSubscriptionFrequency(ownerProfile.salary_frequency || 'monthly');
-      }
-    } else {
-      setOwnerSubscriptionAmount(0);
-      setOwnerSubscriptionFrequency('monthly');
-    }
 
     setLoading(false);
   };
@@ -310,7 +291,7 @@ const CheckoutPay = () => {
 
     const cleanedCard = cardNumber.replace(/\s/g, '');
     const cardType = getCardType(cleanedCard);
-    const amountToCharge = resolveCheckoutAmount(checkout, ownerSubscriptionAmount);
+    const amountToCharge = resolveCheckoutAmount(checkout);
 
     await supabase.from('checkout_payments').insert({
       checkout_id: checkout.id,
@@ -373,10 +354,10 @@ const CheckoutPay = () => {
     );
   }
 
-  const price = resolveCheckoutAmount(checkout, ownerSubscriptionAmount);
+  const price = resolveCheckoutAmount(checkout);
   const currency = checkout ? checkout.currency : 'USD';
   const billingInterval = checkout?.category === 'Subscriptions'
-    ? getSubscriptionIntervalLabel(ownerSubscriptionFrequency)
+    ? getSubscriptionIntervalLabel(checkout?.billing_frequency)
     : null;
 
   if (paymentSuccess) {

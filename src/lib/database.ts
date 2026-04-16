@@ -83,6 +83,7 @@ export interface Checkout {
   button_text?: string;
   custom_css?: string;
   custom_html?: string;
+  billing_frequency?: string;
 }
 
 export const CHECKOUT_CATEGORIES = [
@@ -419,7 +420,8 @@ export async function createCheckout(
   productImageUrl?: string,
   paymentMethods: PaymentMethodConfig = {},
   storeName: string = 'My Store',
-  category: string = 'Digital Products'
+  category: string = 'Digital Products',
+  billingFrequency?: string
 ): Promise<Checkout | null> {
   const checkoutCode = generateCheckoutCode();
 
@@ -435,6 +437,7 @@ export async function createCheckout(
       payment_methods: paymentMethods as Json,
       store_name: storeName,
       category,
+      billing_frequency: billingFrequency || null,
     } as any)
     .select()
     .single();
@@ -469,6 +472,7 @@ export async function updateCheckout(
     button_text?: string;
     custom_css?: string;
     custom_html?: string;
+    billing_frequency?: string | null;
   }
 ): Promise<Checkout | null> {
   const dbUpdates: any = { ...updates };

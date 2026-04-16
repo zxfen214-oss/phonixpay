@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode } from 'lucide-react';
+import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
 import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
@@ -98,10 +99,13 @@ const VirtualCards = () => {
   const [editButtonText, setEditButtonText] = useState('Pay now');
   const [editCustomCss, setEditCustomCss] = useState('');
   const [editCustomHtml, setEditCustomHtml] = useState('');
+  const [editDesignBlocks, setEditDesignBlocks] = useState<DesignBlock[]>([]);
+  const [editBillingFrequency, setEditBillingFrequency] = useState('monthly');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
-  const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
-  const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
   const [qrCheckout, setQrCheckout] = useState<Checkout | null>(null);
+  
+  // Create checkout subscription state
+  const [checkoutBillingFrequency, setCheckoutBillingFrequency] = useState('monthly');
   
   // Loading states
   const [isLoadingCards, setIsLoadingCards] = useState(true);
@@ -125,7 +129,6 @@ const VirtualCards = () => {
       loadCards(user.profileId);
       loadBanks(user.profileId);
       loadCheckouts(user.profileId);
-      loadSubscriptionSettings(user.profileId);
     }
   }, [navigate]);
 
@@ -150,49 +153,14 @@ const VirtualCards = () => {
     setIsLoadingCheckouts(false);
   };
 
-  const loadSubscriptionSettings = async (pId: string) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('salary_amount, salary_frequency')
-      .eq('id', pId)
-      .maybeSingle();
-
-    if (data) {
-      setOwnerSubscriptionAmount(Number(data.salary_amount) || 0);
-      setOwnerSubscriptionFrequency(data.salary_frequency || 'monthly');
-    }
-  };
-
   const getSubscriptionIntervalLabel = (frequency: string) => {
     switch (frequency) {
-      case 'daily':
-        return 'day';
-      case 'weekly':
-        return 'week';
-      default:
-        return 'month';
+      case 'daily': return 'day';
+      case 'weekly': return 'week';
+      case 'yearly': return 'year';
+      default: return 'month';
     }
   };
-
-  const getSubscriptionPricingNote = () => {
-    if (ownerSubscriptionAmount <= 0) {
-      return 'Set the owner billing amount first before creating a subscription checkout.';
-    }
-
-    return `Subscription amount is locked to $${ownerSubscriptionAmount.toFixed(2)} per ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}.`;
-  };
-
-  useEffect(() => {
-    if (checkoutCategory === 'Subscriptions') {
-      setCheckoutPrice(ownerSubscriptionAmount > 0 ? ownerSubscriptionAmount.toFixed(2) : '');
-    }
-  }, [checkoutCategory, ownerSubscriptionAmount]);
-
-  useEffect(() => {
-    if (editCategory === 'Subscriptions') {
-      setEditPrice(ownerSubscriptionAmount > 0 ? ownerSubscriptionAmount.toFixed(2) : '');
-    }
-  }, [editCategory, ownerSubscriptionAmount]);
 
   const generateCardNumber = () => {
     const segments = [];
@@ -384,14 +352,8 @@ const VirtualCards = () => {
     
     setIsCreatingCheckout(true);
     triggerHaptic('success');
-    
-    if (checkoutCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0) {
-      toast.error('Set the owner subscription amount first');
-      setIsCreatingCheckout(false);
-      return;
-    }
 
-    const price = checkoutCategory === 'Subscriptions' ? ownerSubscriptionAmount : parseFloat(checkoutPrice);
+    const price = parseFloat(checkoutPrice);
     if (isNaN(price) || price <= 0) {
       setIsCreatingCheckout(false);
       return;
@@ -405,7 +367,8 @@ const VirtualCards = () => {
       checkoutImageUrl || undefined,
       checkoutPaymentMethods,
       checkoutStoreName.trim(),
-      checkoutCategory
+      checkoutCategory,
+      checkoutCategory === 'Subscriptions' ? checkoutBillingFrequency : undefined
     );
     
     if (newCheckout) {
@@ -449,20 +412,19 @@ const VirtualCards = () => {
     setEditButtonText((checkout as any).button_text || 'Pay now');
     setEditCustomCss((checkout as any).custom_css || '');
     setEditCustomHtml((checkout as any).custom_html || '');
+    setEditDesignBlocks(htmlToBlocks((checkout as any).custom_html || ''));
+    setEditBillingFrequency((checkout as any).billing_frequency || 'monthly');
   };
   const handleSaveCheckout = async () => {
     if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
     setIsSavingCheckout(true);
     triggerHaptic('medium');
 
-    if (editCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0) {
-      toast.error('Set the owner subscription amount first');
-      setIsSavingCheckout(false);
-      return;
-    }
-
-    const price = editCategory === 'Subscriptions' ? ownerSubscriptionAmount : parseFloat(editPrice);
+    const price = parseFloat(editPrice);
     if (isNaN(price) || price <= 0) { setIsSavingCheckout(false); return; }
+
+    const generatedHtml = blocksToHtml(editDesignBlocks);
+    const finalHtml = generatedHtml || editCustomHtml;
 
     const updated = await updateCheckout(editCheckout.id, {
       product_name: editProductName.trim(),
@@ -480,7 +442,8 @@ const VirtualCards = () => {
       category: editCategory,
       button_text: editButtonText.trim() || 'Pay now',
       custom_css: editCustomCss,
-      custom_html: editCustomHtml,
+      custom_html: finalHtml,
+      billing_frequency: editCategory === 'Subscriptions' ? editBillingFrequency : null,
     });
 
     if (updated) {
@@ -1051,8 +1014,8 @@ const VirtualCards = () => {
                       )}
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-foreground truncate">{checkout.product_name}</h3>
-                        <p className="text-xl font-bold text-primary">{formatPrice(checkout.price)}{checkout.category === 'Subscriptions' ? ` / ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}` : ''}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{checkout.category === 'Subscriptions' ? `Subscription · billed every ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}` : checkout.category}</p>
+                        <p className="text-xl font-bold text-primary">{formatPrice(checkout.price)}{checkout.category === 'Subscriptions' ? ` / ${getSubscriptionIntervalLabel((checkout as any).billing_frequency || 'monthly')}` : ''}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{checkout.category === 'Subscriptions' ? `Subscription · billed every ${getSubscriptionIntervalLabel((checkout as any).billing_frequency || 'monthly')}` : checkout.category}</p>
                         <p className="text-xs text-muted-foreground mt-1">Code: {checkout.checkout_code}</p>
                       </div>
                       <div className="flex flex-col gap-1">
@@ -1590,7 +1553,7 @@ const VirtualCards = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="price" className="text-sm font-medium">
-                  {checkoutCategory === 'Subscriptions' ? `Subscription Price (${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)})` : 'Price (USD) *'}
+                  Price (USD) *
                 </Label>
                 <Input
                   id="price"
@@ -1601,12 +1564,24 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                   min="0.01"
                   step="0.01"
-                  disabled={checkoutCategory === 'Subscriptions'}
                 />
-                {checkoutCategory === 'Subscriptions' && (
-                  <p className={`text-xs ${ownerSubscriptionAmount > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>{getSubscriptionPricingNote()}</p>
-                )}
               </div>
+
+              {checkoutCategory === 'Subscriptions' && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Billing Frequency *</Label>
+                  <select
+                    value={checkoutBillingFrequency}
+                    onChange={(e) => setCheckoutBillingFrequency(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Category *</Label>
@@ -1664,7 +1639,7 @@ const VirtualCards = () => {
               <HapticButton 
                 className="flex-1 h-12 rounded-xl gradient-primary"
                 onClick={handleCreateCheckout}
-                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout || (checkoutCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0)}
+                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
               >
                 {isCreatingCheckout ? 'Installing...' : 'Install'}
               </HapticButton>
@@ -1724,12 +1699,24 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                   min="0.01"
                   step="0.01"
-                  disabled={editCategory === 'Subscriptions'}
                 />
-                {editCategory === 'Subscriptions' && (
-                  <p className={`text-xs ${ownerSubscriptionAmount > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>{getSubscriptionPricingNote()}</p>
-                )}
               </div>
+
+              {editCategory === 'Subscriptions' && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Billing Frequency *</Label>
+                  <select
+                    value={editBillingFrequency}
+                    onChange={(e) => setEditBillingFrequency(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Category</Label>
@@ -1820,35 +1807,19 @@ const VirtualCards = () => {
                   >
                     {editButtonText || 'Pay now'}
                   </button>
-                  {editCustomHtml && (
-                    <div className="mt-2" dangerouslySetInnerHTML={{ __html: editCustomHtml }} />
+                  {(editDesignBlocks.length > 0 || editCustomHtml) && (
+                    <div className="mt-2" dangerouslySetInnerHTML={{ __html: blocksToHtml(editDesignBlocks) || editCustomHtml }} />
                   )}
                 </div>
               </div>
 
-              {/* Custom HTML */}
-              <div className="space-y-2 border-t border-border pt-4">
-                <Label className="text-sm font-medium">Custom HTML</Label>
-                <textarea
-                  placeholder="<div class='my-banner'>Custom content here</div>"
-                  value={editCustomHtml}
-                  onChange={(e) => setEditCustomHtml(e.target.value)}
-                  className="w-full h-24 rounded-xl text-sm p-3 border border-border bg-background font-mono resize-y"
-                />
-                <p className="text-xs text-muted-foreground">Add custom HTML below the pay button</p>
-              </div>
-
-              {/* Custom CSS */}
-              <div className="space-y-2 border-t border-border pt-4">
-                <Label className="text-sm font-medium">Custom CSS</Label>
-                <textarea
-                  placeholder=".phonixpay-btn { border-radius: 999px; }"
-                  value={editCustomCss}
-                  onChange={(e) => setEditCustomCss(e.target.value)}
-                  className="w-full h-24 rounded-xl text-sm p-3 border border-border bg-background font-mono resize-y"
-                />
-                <p className="text-xs text-muted-foreground">Custom styles applied to your checkout page</p>
-              </div>
+              {/* Visual Design Editor */}
+              <CheckoutDesignEditor
+                blocks={editDesignBlocks}
+                onChange={setEditDesignBlocks}
+                customCss={editCustomCss}
+                onCssChange={setEditCustomCss}
+              />
 
               {/* Redirect URL */}
               <div className="space-y-2 border-t border-border pt-4">

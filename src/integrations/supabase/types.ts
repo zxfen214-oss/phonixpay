@@ -217,6 +217,7 @@ export type Database = {
       checkouts: {
         Row: {
           bg_color: string
+          billing_frequency: string | null
           button_color: string
           button_text: string
           button_text_color: string
@@ -242,6 +243,7 @@ export type Database = {
         }
         Insert: {
           bg_color?: string
+          billing_frequency?: string | null
           button_color?: string
           button_text?: string
           button_text_color?: string
@@ -267,6 +269,7 @@ export type Database = {
         }
         Update: {
           bg_color?: string
+          billing_frequency?: string | null
           button_color?: string
           button_text?: string
           button_text_color?: string
