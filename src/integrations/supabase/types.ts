@@ -218,11 +218,14 @@ export type Database = {
         Row: {
           bg_color: string
           button_color: string
+          button_text: string
           button_text_color: string
           category: string
           checkout_code: string
           created_at: string
           currency: string
+          custom_css: string | null
+          custom_html: string | null
           gpay_checkout_url: string | null
           id: string
           is_active: boolean
@@ -240,11 +243,14 @@ export type Database = {
         Insert: {
           bg_color?: string
           button_color?: string
+          button_text?: string
           button_text_color?: string
           category?: string
           checkout_code: string
           created_at?: string
           currency?: string
+          custom_css?: string | null
+          custom_html?: string | null
           gpay_checkout_url?: string | null
           id?: string
           is_active?: boolean
@@ -262,11 +268,14 @@ export type Database = {
         Update: {
           bg_color?: string
           button_color?: string
+          button_text?: string
           button_text_color?: string
           category?: string
           checkout_code?: string
           created_at?: string
           currency?: string
+          custom_css?: string | null
+          custom_html?: string | null
           gpay_checkout_url?: string | null
           id?: string
           is_active?: boolean
