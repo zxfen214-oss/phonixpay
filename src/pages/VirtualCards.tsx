@@ -1638,7 +1638,7 @@ const VirtualCards = () => {
               <HapticButton 
                 className="flex-1 h-12 rounded-xl gradient-primary"
                 onClick={handleCreateCheckout}
-                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout || (checkoutCategory === 'Subscriptions' && ownerSubscriptionAmount <= 0)}
+                disabled={!checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice || !hasValidPaymentMethod(checkoutPaymentMethods) || isCreatingCheckout}
               >
                 {isCreatingCheckout ? 'Installing...' : 'Install'}
               </HapticButton>
@@ -1698,12 +1698,24 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                   min="0.01"
                   step="0.01"
-                  disabled={editCategory === 'Subscriptions'}
                 />
-                {editCategory === 'Subscriptions' && (
-                  <p className={`text-xs ${ownerSubscriptionAmount > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>{getSubscriptionPricingNote()}</p>
-                )}
               </div>
+
+              {editCategory === 'Subscriptions' && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Billing Frequency *</Label>
+                  <select
+                    value={editBillingFrequency}
+                    onChange={(e) => setEditBillingFrequency(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Category</Label>
