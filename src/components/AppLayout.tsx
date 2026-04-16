@@ -161,7 +161,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
           >
             <Menu className="w-5 h-5" />
           </HapticButton>
-          <PhonixLogo size="sm" className="!w-8 !h-8" />
+          <PhonixLogo size="md" className="!w-12 !h-12" />
           <div className="w-9" /> {/* Spacer */}
         </header>
 
