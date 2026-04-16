@@ -446,6 +446,9 @@ const VirtualCards = () => {
     setEditStripeCheckoutUrl((checkout as any).stripe_checkout_url || '');
     setEditGpayCheckoutUrl((checkout as any).gpay_checkout_url || '');
     setEditCategory((checkout as any).category || 'Digital Products');
+    setEditButtonText((checkout as any).button_text || 'Pay now');
+    setEditCustomCss((checkout as any).custom_css || '');
+    setEditCustomHtml((checkout as any).custom_html || '');
   };
   const handleSaveCheckout = async () => {
     if (!editCheckout || !editProductName.trim() || !editStoreName.trim() || !editPrice) return;
@@ -475,6 +478,9 @@ const VirtualCards = () => {
       stripe_checkout_url: editStripeCheckoutUrl.trim() || null,
       gpay_checkout_url: editGpayCheckoutUrl.trim() || null,
       category: editCategory,
+      button_text: editButtonText.trim() || 'Pay now',
+      custom_css: editCustomCss,
+      custom_html: editCustomHtml,
     });
 
     if (updated) {
