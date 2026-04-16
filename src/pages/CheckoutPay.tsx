@@ -117,8 +117,6 @@ const CheckoutPay = () => {
   const [error, setError] = useState('');
   const [processing, setProcessing] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
-  const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
-  const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
 
   // Contact
   const [contactEmail, setContactEmail] = useState('');
