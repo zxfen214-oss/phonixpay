@@ -1798,17 +1798,56 @@ const VirtualCards = () => {
                   </div>
                 </div>
 
+                {/* Button Text */}
+                <div className="space-y-2">
+                  <Label className="text-xs font-medium">Button Text</Label>
+                  <Input
+                    placeholder="Pay now"
+                    value={editButtonText}
+                    onChange={(e) => setEditButtonText(e.target.value)}
+                    className="h-10 rounded-xl text-sm"
+                  />
+                </div>
+
                 {/* Preview */}
                 <div className="rounded-xl p-4 border border-border" style={{ backgroundColor: editBgColor }}>
                   <p className="text-xs text-center mb-2" style={{ color: '#666' }}>Preview</p>
+                  {editCustomCss && <style dangerouslySetInnerHTML={{ __html: editCustomCss }} />}
                   <button
-                    className="w-full h-10 rounded-lg text-sm font-semibold"
+                    className="w-full h-10 rounded-lg text-sm font-semibold phonixpay-btn"
                     style={{ backgroundColor: editButtonColor, color: editButtonTextColor }}
                     disabled
                   >
-                    Pay now
+                    {editButtonText || 'Pay now'}
                   </button>
+                  {editCustomHtml && (
+                    <div className="mt-2" dangerouslySetInnerHTML={{ __html: editCustomHtml }} />
+                  )}
                 </div>
+              </div>
+
+              {/* Custom HTML */}
+              <div className="space-y-2 border-t border-border pt-4">
+                <Label className="text-sm font-medium">Custom HTML</Label>
+                <textarea
+                  placeholder="<div class='my-banner'>Custom content here</div>"
+                  value={editCustomHtml}
+                  onChange={(e) => setEditCustomHtml(e.target.value)}
+                  className="w-full h-24 rounded-xl text-sm p-3 border border-border bg-background font-mono resize-y"
+                />
+                <p className="text-xs text-muted-foreground">Add custom HTML below the pay button</p>
+              </div>
+
+              {/* Custom CSS */}
+              <div className="space-y-2 border-t border-border pt-4">
+                <Label className="text-sm font-medium">Custom CSS</Label>
+                <textarea
+                  placeholder=".phonixpay-btn { border-radius: 999px; }"
+                  value={editCustomCss}
+                  onChange={(e) => setEditCustomCss(e.target.value)}
+                  className="w-full h-24 rounded-xl text-sm p-3 border border-border bg-background font-mono resize-y"
+                />
+                <p className="text-xs text-muted-foreground">Custom styles applied to your checkout page</p>
               </div>
 
               {/* Redirect URL */}
