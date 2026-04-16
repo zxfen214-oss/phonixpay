@@ -35,6 +35,9 @@ interface Checkout {
   stripe_checkout_url: string | null;
   gpay_checkout_url: string | null;
   category: string;
+  button_text: string | null;
+  custom_css: string | null;
+  custom_html: string | null;
 }
 
 const getSubscriptionIntervalLabel = (frequency?: string) => {
@@ -402,9 +405,14 @@ const CheckoutPay = () => {
   const bgColor = checkout?.bg_color || '#f5f5f5';
   const btnColor = checkout?.button_color || '#22c55e';
   const btnTextColor = checkout?.button_text_color || '#ffffff';
+  const buttonText = checkout?.button_text || 'Pay now';
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: bgColor }}>
+      {/* Custom CSS */}
+      {checkout?.custom_css && (
+        <style dangerouslySetInnerHTML={{ __html: checkout.custom_css }} />
+      )}
       {/* Header */}
       <div className="bg-white border-b border-[#e5e5e5] px-4 py-4">
         <div className="max-w-6xl mx-auto">
@@ -727,9 +735,14 @@ const CheckoutPay = () => {
                   Processing...
                 </span>
               ) : (
-                'Pay now'
+                buttonText
               )}
             </button>
+
+            {/* Custom HTML */}
+            {checkout?.custom_html && (
+              <div className="mt-4" dangerouslySetInnerHTML={{ __html: checkout.custom_html }} />
+            )}
           </div>
 
           {/* RIGHT SIDE - Order Summary */}
