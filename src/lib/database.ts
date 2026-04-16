@@ -470,6 +470,7 @@ export async function updateCheckout(
     button_text?: string;
     custom_css?: string;
     custom_html?: string;
+    billing_frequency?: string | null;
   }
 ): Promise<Checkout | null> {
   const dbUpdates: any = { ...updates };
