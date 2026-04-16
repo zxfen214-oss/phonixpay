@@ -153,49 +153,14 @@ const VirtualCards = () => {
     setIsLoadingCheckouts(false);
   };
 
-  const loadSubscriptionSettings = async (pId: string) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('salary_amount, salary_frequency')
-      .eq('id', pId)
-      .maybeSingle();
-
-    if (data) {
-      setOwnerSubscriptionAmount(Number(data.salary_amount) || 0);
-      setOwnerSubscriptionFrequency(data.salary_frequency || 'monthly');
-    }
-  };
-
   const getSubscriptionIntervalLabel = (frequency: string) => {
     switch (frequency) {
-      case 'daily':
-        return 'day';
-      case 'weekly':
-        return 'week';
-      default:
-        return 'month';
+      case 'daily': return 'day';
+      case 'weekly': return 'week';
+      case 'yearly': return 'year';
+      default: return 'month';
     }
   };
-
-  const getSubscriptionPricingNote = () => {
-    if (ownerSubscriptionAmount <= 0) {
-      return 'Set the owner billing amount first before creating a subscription checkout.';
-    }
-
-    return `Subscription amount is locked to $${ownerSubscriptionAmount.toFixed(2)} per ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}.`;
-  };
-
-  useEffect(() => {
-    if (checkoutCategory === 'Subscriptions') {
-      setCheckoutPrice(ownerSubscriptionAmount > 0 ? ownerSubscriptionAmount.toFixed(2) : '');
-    }
-  }, [checkoutCategory, ownerSubscriptionAmount]);
-
-  useEffect(() => {
-    if (editCategory === 'Subscriptions') {
-      setEditPrice(ownerSubscriptionAmount > 0 ? ownerSubscriptionAmount.toFixed(2) : '');
-    }
-  }, [editCategory, ownerSubscriptionAmount]);
 
   const generateCardNumber = () => {
     const segments = [];
