@@ -50,9 +50,8 @@ const getSubscriptionIntervalLabel = (frequency?: string | null) => {
   }
 };
 
-const resolveCheckoutAmount = (checkout: Checkout | null, subscriptionAmount: number) => {
+const resolveCheckoutAmount = (checkout: Checkout | null) => {
   if (!checkout) return 0;
-  if (checkout.category === 'Subscriptions' && subscriptionAmount > 0) return subscriptionAmount;
   return checkout.price;
 };
 
