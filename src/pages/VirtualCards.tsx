@@ -367,7 +367,8 @@ const VirtualCards = () => {
       checkoutImageUrl || undefined,
       checkoutPaymentMethods,
       checkoutStoreName.trim(),
-      checkoutCategory
+      checkoutCategory,
+      checkoutCategory === 'Subscriptions' ? checkoutBillingFrequency : undefined
     );
     
     if (newCheckout) {
