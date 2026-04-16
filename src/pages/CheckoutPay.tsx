@@ -179,21 +179,6 @@ const CheckoutPay = () => {
       category: (data as any).category || 'Digital Products',
     } as Checkout);
 
-    if ((data as any).category === 'Subscriptions' && data.profile_id) {
-      const { data: ownerProfile } = await supabase
-        .from('profiles')
-        .select('salary_amount, salary_frequency')
-        .eq('id', data.profile_id)
-        .maybeSingle();
-
-      if (ownerProfile) {
-        setOwnerSubscriptionAmount(Number(ownerProfile.salary_amount) || 0);
-        setOwnerSubscriptionFrequency(ownerProfile.salary_frequency || 'monthly');
-      }
-    } else {
-      setOwnerSubscriptionAmount(0);
-      setOwnerSubscriptionFrequency('monthly');
-    }
 
     setLoading(false);
   };
