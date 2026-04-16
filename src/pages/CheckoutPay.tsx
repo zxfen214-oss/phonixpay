@@ -38,16 +38,15 @@ interface Checkout {
   button_text: string | null;
   custom_css: string | null;
   custom_html: string | null;
+  billing_frequency: string | null;
 }
 
-const getSubscriptionIntervalLabel = (frequency?: string) => {
+const getSubscriptionIntervalLabel = (frequency?: string | null) => {
   switch (frequency) {
-    case 'daily':
-      return 'day';
-    case 'weekly':
-      return 'week';
-    default:
-      return 'month';
+    case 'daily': return 'day';
+    case 'weekly': return 'week';
+    case 'yearly': return 'year';
+    default: return 'month';
   }
 };
 
