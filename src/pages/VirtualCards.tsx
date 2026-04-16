@@ -95,6 +95,9 @@ const VirtualCards = () => {
   const [editStripeCheckoutUrl, setEditStripeCheckoutUrl] = useState('');
   const [editGpayCheckoutUrl, setEditGpayCheckoutUrl] = useState('');
   const [editCategory, setEditCategory] = useState('Digital Products');
+  const [editButtonText, setEditButtonText] = useState('Pay now');
+  const [editCustomCss, setEditCustomCss] = useState('');
+  const [editCustomHtml, setEditCustomHtml] = useState('');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
   const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
   const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
