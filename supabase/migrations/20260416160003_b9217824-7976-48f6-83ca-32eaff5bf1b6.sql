@@ -1,0 +1,1 @@
+ALTER TABLE public.checkouts ADD COLUMN IF NOT EXISTS billing_frequency text DEFAULT NULL;
