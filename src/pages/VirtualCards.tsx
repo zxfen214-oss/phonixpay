@@ -1013,8 +1013,8 @@ const VirtualCards = () => {
                       )}
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-foreground truncate">{checkout.product_name}</h3>
-                        <p className="text-xl font-bold text-primary">{formatPrice(checkout.price)}{checkout.category === 'Subscriptions' ? ` / ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}` : ''}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{checkout.category === 'Subscriptions' ? `Subscription · billed every ${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)}` : checkout.category}</p>
+                        <p className="text-xl font-bold text-primary">{formatPrice(checkout.price)}{checkout.category === 'Subscriptions' ? ` / ${getSubscriptionIntervalLabel((checkout as any).billing_frequency || 'monthly')}` : ''}</p>
+                        <p className="text-xs text-muted-foreground mt-1">{checkout.category === 'Subscriptions' ? `Subscription · billed every ${getSubscriptionIntervalLabel((checkout as any).billing_frequency || 'monthly')}` : checkout.category}</p>
                         <p className="text-xs text-muted-foreground mt-1">Code: {checkout.checkout_code}</p>
                       </div>
                       <div className="flex flex-col gap-1">
@@ -1552,7 +1552,7 @@ const VirtualCards = () => {
 
               <div className="space-y-2">
                 <Label htmlFor="price" className="text-sm font-medium">
-                  {checkoutCategory === 'Subscriptions' ? `Subscription Price (${getSubscriptionIntervalLabel(ownerSubscriptionFrequency)})` : 'Price (USD) *'}
+                  Price (USD) *
                 </Label>
                 <Input
                   id="price"
@@ -1563,12 +1563,24 @@ const VirtualCards = () => {
                   className="h-12 rounded-xl"
                   min="0.01"
                   step="0.01"
-                  disabled={checkoutCategory === 'Subscriptions'}
                 />
-                {checkoutCategory === 'Subscriptions' && (
-                  <p className={`text-xs ${ownerSubscriptionAmount > 0 ? 'text-muted-foreground' : 'text-destructive'}`}>{getSubscriptionPricingNote()}</p>
-                )}
               </div>
+
+              {checkoutCategory === 'Subscriptions' && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Billing Frequency *</Label>
+                  <select
+                    value={checkoutBillingFrequency}
+                    onChange={(e) => setCheckoutBillingFrequency(e.target.value)}
+                    className="w-full h-12 rounded-xl border border-input bg-background px-3 text-sm"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Category *</Label>
