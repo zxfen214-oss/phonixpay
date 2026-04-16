@@ -80,6 +80,9 @@ export interface Checkout {
   button_text_color: string;
   redirect_url?: string;
   category: string;
+  button_text?: string;
+  custom_css?: string;
+  custom_html?: string;
 }
 
 export const CHECKOUT_CATEGORIES = [
@@ -463,6 +466,9 @@ export async function updateCheckout(
     stripe_checkout_url?: string | null;
     gpay_checkout_url?: string | null;
     category?: string;
+    button_text?: string;
+    custom_css?: string;
+    custom_html?: string;
   }
 ): Promise<Checkout | null> {
   const dbUpdates: any = { ...updates };
