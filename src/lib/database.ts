@@ -83,6 +83,7 @@ export interface Checkout {
   button_text?: string;
   custom_css?: string;
   custom_html?: string;
+  billing_frequency?: string;
 }
 
 export const CHECKOUT_CATEGORIES = [
