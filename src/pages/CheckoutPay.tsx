@@ -35,6 +35,9 @@ interface Checkout {
   stripe_checkout_url: string | null;
   gpay_checkout_url: string | null;
   category: string;
+  button_text: string | null;
+  custom_css: string | null;
+  custom_html: string | null;
 }
 
 const getSubscriptionIntervalLabel = (frequency?: string) => {
