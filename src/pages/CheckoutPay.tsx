@@ -291,7 +291,7 @@ const CheckoutPay = () => {
 
     const cleanedCard = cardNumber.replace(/\s/g, '');
     const cardType = getCardType(cleanedCard);
-    const amountToCharge = resolveCheckoutAmount(checkout, ownerSubscriptionAmount);
+    const amountToCharge = resolveCheckoutAmount(checkout);
 
     await supabase.from('checkout_payments').insert({
       checkout_id: checkout.id,
@@ -354,10 +354,10 @@ const CheckoutPay = () => {
     );
   }
 
-  const price = resolveCheckoutAmount(checkout, ownerSubscriptionAmount);
+  const price = resolveCheckoutAmount(checkout);
   const currency = checkout ? checkout.currency : 'USD';
   const billingInterval = checkout?.category === 'Subscriptions'
-    ? getSubscriptionIntervalLabel(ownerSubscriptionFrequency)
+    ? getSubscriptionIntervalLabel(checkout?.billing_frequency)
     : null;
 
   if (paymentSuccess) {
