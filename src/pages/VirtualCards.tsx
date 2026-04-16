@@ -1807,35 +1807,19 @@ const VirtualCards = () => {
                   >
                     {editButtonText || 'Pay now'}
                   </button>
-                  {editCustomHtml && (
-                    <div className="mt-2" dangerouslySetInnerHTML={{ __html: editCustomHtml }} />
+                  {(editDesignBlocks.length > 0 || editCustomHtml) && (
+                    <div className="mt-2" dangerouslySetInnerHTML={{ __html: blocksToHtml(editDesignBlocks) || editCustomHtml }} />
                   )}
                 </div>
               </div>
 
-              {/* Custom HTML */}
-              <div className="space-y-2 border-t border-border pt-4">
-                <Label className="text-sm font-medium">Custom HTML</Label>
-                <textarea
-                  placeholder="<div class='my-banner'>Custom content here</div>"
-                  value={editCustomHtml}
-                  onChange={(e) => setEditCustomHtml(e.target.value)}
-                  className="w-full h-24 rounded-xl text-sm p-3 border border-border bg-background font-mono resize-y"
-                />
-                <p className="text-xs text-muted-foreground">Add custom HTML below the pay button</p>
-              </div>
-
-              {/* Custom CSS */}
-              <div className="space-y-2 border-t border-border pt-4">
-                <Label className="text-sm font-medium">Custom CSS</Label>
-                <textarea
-                  placeholder=".phonixpay-btn { border-radius: 999px; }"
-                  value={editCustomCss}
-                  onChange={(e) => setEditCustomCss(e.target.value)}
-                  className="w-full h-24 rounded-xl text-sm p-3 border border-border bg-background font-mono resize-y"
-                />
-                <p className="text-xs text-muted-foreground">Custom styles applied to your checkout page</p>
-              </div>
+              {/* Visual Design Editor */}
+              <CheckoutDesignEditor
+                blocks={editDesignBlocks}
+                onChange={setEditDesignBlocks}
+                customCss={editCustomCss}
+                onCssChange={setEditCustomCss}
+              />
 
               {/* Redirect URL */}
               <div className="space-y-2 border-t border-border pt-4">
