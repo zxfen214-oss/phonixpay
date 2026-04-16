@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode } from 'lucide-react';
+import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
 import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
@@ -98,10 +99,13 @@ const VirtualCards = () => {
   const [editButtonText, setEditButtonText] = useState('Pay now');
   const [editCustomCss, setEditCustomCss] = useState('');
   const [editCustomHtml, setEditCustomHtml] = useState('');
+  const [editDesignBlocks, setEditDesignBlocks] = useState<DesignBlock[]>([]);
+  const [editBillingFrequency, setEditBillingFrequency] = useState('monthly');
   const [isSavingCheckout, setIsSavingCheckout] = useState(false);
-  const [ownerSubscriptionAmount, setOwnerSubscriptionAmount] = useState(0);
-  const [ownerSubscriptionFrequency, setOwnerSubscriptionFrequency] = useState('monthly');
   const [qrCheckout, setQrCheckout] = useState<Checkout | null>(null);
+  
+  // Create checkout subscription state
+  const [checkoutBillingFrequency, setCheckoutBillingFrequency] = useState('monthly');
   
   // Loading states
   const [isLoadingCards, setIsLoadingCards] = useState(true);
