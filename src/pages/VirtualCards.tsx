@@ -129,7 +129,6 @@ const VirtualCards = () => {
       loadCards(user.profileId);
       loadBanks(user.profileId);
       loadCheckouts(user.profileId);
-      loadSubscriptionSettings(user.profileId);
     }
   }, [navigate]);
 
