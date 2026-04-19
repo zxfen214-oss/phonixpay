@@ -461,6 +461,60 @@ const Settings = () => {
           </div>
         </div>
 
+        {/* Roblox Account Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Roblox Account</h2>
+
+          <div className="glass-card rounded-2xl p-4 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.27s' }}>
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Gamepad2 className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-foreground">
+                  {robloxLink.user_id ? `Linked: ${robloxLink.username || robloxLink.user_id}` : 'Not Linked'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Sync transactions with your Roblox PhonixPay game
+                </p>
+              </div>
+            </div>
+
+            {robloxLink.user_id ? (
+              <HapticButton variant="outline" className="w-full" onClick={unlinkRoblox}>
+                <Unlink className="w-4 h-4 mr-2" />
+                Unlink Roblox Account
+              </HapticButton>
+            ) : linkCode ? (
+              <div className="space-y-3">
+                <div className="bg-card/80 border border-border rounded-xl p-4 text-center">
+                  <p className="text-xs text-muted-foreground mb-2">Your link code (valid 15 min)</p>
+                  <p className="text-3xl font-mono font-bold text-primary tracking-widest">{linkCode}</p>
+                </div>
+                <HapticButton
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    navigator.clipboard.writeText(linkCode);
+                    toast.success('Code copied');
+                  }}
+                >
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Code
+                </HapticButton>
+                <p className="text-xs text-muted-foreground text-center">
+                  In Roblox, type <code className="text-foreground">/link {linkCode}</code> in the chat
+                </p>
+              </div>
+            ) : (
+              <HapticButton className="w-full" onClick={generateLinkCode} disabled={generatingCode}>
+                <Gamepad2 className="w-4 h-4 mr-2" />
+                {generatingCode ? 'Generating...' : 'Generate Link Code'}
+              </HapticButton>
+            )}
+          </div>
+        </div>
+
         {/* App Info */}
         <div className="text-center pt-4 animate-fade-in">
           <p className="text-sm text-muted-foreground">PhonixPay v1.0.0</p>
