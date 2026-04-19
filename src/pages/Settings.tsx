@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink } from 'lucide-react';
+import { toast } from 'sonner';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
@@ -51,6 +52,55 @@ const Settings = () => {
   const [isUpdatingRegion, setIsUpdatingRegion] = useState(false);
   const [citizenId, setCitizenId] = useState('');
   const [citizenIdError, setCitizenIdError] = useState<string>();
+  const [robloxLink, setRobloxLink] = useState<{ user_id: number | null; username: string | null }>({ user_id: null, username: null });
+  const [linkCode, setLinkCode] = useState<string | null>(null);
+  const [generatingCode, setGeneratingCode] = useState(false);
+
+  const loadRobloxLink = async (profileId: string) => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('roblox_user_id, roblox_username')
+      .eq('id', profileId)
+      .single();
+    if (data) setRobloxLink({ user_id: (data as any).roblox_user_id ?? null, username: (data as any).roblox_username ?? null });
+  };
+
+  const generateLinkCode = async () => {
+    if (!user) return;
+    setGeneratingCode(true);
+    try {
+      const code = Array.from({ length: 6 }, () =>
+        'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]
+      ).join('');
+      const { error } = await supabase.from('roblox_link_requests').insert({
+        profile_id: user.profileId,
+        code,
+      });
+      if (error) {
+        toast.error('Failed to generate code');
+      } else {
+        setLinkCode(code);
+        toast.success('Code generated! Use it in Roblox within 15 minutes.');
+      }
+    } finally {
+      setGeneratingCode(false);
+    }
+  };
+
+  const unlinkRoblox = async () => {
+    if (!user) return;
+    const { error } = await supabase
+      .from('profiles')
+      .update({ roblox_user_id: null, roblox_username: null })
+      .eq('id', user.profileId);
+    if (error) {
+      toast.error('Failed to unlink');
+    } else {
+      setRobloxLink({ user_id: null, username: null });
+      setLinkCode(null);
+      toast.success('Roblox account unlinked');
+    }
+  };
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -60,6 +110,8 @@ const Settings = () => {
       return;
     }
     setUser(JSON.parse(storedUser));
+    const parsed = JSON.parse(storedUser);
+    if (parsed.profileId) loadRobloxLink(parsed.profileId);
 
     // Load custom app icon
     const savedIcon = localStorage.getItem('phoenixpay_custom_icon');
@@ -406,6 +458,60 @@ const Settings = () => {
               onCheckedChange={handleToggleNotifications}
               disabled={!isNotificationSupported()}
             />
+          </div>
+        </div>
+
+        {/* Roblox Account Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Roblox Account</h2>
+
+          <div className="glass-card rounded-2xl p-4 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.27s' }}>
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Gamepad2 className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="font-medium text-foreground">
+                  {robloxLink.user_id ? `Linked: ${robloxLink.username || robloxLink.user_id}` : 'Not Linked'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Sync transactions with your Roblox PhonixPay game
+                </p>
+              </div>
+            </div>
+
+            {robloxLink.user_id ? (
+              <HapticButton variant="outline" className="w-full" onClick={unlinkRoblox}>
+                <Unlink className="w-4 h-4 mr-2" />
+                Unlink Roblox Account
+              </HapticButton>
+            ) : linkCode ? (
+              <div className="space-y-3">
+                <div className="bg-card/80 border border-border rounded-xl p-4 text-center">
+                  <p className="text-xs text-muted-foreground mb-2">Your link code (valid 15 min)</p>
+                  <p className="text-3xl font-mono font-bold text-primary tracking-widest">{linkCode}</p>
+                </div>
+                <HapticButton
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    navigator.clipboard.writeText(linkCode);
+                    toast.success('Code copied');
+                  }}
+                >
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy Code
+                </HapticButton>
+                <p className="text-xs text-muted-foreground text-center">
+                  In Roblox, type <code className="text-foreground">/link {linkCode}</code> in the chat
+                </p>
+              </div>
+            ) : (
+              <HapticButton className="w-full" onClick={generateLinkCode} disabled={generatingCode}>
+                <Gamepad2 className="w-4 h-4 mr-2" />
+                {generatingCode ? 'Generating...' : 'Generate Link Code'}
+              </HapticButton>
+            )}
           </div>
         </div>
 
