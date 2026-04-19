@@ -313,6 +313,8 @@ export type Database = {
           id: string
           passcode: string | null
           password: string | null
+          roblox_user_id: number | null
+          roblox_username: string | null
           salary_amount: number
           salary_frequency: string
           updated_at: string
@@ -329,6 +331,8 @@ export type Database = {
           id?: string
           passcode?: string | null
           password?: string | null
+          roblox_user_id?: number | null
+          roblox_username?: string | null
           salary_amount?: number
           salary_frequency?: string
           updated_at?: string
@@ -345,6 +349,8 @@ export type Database = {
           id?: string
           passcode?: string | null
           password?: string | null
+          roblox_user_id?: number | null
+          roblox_username?: string | null
           salary_amount?: number
           salary_frequency?: string
           updated_at?: string
@@ -391,6 +397,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      roblox_link_requests: {
+        Row: {
+          claimed: boolean
+          claimed_roblox_user_id: number | null
+          claimed_roblox_username: string | null
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          profile_id: string
+        }
+        Insert: {
+          claimed?: boolean
+          claimed_roblox_user_id?: number | null
+          claimed_roblox_username?: string | null
+          code: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          profile_id: string
+        }
+        Update: {
+          claimed?: boolean
+          claimed_roblox_user_id?: number | null
+          claimed_roblox_username?: string | null
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          profile_id?: string
+        }
+        Relationships: []
       }
       sale_notifications: {
         Row: {
@@ -520,6 +559,7 @@ export type Database = {
           profile_id: string
           recipient_username: string | null
           sender_username: string | null
+          source: string
           transaction_id: string
           type: string
         }
@@ -530,6 +570,7 @@ export type Database = {
           profile_id: string
           recipient_username?: string | null
           sender_username?: string | null
+          source?: string
           transaction_id: string
           type: string
         }
@@ -540,6 +581,7 @@ export type Database = {
           profile_id?: string
           recipient_username?: string | null
           sender_username?: string | null
+          source?: string
           transaction_id?: string
           type?: string
         }
