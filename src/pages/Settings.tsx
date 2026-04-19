@@ -52,6 +52,55 @@ const Settings = () => {
   const [isUpdatingRegion, setIsUpdatingRegion] = useState(false);
   const [citizenId, setCitizenId] = useState('');
   const [citizenIdError, setCitizenIdError] = useState<string>();
+  const [robloxLink, setRobloxLink] = useState<{ user_id: number | null; username: string | null }>({ user_id: null, username: null });
+  const [linkCode, setLinkCode] = useState<string | null>(null);
+  const [generatingCode, setGeneratingCode] = useState(false);
+
+  const loadRobloxLink = async (profileId: string) => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('roblox_user_id, roblox_username')
+      .eq('id', profileId)
+      .single();
+    if (data) setRobloxLink({ user_id: (data as any).roblox_user_id ?? null, username: (data as any).roblox_username ?? null });
+  };
+
+  const generateLinkCode = async () => {
+    if (!user) return;
+    setGeneratingCode(true);
+    try {
+      const code = Array.from({ length: 6 }, () =>
+        'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]
+      ).join('');
+      const { error } = await supabase.from('roblox_link_requests').insert({
+        profile_id: user.profileId,
+        code,
+      });
+      if (error) {
+        toast.error('Failed to generate code');
+      } else {
+        setLinkCode(code);
+        toast.success('Code generated! Use it in Roblox within 15 minutes.');
+      }
+    } finally {
+      setGeneratingCode(false);
+    }
+  };
+
+  const unlinkRoblox = async () => {
+    if (!user) return;
+    const { error } = await supabase
+      .from('profiles')
+      .update({ roblox_user_id: null, roblox_username: null })
+      .eq('id', user.profileId);
+    if (error) {
+      toast.error('Failed to unlink');
+    } else {
+      setRobloxLink({ user_id: null, username: null });
+      setLinkCode(null);
+      toast.success('Roblox account unlinked');
+    }
+  };
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
