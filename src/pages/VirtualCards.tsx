@@ -8,7 +8,7 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, importBankByApiKey, withdrawFromImportedBank, depositToImportedBank, IMPORTED_BANK_PREFIXES, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
+import { getBanks, createBank, deleteBank, importBankByApiKey, withdrawFromImportedBank, depositToImportedBank, updateBank, IMPORTED_BANK_PREFIXES, SUPPORTED_BANK_CLUBS, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
@@ -76,6 +76,10 @@ const VirtualCards = () => {
   const [bankFundsModal, setBankFundsModal] = useState<{ bank: Bank; mode: 'withdraw' | 'deposit' } | null>(null);
   const [bankFundsAmount, setBankFundsAmount] = useState('');
   const [isProcessingBankFunds, setIsProcessingBankFunds] = useState(false);
+  const [editBankNameId, setEditBankNameId] = useState<string | null>(null);
+  const [editBankNameValue, setEditBankNameValue] = useState('');
+  const [editBankIncomeId, setEditBankIncomeId] = useState<string | null>(null);
+  const [editBankIncomeValue, setEditBankIncomeValue] = useState('');
   const [profileId, setProfileId] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [clubName, setClubName] = useState('');
@@ -1608,7 +1612,7 @@ const VirtualCards = () => {
               </Label>
               <Input
                 id="importBankKey"
-                placeholder="cc_live_PD100000B"
+                placeholder="Enter your API key"
                 value={importBankKey}
                 onChange={(e) => {
                   setImportBankKey(e.target.value);
@@ -1627,20 +1631,17 @@ const VirtualCards = () => {
             </div>
 
             <div className="p-4 rounded-xl bg-muted/50 space-y-2">
-              <p className="text-sm font-medium text-foreground">Supported prefixes</p>
+              <p className="text-sm font-medium text-foreground">Supported Clubs</p>
               <div className="flex flex-wrap gap-1.5">
-                {IMPORTED_BANK_PREFIXES.map((p) => (
+                {SUPPORTED_BANK_CLUBS.map(({ prefix, club }) => (
                   <span
-                    key={p}
-                    className="text-xs font-mono bg-background border rounded-md px-2 py-0.5 text-foreground"
+                    key={prefix}
+                    className="text-xs bg-background border rounded-md px-2 py-0.5 text-foreground"
                   >
-                    {p}_
+                    {club}
                   </span>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground pt-1">
-                Format: <span className="font-mono">prefix_PD&lt;amount&gt;B</span> — e.g. <span className="font-mono">cc_live_PD100000B</span>
-              </p>
             </div>
 
             <div className="flex gap-3">
