@@ -342,6 +342,57 @@ const VirtualCards = () => {
     setDeleteBankId(null);
   };
 
+  const handleImportBank = async () => {
+    if (!profileId) return;
+    setImportBankError('');
+    setIsImportingBank(true);
+    triggerHaptic('medium');
+
+    const result = await importBankByApiKey(profileId, importBankKey);
+    if (!result.ok) {
+      setImportBankError(result.error);
+      toast.error(result.error);
+      setIsImportingBank(false);
+      return;
+    }
+
+    setBanks(prev => [result.bank, ...prev]);
+    toast.success(`${result.bank.bank_name} linked successfully`);
+    setShowImportBankModal(false);
+    setImportBankKey('');
+    setIsImportingBank(false);
+  };
+
+  const handleBankFundsSubmit = async () => {
+    if (!profileId || !bankFundsModal) return;
+    const amount = getNumericValue(bankFundsAmount);
+    if (!(amount > 0)) {
+      toast.error('Enter an amount greater than 0');
+      return;
+    }
+    setIsProcessingBankFunds(true);
+    triggerHaptic('medium');
+
+    const fn = bankFundsModal.mode === 'withdraw' ? withdrawFromImportedBank : depositToImportedBank;
+    const result = await fn(profileId, bankFundsModal.bank.id, amount);
+
+    if (!result.ok) {
+      toast.error(result.error);
+      setIsProcessingBankFunds(false);
+      return;
+    }
+
+    toast.success(
+      bankFundsModal.mode === 'withdraw'
+        ? `Withdrew $${amount.toLocaleString()} from ${bankFundsModal.bank.bank_name}`
+        : `Deposited $${amount.toLocaleString()} into ${bankFundsModal.bank.bank_name}`
+    );
+    await loadBanks(profileId);
+    setBankFundsModal(null);
+    setBankFundsAmount('');
+    setIsProcessingBankFunds(false);
+  };
+
   const handleCreateCheckout = async () => {
     if (!profileId || !checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice) return;
     
