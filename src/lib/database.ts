@@ -39,6 +39,7 @@ export interface Bank {
   is_active: boolean;
   is_imported: boolean;
   imported_balance: number;
+  daily_income: number;
 }
 
 // Supported imported-bank API key prefixes (must match exactly, case-sensitive)
@@ -57,6 +58,18 @@ const PREFIX_TO_BANK_NAME: Record<string, string> = {
   mlc_live: 'MLC Bank',
   iq_live: 'IQ Bank',
 };
+
+// Human-readable club/region for each supported prefix (shown in the UI)
+export const SUPPORTED_BANK_CLUBS: { prefix: string; club: string }[] = [
+  { prefix: 'cc_live',  club: 'CC City' },
+  { prefix: 'adb_live', club: 'ADB City' },
+  { prefix: 'iq_live',  club: 'IQ City' },
+  { prefix: 'qi_live',  club: 'QI City' },
+  { prefix: 'bcc_live', club: 'BCC City' },
+  { prefix: 'huz_live', club: 'Huz City' },
+  { prefix: 'cv_live',  club: 'CV City' },
+  { prefix: 'mlc_live', club: 'MLC City' },
+];
 
 export interface ParsedBankKey {
   prefix: string;
