@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet, Calendar } from 'lucide-react';
 import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
 import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
@@ -8,7 +8,7 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, importBankByApiKey, withdrawFromImportedBank, depositToImportedBank, IMPORTED_BANK_PREFIXES, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
+import { getBanks, createBank, deleteBank, importBankByApiKey, withdrawFromImportedBank, depositToImportedBank, updateBank, IMPORTED_BANK_PREFIXES, SUPPORTED_BANK_CLUBS, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
@@ -76,6 +76,10 @@ const VirtualCards = () => {
   const [bankFundsModal, setBankFundsModal] = useState<{ bank: Bank; mode: 'withdraw' | 'deposit' } | null>(null);
   const [bankFundsAmount, setBankFundsAmount] = useState('');
   const [isProcessingBankFunds, setIsProcessingBankFunds] = useState(false);
+  const [editBankNameId, setEditBankNameId] = useState<string | null>(null);
+  const [editBankNameValue, setEditBankNameValue] = useState('');
+  const [editBankIncomeId, setEditBankIncomeId] = useState<string | null>(null);
+  const [editBankIncomeValue, setEditBankIncomeValue] = useState('');
   const [profileId, setProfileId] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [clubName, setClubName] = useState('');
@@ -398,6 +402,42 @@ const VirtualCards = () => {
     setBankFundsModal(null);
     setBankFundsAmount('');
     setIsProcessingBankFunds(false);
+  };
+
+  const handleSaveBankName = async (bankId: string) => {
+    const trimmed = editBankNameValue.trim();
+    if (!trimmed) {
+      toast.error('Name cannot be empty');
+      return;
+    }
+    triggerHaptic('light');
+    const updated = await updateBank(bankId, { bank_name: trimmed });
+    if (!updated) {
+      toast.error('Failed to update name');
+      return;
+    }
+    setBanks(prev => prev.map(b => (b.id === bankId ? { ...b, bank_name: updated.bank_name } : b)));
+    setEditBankNameId(null);
+    setEditBankNameValue('');
+    toast.success('Bank name updated');
+  };
+
+  const handleSaveBankIncome = async (bankId: string) => {
+    const value = getNumericValue(editBankIncomeValue);
+    if (!Number.isFinite(value) || value < 0) {
+      toast.error('Enter a valid amount');
+      return;
+    }
+    triggerHaptic('light');
+    const updated = await updateBank(bankId, { daily_income: value });
+    if (!updated) {
+      toast.error('Failed to update daily income');
+      return;
+    }
+    setBanks(prev => prev.map(b => (b.id === bankId ? { ...b, daily_income: updated.daily_income } : b)));
+    setEditBankIncomeId(null);
+    setEditBankIncomeValue('');
+    toast.success('Daily income updated');
   };
 
   const handleCreateCheckout = async () => {
@@ -932,8 +972,48 @@ const VirtualCards = () => {
                             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
                               <Building2 className="w-5 h-5" />
                             </div>
-                            <div>
-                              <p className="font-bold text-lg">{bank.bank_name}</p>
+                            <div className="flex-1 min-w-0">
+                              {editBankNameId === bank.id ? (
+                                <div className="flex items-center gap-1">
+                                  <Input
+                                    autoFocus
+                                    value={editBankNameValue}
+                                    onChange={(e) => setEditBankNameValue(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') handleSaveBankName(bank.id);
+                                      if (e.key === 'Escape') {
+                                        setEditBankNameId(null);
+                                        setEditBankNameValue('');
+                                      }
+                                    }}
+                                    className="h-8 rounded-md bg-white/20 border-white/30 text-white placeholder:text-white/60 text-base font-bold"
+                                    maxLength={50}
+                                  />
+                                  <HapticButton
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-white hover:bg-white/20 rounded-full h-7 w-7 flex-shrink-0"
+                                    onClick={() => handleSaveBankName(bank.id)}
+                                  >
+                                    <Check className="w-4 h-4" />
+                                  </HapticButton>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-bold text-lg truncate">{bank.bank_name}</p>
+                                  <HapticButton
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-white/80 hover:text-white hover:bg-white/20 rounded-full h-6 w-6 flex-shrink-0"
+                                    onClick={() => {
+                                      setEditBankNameId(bank.id);
+                                      setEditBankNameValue(bank.bank_name);
+                                    }}
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </HapticButton>
+                                </div>
+                              )}
                               <p className="text-xs opacity-75">
                                 {isImported ? 'Imported via API' : 'Custom Bank'}
                               </p>
@@ -961,14 +1041,66 @@ const VirtualCards = () => {
 
                         {isImported ? (
                           <div className="space-y-3">
-                            {/* Imported bank balance */}
-                            <div className="bg-white/10 rounded-xl p-4">
-                              <p className="text-xs opacity-75 uppercase mb-1 flex items-center gap-1">
-                                <Wallet className="w-3 h-3" /> Available Balance
-                              </p>
-                              <p className="text-2xl font-bold tabular-nums">
-                                ${Number(bank.imported_balance).toLocaleString()}
-                              </p>
+                            {/* Imported bank balance + daily income */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="bg-white/10 rounded-xl p-3">
+                                <p className="text-[10px] opacity-75 uppercase mb-1 flex items-center gap-1">
+                                  <Wallet className="w-3 h-3" /> Balance
+                                </p>
+                                <p className="text-xl font-bold tabular-nums truncate">
+                                  ${Number(bank.imported_balance).toLocaleString()}
+                                </p>
+                              </div>
+                              <div className="bg-white/10 rounded-xl p-3">
+                                <p className="text-[10px] opacity-75 uppercase mb-1 flex items-center justify-between gap-1">
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="w-3 h-3" /> Daily Income
+                                  </span>
+                                  {editBankIncomeId !== bank.id && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditBankIncomeId(bank.id);
+                                        setEditBankIncomeValue(String(bank.daily_income ?? 0));
+                                      }}
+                                      className="text-white/80 hover:text-white"
+                                      aria-label="Edit daily income"
+                                    >
+                                      <Pencil className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </p>
+                                {editBankIncomeId === bank.id ? (
+                                  <div className="flex items-center gap-1">
+                                    <Input
+                                      autoFocus
+                                      inputMode="decimal"
+                                      value={editBankIncomeValue}
+                                      onChange={(e) => setEditBankIncomeValue(formatNumberWithCommas(e.target.value))}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') handleSaveBankIncome(bank.id);
+                                        if (e.key === 'Escape') {
+                                          setEditBankIncomeId(null);
+                                          setEditBankIncomeValue('');
+                                        }
+                                      }}
+                                      className="h-7 rounded-md bg-white/20 border-white/30 text-white text-base font-bold tabular-nums px-2"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveBankIncome(bank.id)}
+                                      className="text-white"
+                                      aria-label="Save"
+                                    >
+                                      <Check className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <p className="text-xl font-bold tabular-nums truncate">
+                                    ${Number(bank.daily_income ?? 0).toLocaleString()}
+                                  </p>
+                                )}
+                              </div>
                             </div>
 
                             {/* API Key (read-only) */}
@@ -1608,7 +1740,7 @@ const VirtualCards = () => {
               </Label>
               <Input
                 id="importBankKey"
-                placeholder="cc_live_PD100000B"
+                placeholder="Enter your API key"
                 value={importBankKey}
                 onChange={(e) => {
                   setImportBankKey(e.target.value);
@@ -1627,20 +1759,17 @@ const VirtualCards = () => {
             </div>
 
             <div className="p-4 rounded-xl bg-muted/50 space-y-2">
-              <p className="text-sm font-medium text-foreground">Supported prefixes</p>
+              <p className="text-sm font-medium text-foreground">Supported Clubs</p>
               <div className="flex flex-wrap gap-1.5">
-                {IMPORTED_BANK_PREFIXES.map((p) => (
+                {SUPPORTED_BANK_CLUBS.map(({ prefix, club }) => (
                   <span
-                    key={p}
-                    className="text-xs font-mono bg-background border rounded-md px-2 py-0.5 text-foreground"
+                    key={prefix}
+                    className="text-xs bg-background border rounded-md px-2 py-0.5 text-foreground"
                   >
-                    {p}_
+                    {club}
                   </span>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground pt-1">
-                Format: <span className="font-mono">prefix_PD&lt;amount&gt;B</span> — e.g. <span className="font-mono">cc_live_PD100000B</span>
-              </p>
             </div>
 
             <div className="flex gap-3">

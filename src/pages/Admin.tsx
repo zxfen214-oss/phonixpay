@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
+import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
@@ -81,6 +82,14 @@ const Admin = () => {
     scheduled_at: '',
   });
 
+  // Bank management state
+  const [adminBanks, setAdminBanks] = useState<(Bank & { owner_username: string | null })[]>([]);
+  const [bankSearch, setBankSearch] = useState('');
+  const [editBankId, setEditBankId] = useState<string | null>(null);
+  const [editBankName, setEditBankName] = useState('');
+  const [editBankBalance, setEditBankBalance] = useState('');
+  const [editBankDailyIncome, setEditBankDailyIncome] = useState('');
+
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (!storedUser) {
@@ -118,7 +127,42 @@ const Admin = () => {
     if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
     if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
     if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
+
+    const banksData = await getAllImportedBanks();
+    setAdminBanks(banksData);
+
     setLoading(false);
+  };
+
+  const handleAdminSaveBank = async (bankId: string) => {
+    const trimmedName = editBankName.trim();
+    const balance = parseFloat(editBankBalance.replace(/,/g, ''));
+    const income = parseFloat(editBankDailyIncome.replace(/,/g, ''));
+    if (!trimmedName) { toast.error('Bank name is required'); return; }
+    if (!Number.isFinite(balance) || balance < 0) { toast.error('Invalid balance'); return; }
+    if (!Number.isFinite(income) || income < 0) { toast.error('Invalid daily income'); return; }
+
+    const updated = await updateBank(bankId, {
+      bank_name: trimmedName,
+      imported_balance: balance,
+      daily_income: income,
+    });
+    if (!updated) { toast.error('Failed to update bank'); return; }
+
+    triggerHaptic('success');
+    toast.success('Bank updated');
+    setAdminBanks(prev => prev.map(b => (b.id === bankId
+      ? { ...b, bank_name: updated.bank_name, imported_balance: updated.imported_balance, daily_income: updated.daily_income }
+      : b)));
+    setEditBankId(null);
+  };
+
+  const handleAdminDeleteBank = async (bankId: string) => {
+    const ok = await deleteBank(bankId);
+    if (!ok) { toast.error('Failed to delete bank'); return; }
+    triggerHaptic('success');
+    toast.success('Bank removed');
+    setAdminBanks(prev => prev.filter(b => b.id !== bankId));
   };
 
   const handleSaveRegion = async (profileId: string, newRegion: string) => {
@@ -290,6 +334,7 @@ const Admin = () => {
         <Tabs defaultValue="users" className="space-y-4">
           <TabsList className="w-full">
             <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
+            <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
           </TabsList>
@@ -497,6 +542,132 @@ const Admin = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* Banks Tab */}
+          <TabsContent value="banks" className="space-y-4">
+            <div className="relative animate-fade-in-up">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by bank name or owner..."
+                value={bankSearch}
+                onChange={(e) => setBankSearch(e.target.value)}
+                className="pl-10 h-12 rounded-xl glass-card border-border/50"
+              />
+            </div>
+
+            {adminBanks.length === 0 ? (
+              <div className="text-center py-12 glass-card rounded-xl">
+                <Building2 className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
+                <p className="text-sm text-muted-foreground">No imported banks yet</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {adminBanks
+                  .filter(b => {
+                    const q = bankSearch.toLowerCase();
+                    return !q
+                      || b.bank_name.toLowerCase().includes(q)
+                      || (b.owner_username ?? '').toLowerCase().includes(q);
+                  })
+                  .map((bank) => (
+                    <div key={bank.id} className="glass-card rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-11 h-11 rounded-xl bg-indigo-500/10 flex items-center justify-center flex-shrink-0">
+                            <Building2 className="w-5 h-5 text-indigo-500" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-foreground text-sm truncate">{bank.bank_name}</p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              @{bank.owner_username ?? 'unknown'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <HapticButton
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-full"
+                            onClick={() => {
+                              if (editBankId === bank.id) {
+                                setEditBankId(null);
+                              } else {
+                                setEditBankId(bank.id);
+                                setEditBankName(bank.bank_name);
+                                setEditBankBalance(String(bank.imported_balance ?? 0));
+                                setEditBankDailyIncome(String(bank.daily_income ?? 0));
+                              }
+                            }}
+                          >
+                            <Edit className={`w-4 h-4 ${editBankId === bank.id ? 'text-primary' : 'text-muted-foreground'}`} />
+                          </HapticButton>
+                          <HapticButton
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-full"
+                            onClick={() => handleAdminDeleteBank(bank.id)}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </HapticButton>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 text-xs">
+                        <span className="px-2 py-1 rounded-lg bg-muted text-muted-foreground flex items-center gap-1">
+                          <Wallet className="w-3 h-3" />
+                          ${formatNumberWithCommas(Number(bank.imported_balance).toString())}
+                        </span>
+                        <span className="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          ${formatNumberWithCommas(Number(bank.daily_income ?? 0).toString())} / day
+                        </span>
+                      </div>
+
+                      {editBankId === bank.id && (
+                        <div className="space-y-3 pt-2 border-t border-border/50">
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-muted-foreground">Bank Name</label>
+                            <Input
+                              value={editBankName}
+                              onChange={e => setEditBankName(e.target.value)}
+                              className="h-10 rounded-xl"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                              <Wallet className="w-3 h-3" /> Balance
+                            </label>
+                            <Input
+                              value={editBankBalance}
+                              onChange={e => setEditBankBalance(e.target.value)}
+                              className="h-10 rounded-xl"
+                              inputMode="decimal"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                              <Calendar className="w-3 h-3" /> Daily Income
+                            </label>
+                            <Input
+                              value={editBankDailyIncome}
+                              onChange={e => setEditBankDailyIncome(e.target.value)}
+                              className="h-10 rounded-xl"
+                              inputMode="decimal"
+                            />
+                          </div>
+                          <HapticButton
+                            className="w-full h-10 rounded-xl gap-2"
+                            onClick={() => handleAdminSaveBank(bank.id)}
+                          >
+                            <Save className="w-4 h-4" /> Save
+                          </HapticButton>
+                        </div>
+                      )}
+                    </div>
+                  ))}
               </div>
             )}
           </TabsContent>

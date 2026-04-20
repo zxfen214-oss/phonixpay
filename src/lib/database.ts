@@ -39,6 +39,7 @@ export interface Bank {
   is_active: boolean;
   is_imported: boolean;
   imported_balance: number;
+  daily_income: number;
 }
 
 // Supported imported-bank API key prefixes (must match exactly, case-sensitive)
@@ -57,6 +58,18 @@ const PREFIX_TO_BANK_NAME: Record<string, string> = {
   mlc_live: 'MLC Bank',
   iq_live: 'IQ Bank',
 };
+
+// Human-readable club/region for each supported prefix (shown in the UI)
+export const SUPPORTED_BANK_CLUBS: { prefix: string; club: string }[] = [
+  { prefix: 'cc_live',  club: 'CC City' },
+  { prefix: 'adb_live', club: 'ADB City' },
+  { prefix: 'iq_live',  club: 'IQ City' },
+  { prefix: 'qi_live',  club: 'QI City' },
+  { prefix: 'bcc_live', club: 'BCC City' },
+  { prefix: 'huz_live', club: 'Huz City' },
+  { prefix: 'cv_live',  club: 'CV City' },
+  { prefix: 'mlc_live', club: 'MLC City' },
+];
 
 export interface ParsedBankKey {
   prefix: string;
@@ -371,6 +384,51 @@ export async function deleteBank(bankId: string): Promise<boolean> {
   }
 
   return true;
+}
+
+/**
+ * Update mutable fields on a bank (name, daily income, balance).
+ * Used by both the bank owner (name, daily income) and admins (everything).
+ */
+export async function updateBank(
+  bankId: string,
+  updates: Partial<Pick<Bank, 'bank_name' | 'daily_income' | 'imported_balance'>>
+): Promise<Bank | null> {
+  const { data, error } = await supabase
+    .from('banks')
+    .update(updates as any)
+    .eq('id', bankId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error updating bank:', error);
+    return null;
+  }
+
+  return data as Bank;
+}
+
+/**
+ * Admin-only: fetch every imported bank across all users with the owner's
+ * username attached for display.
+ */
+export async function getAllImportedBanks(): Promise<(Bank & { owner_username: string | null })[]> {
+  const { data, error } = await supabase
+    .from('banks')
+    .select('*, profiles:profile_id ( username )')
+    .eq('is_imported', true)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching all imported banks:', error);
+    return [];
+  }
+
+  return (data || []).map((row: any) => ({
+    ...row,
+    owner_username: row.profiles?.username ?? null,
+  })) as (Bank & { owner_username: string | null })[];
 }
 
 /**
