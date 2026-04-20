@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
+import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
 
@@ -81,6 +82,14 @@ const Admin = () => {
     scheduled_at: '',
   });
 
+  // Bank management state
+  const [adminBanks, setAdminBanks] = useState<(Bank & { owner_username: string | null })[]>([]);
+  const [bankSearch, setBankSearch] = useState('');
+  const [editBankId, setEditBankId] = useState<string | null>(null);
+  const [editBankName, setEditBankName] = useState('');
+  const [editBankBalance, setEditBankBalance] = useState('');
+  const [editBankDailyIncome, setEditBankDailyIncome] = useState('');
+
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (!storedUser) {
@@ -118,7 +127,42 @@ const Admin = () => {
     if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
     if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
     if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
+
+    const banksData = await getAllImportedBanks();
+    setAdminBanks(banksData);
+
     setLoading(false);
+  };
+
+  const handleAdminSaveBank = async (bankId: string) => {
+    const trimmedName = editBankName.trim();
+    const balance = parseFloat(editBankBalance.replace(/,/g, ''));
+    const income = parseFloat(editBankDailyIncome.replace(/,/g, ''));
+    if (!trimmedName) { toast.error('Bank name is required'); return; }
+    if (!Number.isFinite(balance) || balance < 0) { toast.error('Invalid balance'); return; }
+    if (!Number.isFinite(income) || income < 0) { toast.error('Invalid daily income'); return; }
+
+    const updated = await updateBank(bankId, {
+      bank_name: trimmedName,
+      imported_balance: balance,
+      daily_income: income,
+    });
+    if (!updated) { toast.error('Failed to update bank'); return; }
+
+    triggerHaptic('success');
+    toast.success('Bank updated');
+    setAdminBanks(prev => prev.map(b => (b.id === bankId
+      ? { ...b, bank_name: updated.bank_name, imported_balance: updated.imported_balance, daily_income: updated.daily_income }
+      : b)));
+    setEditBankId(null);
+  };
+
+  const handleAdminDeleteBank = async (bankId: string) => {
+    const ok = await deleteBank(bankId);
+    if (!ok) { toast.error('Failed to delete bank'); return; }
+    triggerHaptic('success');
+    toast.success('Bank removed');
+    setAdminBanks(prev => prev.filter(b => b.id !== bankId));
   };
 
   const handleSaveRegion = async (profileId: string, newRegion: string) => {
