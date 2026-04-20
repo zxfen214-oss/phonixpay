@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet } from 'lucide-react';
 import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
 import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
@@ -8,7 +8,8 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
+import { getBanks, createBank, deleteBank, importBankByApiKey, withdrawFromImportedBank, depositToImportedBank, IMPORTED_BANK_PREFIXES, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
+import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
@@ -68,6 +69,13 @@ const VirtualCards = () => {
   const [createNickname, setCreateNickname] = useState('');
   const [bankNameInput, setBankNameInput] = useState('');
   const [isCreatingBank, setIsCreatingBank] = useState(false);
+  const [showImportBankModal, setShowImportBankModal] = useState(false);
+  const [importBankKey, setImportBankKey] = useState('');
+  const [importBankError, setImportBankError] = useState('');
+  const [isImportingBank, setIsImportingBank] = useState(false);
+  const [bankFundsModal, setBankFundsModal] = useState<{ bank: Bank; mode: 'withdraw' | 'deposit' } | null>(null);
+  const [bankFundsAmount, setBankFundsAmount] = useState('');
+  const [isProcessingBankFunds, setIsProcessingBankFunds] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [clubName, setClubName] = useState('');
@@ -341,6 +349,57 @@ const VirtualCards = () => {
     setDeleteBankId(null);
   };
 
+  const handleImportBank = async () => {
+    if (!profileId) return;
+    setImportBankError('');
+    setIsImportingBank(true);
+    triggerHaptic('medium');
+
+    const result = await importBankByApiKey(profileId, importBankKey);
+    if (result.ok === false) {
+      setImportBankError(result.error);
+      toast.error(result.error);
+      setIsImportingBank(false);
+      return;
+    }
+
+    setBanks(prev => [result.bank, ...prev]);
+    toast.success(`${result.bank.bank_name} linked successfully`);
+    setShowImportBankModal(false);
+    setImportBankKey('');
+    setIsImportingBank(false);
+  };
+
+  const handleBankFundsSubmit = async () => {
+    if (!profileId || !bankFundsModal) return;
+    const amount = getNumericValue(bankFundsAmount);
+    if (!(amount > 0)) {
+      toast.error('Enter an amount greater than 0');
+      return;
+    }
+    setIsProcessingBankFunds(true);
+    triggerHaptic('medium');
+
+    const fn = bankFundsModal.mode === 'withdraw' ? withdrawFromImportedBank : depositToImportedBank;
+    const result = await fn(profileId, bankFundsModal.bank.id, amount);
+
+    if (result.ok === false) {
+      toast.error(result.error);
+      setIsProcessingBankFunds(false);
+      return;
+    }
+
+    toast.success(
+      bankFundsModal.mode === 'withdraw'
+        ? `Withdrew $${amount.toLocaleString()} from ${bankFundsModal.bank.bank_name}`
+        : `Deposited $${amount.toLocaleString()} into ${bankFundsModal.bank.bank_name}`
+    );
+    await loadBanks(profileId);
+    setBankFundsModal(null);
+    setBankFundsAmount('');
+    setIsProcessingBankFunds(false);
+  };
+
   const handleCreateCheckout = async () => {
     if (!profileId || !checkoutProductName.trim() || !checkoutStoreName.trim() || !checkoutPrice) return;
     
@@ -540,14 +599,26 @@ const VirtualCards = () => {
               </>
             )}
             {activeTab === 'banks' && (
-              <HapticButton 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => setShowCreateBankModal(true)} 
-                className="rounded-full"
-              >
-                <Plus className="w-5 h-5" />
-              </HapticButton>
+              <>
+                <HapticButton
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowImportBankModal(true)}
+                  className="rounded-full"
+                  title="Import bank via API key"
+                >
+                  <Download className="w-5 h-5" />
+                </HapticButton>
+                <HapticButton
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowCreateBankModal(true)}
+                  className="rounded-full"
+                  title="Create custom bank"
+                >
+                  <Plus className="w-5 h-5" />
+                </HapticButton>
+              </>
             )}
             {activeTab === 'checkout' && (
               <HapticButton 
@@ -820,26 +891,42 @@ const VirtualCards = () => {
                   <Building2 className="w-10 h-10 text-muted-foreground" />
                 </div>
                 <p className="font-semibold text-foreground">No Banks</p>
-                <p className="text-sm text-muted-foreground mt-1 mb-6">Create your first bank to get API keys</p>
-                <HapticButton 
-                  className="gradient-primary rounded-xl px-6 h-12"
-                  onClick={() => setShowCreateBankModal(true)}
-                >
-                  <Plus className="w-5 h-5 mr-2" />
-                  Create Bank
-                </HapticButton>
+                <p className="text-sm text-muted-foreground mt-1 mb-6">
+                  Import a bank with an API key, or create your own
+                </p>
+                <div className="flex gap-2 justify-center">
+                  <HapticButton
+                    className="gradient-primary rounded-xl px-6 h-12"
+                    onClick={() => setShowImportBankModal(true)}
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    Import Bank
+                  </HapticButton>
+                  <HapticButton
+                    variant="outline"
+                    className="rounded-xl px-6 h-12"
+                    onClick={() => setShowCreateBankModal(true)}
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Create
+                  </HapticButton>
+                </div>
               </div>
             ) : (
               <div className="space-y-4">
                 {banks.map((bank, index) => {
                   const isRevealed = revealedBanks.has(bank.id);
+                  const isImported = bank.is_imported;
+                  const gradient = isImported
+                    ? 'from-indigo-600 to-violet-800'
+                    : 'from-emerald-600 to-teal-800';
                   return (
-                    <div 
-                      key={bank.id} 
+                    <div
+                      key={bank.id}
                       className="animate-fade-in-up"
                       style={{ animationDelay: `${index * 0.1}s` }}
                     >
-                      <div className="rounded-2xl p-5 bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl">
+                      <div className={`rounded-2xl p-5 bg-gradient-to-br ${gradient} text-white shadow-xl`}>
                         <div className="flex items-start justify-between mb-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
@@ -847,20 +934,22 @@ const VirtualCards = () => {
                             </div>
                             <div>
                               <p className="font-bold text-lg">{bank.bank_name}</p>
-                              <p className="text-xs opacity-75">Custom Bank</p>
+                              <p className="text-xs opacity-75">
+                                {isImported ? 'Imported via API' : 'Custom Bank'}
+                              </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-1">
-                            <HapticButton 
-                              variant="ghost" 
+                            <HapticButton
+                              variant="ghost"
                               size="icon"
                               className="text-white hover:bg-white/20 rounded-full h-8 w-8"
                               onClick={() => toggleBankReveal(bank.id)}
                             >
                               {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </HapticButton>
-                            <HapticButton 
-                              variant="ghost" 
+                            <HapticButton
+                              variant="ghost"
                               size="icon"
                               className="text-white hover:bg-white/20 rounded-full h-8 w-8"
                               onClick={() => setDeleteBankId(bank.id)}
@@ -870,105 +959,174 @@ const VirtualCards = () => {
                           </div>
                         </div>
 
-                        <div className="space-y-3">
-                          {/* API Key */}
-                          <div>
-                            <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
-                            <div 
-                              className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                              onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
-                            >
-                              <Key className="w-4 h-4 opacity-75" />
-                              <p className="font-mono text-sm flex-1 truncate">
-                                {isRevealed ? bank.api_key : '••••••••••••••••••••••••••••••••'}
+                        {isImported ? (
+                          <div className="space-y-3">
+                            {/* Imported bank balance */}
+                            <div className="bg-white/10 rounded-xl p-4">
+                              <p className="text-xs opacity-75 uppercase mb-1 flex items-center gap-1">
+                                <Wallet className="w-3 h-3" /> Available Balance
                               </p>
-                              {isRevealed && (
-                                copiedField === `api_${bank.id}` ? (
-                                  <Check className="w-4 h-4 text-green-300" />
-                                ) : (
-                                  <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
-                                )
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Secret Key */}
-                          <div>
-                            <p className="text-xs opacity-75 uppercase mb-1">Secret Key</p>
-                            <div 
-                              className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                              onClick={() => isRevealed && copyToClipboard(bank.secret_key, `secret_${bank.id}`)}
-                            >
-                              <Key className="w-4 h-4 opacity-75" />
-                              <p className="font-mono text-sm flex-1 truncate">
-                                {isRevealed ? bank.secret_key : '••••••••••••••••••••••••••••••••'}
+                              <p className="text-2xl font-bold tabular-nums">
+                                ${Number(bank.imported_balance).toLocaleString()}
                               </p>
-                              {isRevealed && (
-                                copiedField === `secret_${bank.id}` ? (
-                                  <Check className="w-4 h-4 text-green-300" />
-                                ) : (
-                                  <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
-                                )
-                              )}
                             </div>
-                          </div>
 
-                          {/* Expiry & CVV */}
-                          <div className="flex gap-4">
-                            <div className="flex-1">
-                              <p className="text-xs opacity-75 uppercase mb-1">Expiry Date</p>
-                              <div 
+                            {/* API Key (read-only) */}
+                            <div>
+                              <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
+                              <div
                                 className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                                onClick={() => isRevealed && copyToClipboard(bank.expiry_date, `exp_${bank.id}`)}
+                                onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
                               >
-                                <p className="font-mono text-sm">
-                                  {isRevealed ? bank.expiry_date : '••/••'}
+                                <Key className="w-4 h-4 opacity-75" />
+                                <p className="font-mono text-sm flex-1 truncate">
+                                  {isRevealed ? bank.api_key : '••••••••••••••••••••••••'}
                                 </p>
                                 {isRevealed && (
-                                  copiedField === `exp_${bank.id}` ? (
-                                    <Check className="w-3 h-3 text-green-300" />
+                                  copiedField === `api_${bank.id}` ? (
+                                    <Check className="w-4 h-4 text-green-300" />
                                   ) : (
-                                    <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
                                   )
                                 )}
                               </div>
                             </div>
-                            <div className="flex-1">
-                              <p className="text-xs opacity-75 uppercase mb-1">CVV</p>
-                              <div 
-                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                                onClick={() => isRevealed && copyToClipboard(bank.cvv, `cvv_${bank.id}`)}
+
+                            {/* Withdraw / Deposit actions */}
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                              <HapticButton
+                                className="bg-white text-indigo-700 hover:bg-white/90 rounded-xl h-11 font-semibold"
+                                onClick={() => {
+                                  setBankFundsModal({ bank, mode: 'withdraw' });
+                                  setBankFundsAmount('');
+                                }}
                               >
-                                <p className="font-mono text-sm">
-                                  {isRevealed ? bank.cvv : '•••'}
+                                <ArrowDownToLine className="w-4 h-4 mr-1.5" />
+                                Withdraw
+                              </HapticButton>
+                              <HapticButton
+                                className="bg-white/20 text-white hover:bg-white/30 rounded-xl h-11 font-semibold border border-white/30"
+                                onClick={() => {
+                                  setBankFundsModal({ bank, mode: 'deposit' });
+                                  setBankFundsAmount('');
+                                }}
+                              >
+                                <ArrowUpFromLine className="w-4 h-4 mr-1.5" />
+                                Deposit
+                              </HapticButton>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {/* API Key */}
+                            <div>
+                              <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
+                              <div
+                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
+                              >
+                                <Key className="w-4 h-4 opacity-75" />
+                                <p className="font-mono text-sm flex-1 truncate">
+                                  {isRevealed ? bank.api_key : '••••••••••••••••••••••••••••••••'}
                                 </p>
                                 {isRevealed && (
-                                  copiedField === `cvv_${bank.id}` ? (
-                                    <Check className="w-3 h-3 text-green-300" />
+                                  copiedField === `api_${bank.id}` ? (
+                                    <Check className="w-4 h-4 text-green-300" />
                                   ) : (
-                                    <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
                                   )
                                 )}
                               </div>
                             </div>
+
+                            {/* Secret Key */}
+                            <div>
+                              <p className="text-xs opacity-75 uppercase mb-1">Secret Key</p>
+                              <div
+                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                onClick={() => isRevealed && bank.secret_key && copyToClipboard(bank.secret_key, `secret_${bank.id}`)}
+                              >
+                                <Key className="w-4 h-4 opacity-75" />
+                                <p className="font-mono text-sm flex-1 truncate">
+                                  {isRevealed ? (bank.secret_key ?? '—') : '••••••••••••••••••••••••••••••••'}
+                                </p>
+                                {isRevealed && (
+                                  copiedField === `secret_${bank.id}` ? (
+                                    <Check className="w-4 h-4 text-green-300" />
+                                  ) : (
+                                    <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
+                                  )
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Expiry & CVV */}
+                            <div className="flex gap-4">
+                              <div className="flex-1">
+                                <p className="text-xs opacity-75 uppercase mb-1">Expiry Date</p>
+                                <div
+                                  className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                  onClick={() => isRevealed && bank.expiry_date && copyToClipboard(bank.expiry_date, `exp_${bank.id}`)}
+                                >
+                                  <p className="font-mono text-sm">
+                                    {isRevealed ? (bank.expiry_date ?? '—') : '••/••'}
+                                  </p>
+                                  {isRevealed && (
+                                    copiedField === `exp_${bank.id}` ? (
+                                      <Check className="w-3 h-3 text-green-300" />
+                                    ) : (
+                                      <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-xs opacity-75 uppercase mb-1">CVV</p>
+                                <div
+                                  className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                  onClick={() => isRevealed && bank.cvv && copyToClipboard(bank.cvv, `cvv_${bank.id}`)}
+                                >
+                                  <p className="font-mono text-sm">
+                                    {isRevealed ? (bank.cvv ?? '—') : '•••'}
+                                  </p>
+                                  {isRevealed && (
+                                    copiedField === `cvv_${bank.id}` ? (
+                                      <Check className="w-3 h-3 text-green-300" />
+                                    ) : (
+                                      <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground mt-2 px-2">
-                        Created {new Date(bank.created_at).toLocaleDateString()}
+                        {isImported ? 'Imported' : 'Created'} {new Date(bank.created_at).toLocaleDateString()}
                       </p>
                     </div>
                   );
                 })}
 
-                <HapticButton 
-                  variant="outline"
-                  className="w-full h-14 rounded-2xl glass-card border-dashed"
-                  onClick={() => setShowCreateBankModal(true)}
-                >
-                  <Plus className="w-5 h-5 mr-2" />
-                  Create Bank
-                </HapticButton>
+                <div className="grid grid-cols-2 gap-2">
+                  <HapticButton
+                    variant="outline"
+                    className="h-14 rounded-2xl glass-card border-dashed"
+                    onClick={() => setShowImportBankModal(true)}
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    Import Bank
+                  </HapticButton>
+                  <HapticButton
+                    variant="outline"
+                    className="h-14 rounded-2xl glass-card border-dashed"
+                    onClick={() => setShowCreateBankModal(true)}
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Create Bank
+                  </HapticButton>
+                </div>
               </div>
             )}
           </TabsContent>
@@ -1416,6 +1574,168 @@ const VirtualCards = () => {
             >
               Close
             </HapticButton>
+          </div>
+        </div>
+      )}
+
+      {/* Import Bank Modal */}
+      {showImportBankModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setShowImportBankModal(false);
+            setImportBankKey('');
+            setImportBankError('');
+          }}
+        >
+          <div
+            className="bg-background rounded-2xl p-6 w-full max-w-md space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-indigo-500/10 flex items-center justify-center mb-4">
+                <Download className="w-8 h-8 text-indigo-500" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Import Bank</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Link an existing bank using its API key
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="importBankKey" className="text-sm font-medium">
+                API Key
+              </Label>
+              <Input
+                id="importBankKey"
+                placeholder="cc_live_PD100000B"
+                value={importBankKey}
+                onChange={(e) => {
+                  setImportBankKey(e.target.value);
+                  if (importBankError) setImportBankError('');
+                }}
+                className="h-12 rounded-xl font-mono text-sm"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {importBankError && (
+                <div className="flex items-start gap-2 text-sm text-destructive">
+                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{importBankError}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 rounded-xl bg-muted/50 space-y-2">
+              <p className="text-sm font-medium text-foreground">Supported prefixes</p>
+              <div className="flex flex-wrap gap-1.5">
+                {IMPORTED_BANK_PREFIXES.map((p) => (
+                  <span
+                    key={p}
+                    className="text-xs font-mono bg-background border rounded-md px-2 py-0.5 text-foreground"
+                  >
+                    {p}_
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground pt-1">
+                Format: <span className="font-mono">prefix_PD&lt;amount&gt;B</span> — e.g. <span className="font-mono">cc_live_PD100000B</span>
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setShowImportBankModal(false);
+                  setImportBankKey('');
+                  setImportBankError('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleImportBank}
+                disabled={!importBankKey.trim() || isImportingBank}
+              >
+                {isImportingBank ? 'Verifying...' : 'Import'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bank Withdraw / Deposit Modal */}
+      {bankFundsModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setBankFundsModal(null);
+            setBankFundsAmount('');
+          }}
+        >
+          <div
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-5 animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${
+                bankFundsModal.mode === 'withdraw' ? 'bg-emerald-500/10' : 'bg-indigo-500/10'
+              }`}>
+                {bankFundsModal.mode === 'withdraw' ? (
+                  <ArrowDownToLine className="w-8 h-8 text-emerald-600" />
+                ) : (
+                  <ArrowUpFromLine className="w-8 h-8 text-indigo-600" />
+                )}
+              </div>
+              <h2 className="text-xl font-bold text-foreground">
+                {bankFundsModal.mode === 'withdraw' ? 'Withdraw from' : 'Deposit to'} {bankFundsModal.bank.bank_name}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {bankFundsModal.mode === 'withdraw'
+                  ? `Bank balance: $${Number(bankFundsModal.bank.imported_balance).toLocaleString()}`
+                  : 'Move funds from your PhonixPay account into this bank'}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="fundsAmount" className="text-sm font-medium">Amount</Label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg font-semibold">$</span>
+                <Input
+                  id="fundsAmount"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={bankFundsAmount}
+                  onChange={(e) => setBankFundsAmount(formatNumberWithCommas(e.target.value))}
+                  className="h-14 rounded-xl pl-9 text-xl font-semibold tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setBankFundsModal(null);
+                  setBankFundsAmount('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleBankFundsSubmit}
+                disabled={!bankFundsAmount || isProcessingBankFunds}
+              >
+                {isProcessingBankFunds
+                  ? 'Processing...'
+                  : bankFundsModal.mode === 'withdraw' ? 'Withdraw' : 'Deposit'}
+              </HapticButton>
+            </div>
           </div>
         </div>
       )}

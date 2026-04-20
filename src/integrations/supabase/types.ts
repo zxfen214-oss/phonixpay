@@ -78,34 +78,40 @@ export type Database = {
           api_key: string
           bank_name: string
           created_at: string
-          cvv: string
-          expiry_date: string
+          cvv: string | null
+          expiry_date: string | null
           id: string
+          imported_balance: number
           is_active: boolean
+          is_imported: boolean
           profile_id: string
-          secret_key: string
+          secret_key: string | null
         }
         Insert: {
           api_key: string
           bank_name: string
           created_at?: string
-          cvv: string
-          expiry_date: string
+          cvv?: string | null
+          expiry_date?: string | null
           id?: string
+          imported_balance?: number
           is_active?: boolean
+          is_imported?: boolean
           profile_id: string
-          secret_key: string
+          secret_key?: string | null
         }
         Update: {
           api_key?: string
           bank_name?: string
           created_at?: string
-          cvv?: string
-          expiry_date?: string
+          cvv?: string | null
+          expiry_date?: string | null
           id?: string
+          imported_balance?: number
           is_active?: boolean
+          is_imported?: boolean
           profile_id?: string
-          secret_key?: string
+          secret_key?: string | null
         }
         Relationships: [
           {
