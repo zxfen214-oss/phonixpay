@@ -1041,14 +1041,66 @@ const VirtualCards = () => {
 
                         {isImported ? (
                           <div className="space-y-3">
-                            {/* Imported bank balance */}
-                            <div className="bg-white/10 rounded-xl p-4">
-                              <p className="text-xs opacity-75 uppercase mb-1 flex items-center gap-1">
-                                <Wallet className="w-3 h-3" /> Available Balance
-                              </p>
-                              <p className="text-2xl font-bold tabular-nums">
-                                ${Number(bank.imported_balance).toLocaleString()}
-                              </p>
+                            {/* Imported bank balance + daily income */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="bg-white/10 rounded-xl p-3">
+                                <p className="text-[10px] opacity-75 uppercase mb-1 flex items-center gap-1">
+                                  <Wallet className="w-3 h-3" /> Balance
+                                </p>
+                                <p className="text-xl font-bold tabular-nums truncate">
+                                  ${Number(bank.imported_balance).toLocaleString()}
+                                </p>
+                              </div>
+                              <div className="bg-white/10 rounded-xl p-3">
+                                <p className="text-[10px] opacity-75 uppercase mb-1 flex items-center justify-between gap-1">
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="w-3 h-3" /> Daily Income
+                                  </span>
+                                  {editBankIncomeId !== bank.id && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditBankIncomeId(bank.id);
+                                        setEditBankIncomeValue(String(bank.daily_income ?? 0));
+                                      }}
+                                      className="text-white/80 hover:text-white"
+                                      aria-label="Edit daily income"
+                                    >
+                                      <Pencil className="w-3 h-3" />
+                                    </button>
+                                  )}
+                                </p>
+                                {editBankIncomeId === bank.id ? (
+                                  <div className="flex items-center gap-1">
+                                    <Input
+                                      autoFocus
+                                      inputMode="decimal"
+                                      value={editBankIncomeValue}
+                                      onChange={(e) => setEditBankIncomeValue(formatNumberWithCommas(e.target.value))}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') handleSaveBankIncome(bank.id);
+                                        if (e.key === 'Escape') {
+                                          setEditBankIncomeId(null);
+                                          setEditBankIncomeValue('');
+                                        }
+                                      }}
+                                      className="h-7 rounded-md bg-white/20 border-white/30 text-white text-base font-bold tabular-nums px-2"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveBankIncome(bank.id)}
+                                      className="text-white"
+                                      aria-label="Save"
+                                    >
+                                      <Check className="w-4 h-4" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <p className="text-xl font-bold tabular-nums truncate">
+                                    ${Number(bank.daily_income ?? 0).toLocaleString()}
+                                  </p>
+                                )}
+                              </div>
                             </div>
 
                             {/* API Key (read-only) */}
