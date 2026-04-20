@@ -79,6 +79,7 @@ export type Database = {
           bank_name: string
           created_at: string
           cvv: string | null
+          daily_income: number
           expiry_date: string | null
           id: string
           imported_balance: number
@@ -92,6 +93,7 @@ export type Database = {
           bank_name: string
           created_at?: string
           cvv?: string | null
+          daily_income?: number
           expiry_date?: string | null
           id?: string
           imported_balance?: number
@@ -105,6 +107,7 @@ export type Database = {
           bank_name?: string
           created_at?: string
           cvv?: string | null
+          daily_income?: number
           expiry_date?: string | null
           id?: string
           imported_balance?: number
