@@ -356,7 +356,7 @@ const VirtualCards = () => {
     triggerHaptic('medium');
 
     const result = await importBankByApiKey(profileId, importBankKey);
-    if (!result.ok) {
+    if (result.ok === false) {
       setImportBankError(result.error);
       toast.error(result.error);
       setIsImportingBank(false);
@@ -383,7 +383,7 @@ const VirtualCards = () => {
     const fn = bankFundsModal.mode === 'withdraw' ? withdrawFromImportedBank : depositToImportedBank;
     const result = await fn(profileId, bankFundsModal.bank.id, amount);
 
-    if (!result.ok) {
+    if (result.ok === false) {
       toast.error(result.error);
       setIsProcessingBankFunds(false);
       return;
