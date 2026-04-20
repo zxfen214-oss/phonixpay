@@ -69,6 +69,13 @@ const VirtualCards = () => {
   const [createNickname, setCreateNickname] = useState('');
   const [bankNameInput, setBankNameInput] = useState('');
   const [isCreatingBank, setIsCreatingBank] = useState(false);
+  const [showImportBankModal, setShowImportBankModal] = useState(false);
+  const [importBankKey, setImportBankKey] = useState('');
+  const [importBankError, setImportBankError] = useState('');
+  const [isImportingBank, setIsImportingBank] = useState(false);
+  const [bankFundsModal, setBankFundsModal] = useState<{ bank: Bank; mode: 'withdraw' | 'deposit' } | null>(null);
+  const [bankFundsAmount, setBankFundsAmount] = useState('');
+  const [isProcessingBankFunds, setIsProcessingBankFunds] = useState(false);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [clubName, setClubName] = useState('');
