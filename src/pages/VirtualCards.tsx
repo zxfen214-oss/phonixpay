@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet, Calendar } from 'lucide-react';
 import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
 import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
