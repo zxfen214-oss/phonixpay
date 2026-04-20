@@ -1578,6 +1578,168 @@ const VirtualCards = () => {
         </div>
       )}
 
+      {/* Import Bank Modal */}
+      {showImportBankModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setShowImportBankModal(false);
+            setImportBankKey('');
+            setImportBankError('');
+          }}
+        >
+          <div
+            className="bg-background rounded-2xl p-6 w-full max-w-md space-y-5 animate-scale-in max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-indigo-500/10 flex items-center justify-center mb-4">
+                <Download className="w-8 h-8 text-indigo-500" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">Import Bank</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Link an existing bank using its API key
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="importBankKey" className="text-sm font-medium">
+                API Key
+              </Label>
+              <Input
+                id="importBankKey"
+                placeholder="cc_live_PD100000B"
+                value={importBankKey}
+                onChange={(e) => {
+                  setImportBankKey(e.target.value);
+                  if (importBankError) setImportBankError('');
+                }}
+                className="h-12 rounded-xl font-mono text-sm"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {importBankError && (
+                <div className="flex items-start gap-2 text-sm text-destructive">
+                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{importBankError}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-4 rounded-xl bg-muted/50 space-y-2">
+              <p className="text-sm font-medium text-foreground">Supported prefixes</p>
+              <div className="flex flex-wrap gap-1.5">
+                {IMPORTED_BANK_PREFIXES.map((p) => (
+                  <span
+                    key={p}
+                    className="text-xs font-mono bg-background border rounded-md px-2 py-0.5 text-foreground"
+                  >
+                    {p}_
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground pt-1">
+                Format: <span className="font-mono">prefix_PD&lt;amount&gt;B</span> — e.g. <span className="font-mono">cc_live_PD100000B</span>
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setShowImportBankModal(false);
+                  setImportBankKey('');
+                  setImportBankError('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleImportBank}
+                disabled={!importBankKey.trim() || isImportingBank}
+              >
+                {isImportingBank ? 'Verifying...' : 'Import'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bank Withdraw / Deposit Modal */}
+      {bankFundsModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => {
+            setBankFundsModal(null);
+            setBankFundsAmount('');
+          }}
+        >
+          <div
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-5 animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className={`w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4 ${
+                bankFundsModal.mode === 'withdraw' ? 'bg-emerald-500/10' : 'bg-indigo-500/10'
+              }`}>
+                {bankFundsModal.mode === 'withdraw' ? (
+                  <ArrowDownToLine className="w-8 h-8 text-emerald-600" />
+                ) : (
+                  <ArrowUpFromLine className="w-8 h-8 text-indigo-600" />
+                )}
+              </div>
+              <h2 className="text-xl font-bold text-foreground">
+                {bankFundsModal.mode === 'withdraw' ? 'Withdraw from' : 'Deposit to'} {bankFundsModal.bank.bank_name}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                {bankFundsModal.mode === 'withdraw'
+                  ? `Bank balance: $${Number(bankFundsModal.bank.imported_balance).toLocaleString()}`
+                  : 'Move funds from your PhonixPay account into this bank'}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="fundsAmount" className="text-sm font-medium">Amount</Label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground text-lg font-semibold">$</span>
+                <Input
+                  id="fundsAmount"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={bankFundsAmount}
+                  onChange={(e) => setBankFundsAmount(formatNumberWithCommas(e.target.value))}
+                  className="h-14 rounded-xl pl-9 text-xl font-semibold tabular-nums"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => {
+                  setBankFundsModal(null);
+                  setBankFundsAmount('');
+                }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleBankFundsSubmit}
+                disabled={!bankFundsAmount || isProcessingBankFunds}
+              >
+                {isProcessingBankFunds
+                  ? 'Processing...'
+                  : bankFundsModal.mode === 'withdraw' ? 'Withdraw' : 'Deposit'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Create Bank Modal */}
       {showCreateBankModal && (
         <div 
