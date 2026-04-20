@@ -32,11 +32,75 @@ export interface Bank {
   profile_id: string;
   bank_name: string;
   api_key: string;
-  secret_key: string;
-  expiry_date: string;
-  cvv: string;
+  secret_key: string | null;
+  expiry_date: string | null;
+  cvv: string | null;
   created_at: string;
   is_active: boolean;
+  is_imported: boolean;
+  imported_balance: number;
+}
+
+// Supported imported-bank API key prefixes (must match exactly, case-sensitive)
+export const IMPORTED_BANK_PREFIXES = [
+  'cc_live', 'adb_live', 'cv_live', 'bcc_live',
+  'qi_live', 'huz_live', 'mlc_live', 'iq_live',
+] as const;
+
+const PREFIX_TO_BANK_NAME: Record<string, string> = {
+  cc_live: 'CC Bank',
+  adb_live: 'ADB Bank',
+  cv_live: 'CV Bank',
+  bcc_live: 'BCC Bank',
+  qi_live: 'QI Bank',
+  huz_live: 'Huz Bank',
+  mlc_live: 'MLC Bank',
+  iq_live: 'IQ Bank',
+};
+
+export interface ParsedBankKey {
+  prefix: string;
+  bankName: string;
+  permissionFlag: string;
+  durationFlag: string;
+  amount: number;
+  balanceType: string;
+}
+
+/**
+ * Parses a bank import API key in the format:
+ *   <prefix>_<P><D><amount><B>
+ * Example: cc_live_PD100000B
+ *   - cc_live    → bank provider
+ *   - P          → per-transaction / permission flag
+ *   - D          → daily flag
+ *   - 100000     → amount/balance
+ *   - B          → balance type
+ */
+export function parseBankApiKey(rawKey: string): ParsedBankKey | null {
+  if (!rawKey) return null;
+  const key = rawKey.trim();
+
+  const prefix = IMPORTED_BANK_PREFIXES.find((p) => key.startsWith(`${p}_`));
+  if (!prefix) return null;
+
+  const suffix = key.slice(prefix.length + 1); // strip "<prefix>_"
+  // Format: 1 letter (permission) + 1 letter (duration) + digits (amount) + 1 letter (balance type)
+  const match = suffix.match(/^([A-Z])([A-Z])(\d+)([A-Z])$/);
+  if (!match) return null;
+
+  const [, permissionFlag, durationFlag, amountStr, balanceType] = match;
+  const amount = parseInt(amountStr, 10);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+  return {
+    prefix,
+    bankName: PREFIX_TO_BANK_NAME[prefix] ?? prefix.toUpperCase(),
+    permissionFlag,
+    durationFlag,
+    amount,
+    balanceType,
+  };
 }
 
 export interface Card {
@@ -307,6 +371,145 @@ export async function deleteBank(bankId: string): Promise<boolean> {
   }
 
   return true;
+}
+
+/**
+ * Import a bank using a valid API key (e.g. cc_live_PD100000B).
+ * Returns { ok: false, error } on invalid keys or duplicates.
+ */
+export async function importBankByApiKey(
+  profileId: string,
+  rawKey: string
+): Promise<{ ok: true; bank: Bank } | { ok: false; error: string }> {
+  const parsed = parseBankApiKey(rawKey);
+  if (!parsed) {
+    return {
+      ok: false,
+      error: 'Invalid API key. Must start with a supported prefix (e.g. cc_live_, adb_live_) and follow the format <prefix>_PDxxxxxB.',
+    };
+  }
+
+  // Check if this profile already imported a bank with this exact key
+  const { data: existing } = await supabase
+    .from('banks')
+    .select('id')
+    .eq('profile_id', profileId)
+    .eq('api_key', rawKey.trim())
+    .maybeSingle();
+
+  if (existing) {
+    return { ok: false, error: 'This API key has already been imported.' };
+  }
+
+  const { data, error } = await supabase
+    .from('banks')
+    .insert({
+      profile_id: profileId,
+      bank_name: parsed.bankName,
+      api_key: rawKey.trim(),
+      secret_key: null,
+      expiry_date: null,
+      cvv: null,
+      is_imported: true,
+      imported_balance: parsed.amount,
+    } as any)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error importing bank:', error);
+    return { ok: false, error: 'Failed to import bank. Please try again.' };
+  }
+
+  return { ok: true, bank: data as Bank };
+}
+
+/**
+ * Move funds from an imported bank into the user's PhonixPay balance.
+ */
+export async function withdrawFromImportedBank(
+  profileId: string,
+  bankId: string,
+  amount: number
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than 0.' };
+
+  const { data: bank } = await supabase
+    .from('banks')
+    .select('*')
+    .eq('id', bankId)
+    .maybeSingle();
+  if (!bank || !(bank as any).is_imported) return { ok: false, error: 'Bank not found.' };
+  if (Number((bank as any).imported_balance) < amount) {
+    return { ok: false, error: 'Insufficient bank balance.' };
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('balance, username')
+    .eq('id', profileId)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: 'Profile not found.' };
+
+  const newBankBal = Number((bank as any).imported_balance) - amount;
+  const newProfileBal = Number(profile.balance) + amount;
+
+  await supabase.from('banks').update({ imported_balance: newBankBal } as any).eq('id', bankId);
+  await supabase.from('profiles').update({ balance: newProfileBal }).eq('id', profileId);
+
+  await createTransaction(
+    profileId,
+    'received',
+    amount,
+    profile.username,
+    `${(bank as any).bank_name} (Withdrawal)`
+  );
+
+  return { ok: true };
+}
+
+/**
+ * Move funds from the user's PhonixPay balance into an imported bank.
+ */
+export async function depositToImportedBank(
+  profileId: string,
+  bankId: string,
+  amount: number
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than 0.' };
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('balance, username')
+    .eq('id', profileId)
+    .maybeSingle();
+  if (!profile) return { ok: false, error: 'Profile not found.' };
+  if (Number(profile.balance) < amount) {
+    return { ok: false, error: 'Insufficient PhonixPay balance.' };
+  }
+
+  const { data: bank } = await supabase
+    .from('banks')
+    .select('*')
+    .eq('id', bankId)
+    .maybeSingle();
+  if (!bank || !(bank as any).is_imported) return { ok: false, error: 'Bank not found.' };
+
+  const newBankBal = Number((bank as any).imported_balance) + amount;
+  const newProfileBal = Number(profile.balance) - amount;
+
+  await supabase.from('banks').update({ imported_balance: newBankBal } as any).eq('id', bankId);
+  await supabase.from('profiles').update({ balance: newProfileBal }).eq('id', profileId);
+
+  await createTransaction(
+    profileId,
+    'sent',
+    amount,
+    `${(bank as any).bank_name} (Deposit)`,
+    profile.username
+  );
+
+  return { ok: true };
 }
 
 export async function getCards(profileId: string): Promise<Card[]> {
