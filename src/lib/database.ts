@@ -387,6 +387,51 @@ export async function deleteBank(bankId: string): Promise<boolean> {
 }
 
 /**
+ * Update mutable fields on a bank (name, daily income, balance).
+ * Used by both the bank owner (name, daily income) and admins (everything).
+ */
+export async function updateBank(
+  bankId: string,
+  updates: Partial<Pick<Bank, 'bank_name' | 'daily_income' | 'imported_balance'>>
+): Promise<Bank | null> {
+  const { data, error } = await supabase
+    .from('banks')
+    .update(updates as any)
+    .eq('id', bankId)
+    .select()
+    .single();
+
+  if (error) {
+    console.error('Error updating bank:', error);
+    return null;
+  }
+
+  return data as Bank;
+}
+
+/**
+ * Admin-only: fetch every imported bank across all users with the owner's
+ * username attached for display.
+ */
+export async function getAllImportedBanks(): Promise<(Bank & { owner_username: string | null })[]> {
+  const { data, error } = await supabase
+    .from('banks')
+    .select('*, profiles:profile_id ( username )')
+    .eq('is_imported', true)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error fetching all imported banks:', error);
+    return [];
+  }
+
+  return (data || []).map((row: any) => ({
+    ...row,
+    owner_username: row.profiles?.username ?? null,
+  })) as (Bank & { owner_username: string | null })[];
+}
+
+/**
  * Import a bank using a valid API key (e.g. cc_live_PD100000B).
  * Returns { ok: false, error } on invalid keys or duplicates.
  */
