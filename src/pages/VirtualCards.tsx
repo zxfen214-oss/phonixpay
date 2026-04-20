@@ -972,8 +972,48 @@ const VirtualCards = () => {
                             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
                               <Building2 className="w-5 h-5" />
                             </div>
-                            <div>
-                              <p className="font-bold text-lg">{bank.bank_name}</p>
+                            <div className="flex-1 min-w-0">
+                              {editBankNameId === bank.id ? (
+                                <div className="flex items-center gap-1">
+                                  <Input
+                                    autoFocus
+                                    value={editBankNameValue}
+                                    onChange={(e) => setEditBankNameValue(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') handleSaveBankName(bank.id);
+                                      if (e.key === 'Escape') {
+                                        setEditBankNameId(null);
+                                        setEditBankNameValue('');
+                                      }
+                                    }}
+                                    className="h-8 rounded-md bg-white/20 border-white/30 text-white placeholder:text-white/60 text-base font-bold"
+                                    maxLength={50}
+                                  />
+                                  <HapticButton
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-white hover:bg-white/20 rounded-full h-7 w-7 flex-shrink-0"
+                                    onClick={() => handleSaveBankName(bank.id)}
+                                  >
+                                    <Check className="w-4 h-4" />
+                                  </HapticButton>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-bold text-lg truncate">{bank.bank_name}</p>
+                                  <HapticButton
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-white/80 hover:text-white hover:bg-white/20 rounded-full h-6 w-6 flex-shrink-0"
+                                    onClick={() => {
+                                      setEditBankNameId(bank.id);
+                                      setEditBankNameValue(bank.bank_name);
+                                    }}
+                                  >
+                                    <Pencil className="w-3 h-3" />
+                                  </HapticButton>
+                                </div>
+                              )}
                               <p className="text-xs opacity-75">
                                 {isImported ? 'Imported via API' : 'Custom Bank'}
                               </p>
