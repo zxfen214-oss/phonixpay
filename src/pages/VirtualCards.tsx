@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode } from 'lucide-react';
+import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet } from 'lucide-react';
 import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
 import { QRCodeSVG } from 'qrcode.react';
 import { HapticButton } from '@/components/HapticButton';
@@ -8,7 +8,8 @@ import { triggerHaptic } from '@/lib/haptics';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getBanks, createBank, deleteBank, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
+import { getBanks, createBank, deleteBank, importBankByApiKey, withdrawFromImportedBank, depositToImportedBank, IMPORTED_BANK_PREFIXES, getCards, createCard, updateCard, deleteCard as deleteCardDb, getCheckouts, createCheckout, updateCheckout, deleteCheckout, type Bank, type Card, type Checkout, type PaymentMethodConfig, CHECKOUT_CATEGORIES } from '@/lib/database';
+import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { toast } from 'sonner';
 import { Switch } from '@/components/ui/switch';
 import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/PaymentMethodsSelector';
