@@ -599,14 +599,26 @@ const VirtualCards = () => {
               </>
             )}
             {activeTab === 'banks' && (
-              <HapticButton 
-                variant="ghost" 
-                size="icon" 
-                onClick={() => setShowCreateBankModal(true)} 
-                className="rounded-full"
-              >
-                <Plus className="w-5 h-5" />
-              </HapticButton>
+              <>
+                <HapticButton
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowImportBankModal(true)}
+                  className="rounded-full"
+                  title="Import bank via API key"
+                >
+                  <Download className="w-5 h-5" />
+                </HapticButton>
+                <HapticButton
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowCreateBankModal(true)}
+                  className="rounded-full"
+                  title="Create custom bank"
+                >
+                  <Plus className="w-5 h-5" />
+                </HapticButton>
+              </>
             )}
             {activeTab === 'checkout' && (
               <HapticButton 
@@ -879,26 +891,42 @@ const VirtualCards = () => {
                   <Building2 className="w-10 h-10 text-muted-foreground" />
                 </div>
                 <p className="font-semibold text-foreground">No Banks</p>
-                <p className="text-sm text-muted-foreground mt-1 mb-6">Create your first bank to get API keys</p>
-                <HapticButton 
-                  className="gradient-primary rounded-xl px-6 h-12"
-                  onClick={() => setShowCreateBankModal(true)}
-                >
-                  <Plus className="w-5 h-5 mr-2" />
-                  Create Bank
-                </HapticButton>
+                <p className="text-sm text-muted-foreground mt-1 mb-6">
+                  Import a bank with an API key, or create your own
+                </p>
+                <div className="flex gap-2 justify-center">
+                  <HapticButton
+                    className="gradient-primary rounded-xl px-6 h-12"
+                    onClick={() => setShowImportBankModal(true)}
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    Import Bank
+                  </HapticButton>
+                  <HapticButton
+                    variant="outline"
+                    className="rounded-xl px-6 h-12"
+                    onClick={() => setShowCreateBankModal(true)}
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Create
+                  </HapticButton>
+                </div>
               </div>
             ) : (
               <div className="space-y-4">
                 {banks.map((bank, index) => {
                   const isRevealed = revealedBanks.has(bank.id);
+                  const isImported = bank.is_imported;
+                  const gradient = isImported
+                    ? 'from-indigo-600 to-violet-800'
+                    : 'from-emerald-600 to-teal-800';
                   return (
-                    <div 
-                      key={bank.id} 
+                    <div
+                      key={bank.id}
                       className="animate-fade-in-up"
                       style={{ animationDelay: `${index * 0.1}s` }}
                     >
-                      <div className="rounded-2xl p-5 bg-gradient-to-br from-emerald-600 to-teal-800 text-white shadow-xl">
+                      <div className={`rounded-2xl p-5 bg-gradient-to-br ${gradient} text-white shadow-xl`}>
                         <div className="flex items-start justify-between mb-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
@@ -906,20 +934,22 @@ const VirtualCards = () => {
                             </div>
                             <div>
                               <p className="font-bold text-lg">{bank.bank_name}</p>
-                              <p className="text-xs opacity-75">Custom Bank</p>
+                              <p className="text-xs opacity-75">
+                                {isImported ? 'Imported via API' : 'Custom Bank'}
+                              </p>
                             </div>
                           </div>
                           <div className="flex items-center gap-1">
-                            <HapticButton 
-                              variant="ghost" 
+                            <HapticButton
+                              variant="ghost"
                               size="icon"
                               className="text-white hover:bg-white/20 rounded-full h-8 w-8"
                               onClick={() => toggleBankReveal(bank.id)}
                             >
                               {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </HapticButton>
-                            <HapticButton 
-                              variant="ghost" 
+                            <HapticButton
+                              variant="ghost"
                               size="icon"
                               className="text-white hover:bg-white/20 rounded-full h-8 w-8"
                               onClick={() => setDeleteBankId(bank.id)}
@@ -929,105 +959,174 @@ const VirtualCards = () => {
                           </div>
                         </div>
 
-                        <div className="space-y-3">
-                          {/* API Key */}
-                          <div>
-                            <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
-                            <div 
-                              className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                              onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
-                            >
-                              <Key className="w-4 h-4 opacity-75" />
-                              <p className="font-mono text-sm flex-1 truncate">
-                                {isRevealed ? bank.api_key : '••••••••••••••••••••••••••••••••'}
+                        {isImported ? (
+                          <div className="space-y-3">
+                            {/* Imported bank balance */}
+                            <div className="bg-white/10 rounded-xl p-4">
+                              <p className="text-xs opacity-75 uppercase mb-1 flex items-center gap-1">
+                                <Wallet className="w-3 h-3" /> Available Balance
                               </p>
-                              {isRevealed && (
-                                copiedField === `api_${bank.id}` ? (
-                                  <Check className="w-4 h-4 text-green-300" />
-                                ) : (
-                                  <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
-                                )
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Secret Key */}
-                          <div>
-                            <p className="text-xs opacity-75 uppercase mb-1">Secret Key</p>
-                            <div 
-                              className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                              onClick={() => isRevealed && copyToClipboard(bank.secret_key, `secret_${bank.id}`)}
-                            >
-                              <Key className="w-4 h-4 opacity-75" />
-                              <p className="font-mono text-sm flex-1 truncate">
-                                {isRevealed ? bank.secret_key : '••••••••••••••••••••••••••••••••'}
+                              <p className="text-2xl font-bold tabular-nums">
+                                ${Number(bank.imported_balance).toLocaleString()}
                               </p>
-                              {isRevealed && (
-                                copiedField === `secret_${bank.id}` ? (
-                                  <Check className="w-4 h-4 text-green-300" />
-                                ) : (
-                                  <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
-                                )
-                              )}
                             </div>
-                          </div>
 
-                          {/* Expiry & CVV */}
-                          <div className="flex gap-4">
-                            <div className="flex-1">
-                              <p className="text-xs opacity-75 uppercase mb-1">Expiry Date</p>
-                              <div 
+                            {/* API Key (read-only) */}
+                            <div>
+                              <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
+                              <div
                                 className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                                onClick={() => isRevealed && copyToClipboard(bank.expiry_date, `exp_${bank.id}`)}
+                                onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
                               >
-                                <p className="font-mono text-sm">
-                                  {isRevealed ? bank.expiry_date : '••/••'}
+                                <Key className="w-4 h-4 opacity-75" />
+                                <p className="font-mono text-sm flex-1 truncate">
+                                  {isRevealed ? bank.api_key : '••••••••••••••••••••••••'}
                                 </p>
                                 {isRevealed && (
-                                  copiedField === `exp_${bank.id}` ? (
-                                    <Check className="w-3 h-3 text-green-300" />
+                                  copiedField === `api_${bank.id}` ? (
+                                    <Check className="w-4 h-4 text-green-300" />
                                   ) : (
-                                    <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
                                   )
                                 )}
                               </div>
                             </div>
-                            <div className="flex-1">
-                              <p className="text-xs opacity-75 uppercase mb-1">CVV</p>
-                              <div 
-                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
-                                onClick={() => isRevealed && copyToClipboard(bank.cvv, `cvv_${bank.id}`)}
+
+                            {/* Withdraw / Deposit actions */}
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                              <HapticButton
+                                className="bg-white text-indigo-700 hover:bg-white/90 rounded-xl h-11 font-semibold"
+                                onClick={() => {
+                                  setBankFundsModal({ bank, mode: 'withdraw' });
+                                  setBankFundsAmount('');
+                                }}
                               >
-                                <p className="font-mono text-sm">
-                                  {isRevealed ? bank.cvv : '•••'}
+                                <ArrowDownToLine className="w-4 h-4 mr-1.5" />
+                                Withdraw
+                              </HapticButton>
+                              <HapticButton
+                                className="bg-white/20 text-white hover:bg-white/30 rounded-xl h-11 font-semibold border border-white/30"
+                                onClick={() => {
+                                  setBankFundsModal({ bank, mode: 'deposit' });
+                                  setBankFundsAmount('');
+                                }}
+                              >
+                                <ArrowUpFromLine className="w-4 h-4 mr-1.5" />
+                                Deposit
+                              </HapticButton>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {/* API Key */}
+                            <div>
+                              <p className="text-xs opacity-75 uppercase mb-1">API Key</p>
+                              <div
+                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                onClick={() => isRevealed && copyToClipboard(bank.api_key, `api_${bank.id}`)}
+                              >
+                                <Key className="w-4 h-4 opacity-75" />
+                                <p className="font-mono text-sm flex-1 truncate">
+                                  {isRevealed ? bank.api_key : '••••••••••••••••••••••••••••••••'}
                                 </p>
                                 {isRevealed && (
-                                  copiedField === `cvv_${bank.id}` ? (
-                                    <Check className="w-3 h-3 text-green-300" />
+                                  copiedField === `api_${bank.id}` ? (
+                                    <Check className="w-4 h-4 text-green-300" />
                                   ) : (
-                                    <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
                                   )
                                 )}
                               </div>
                             </div>
+
+                            {/* Secret Key */}
+                            <div>
+                              <p className="text-xs opacity-75 uppercase mb-1">Secret Key</p>
+                              <div
+                                className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                onClick={() => isRevealed && bank.secret_key && copyToClipboard(bank.secret_key, `secret_${bank.id}`)}
+                              >
+                                <Key className="w-4 h-4 opacity-75" />
+                                <p className="font-mono text-sm flex-1 truncate">
+                                  {isRevealed ? (bank.secret_key ?? '—') : '••••••••••••••••••••••••••••••••'}
+                                </p>
+                                {isRevealed && (
+                                  copiedField === `secret_${bank.id}` ? (
+                                    <Check className="w-4 h-4 text-green-300" />
+                                  ) : (
+                                    <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />
+                                  )
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Expiry & CVV */}
+                            <div className="flex gap-4">
+                              <div className="flex-1">
+                                <p className="text-xs opacity-75 uppercase mb-1">Expiry Date</p>
+                                <div
+                                  className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                  onClick={() => isRevealed && bank.expiry_date && copyToClipboard(bank.expiry_date, `exp_${bank.id}`)}
+                                >
+                                  <p className="font-mono text-sm">
+                                    {isRevealed ? (bank.expiry_date ?? '—') : '••/••'}
+                                  </p>
+                                  {isRevealed && (
+                                    copiedField === `exp_${bank.id}` ? (
+                                      <Check className="w-3 h-3 text-green-300" />
+                                    ) : (
+                                      <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex-1">
+                                <p className="text-xs opacity-75 uppercase mb-1">CVV</p>
+                                <div
+                                  className="flex items-center gap-2 cursor-pointer group bg-white/10 rounded-lg px-3 py-2"
+                                  onClick={() => isRevealed && bank.cvv && copyToClipboard(bank.cvv, `cvv_${bank.id}`)}
+                                >
+                                  <p className="font-mono text-sm">
+                                    {isRevealed ? (bank.cvv ?? '—') : '•••'}
+                                  </p>
+                                  {isRevealed && (
+                                    copiedField === `cvv_${bank.id}` ? (
+                                      <Check className="w-3 h-3 text-green-300" />
+                                    ) : (
+                                      <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100" />
+                                    )
+                                  )}
+                                </div>
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground mt-2 px-2">
-                        Created {new Date(bank.created_at).toLocaleDateString()}
+                        {isImported ? 'Imported' : 'Created'} {new Date(bank.created_at).toLocaleDateString()}
                       </p>
                     </div>
                   );
                 })}
 
-                <HapticButton 
-                  variant="outline"
-                  className="w-full h-14 rounded-2xl glass-card border-dashed"
-                  onClick={() => setShowCreateBankModal(true)}
-                >
-                  <Plus className="w-5 h-5 mr-2" />
-                  Create Bank
-                </HapticButton>
+                <div className="grid grid-cols-2 gap-2">
+                  <HapticButton
+                    variant="outline"
+                    className="h-14 rounded-2xl glass-card border-dashed"
+                    onClick={() => setShowImportBankModal(true)}
+                  >
+                    <Download className="w-5 h-5 mr-2" />
+                    Import Bank
+                  </HapticButton>
+                  <HapticButton
+                    variant="outline"
+                    className="h-14 rounded-2xl glass-card border-dashed"
+                    onClick={() => setShowCreateBankModal(true)}
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Create Bank
+                  </HapticButton>
+                </div>
               </div>
             )}
           </TabsContent>
