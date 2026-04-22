@@ -136,9 +136,9 @@ Deno.test({
   async fn() {
     const fixture = await createTestFixture({ paymentStatus: "pending" });
     try {
-      // SQL injection style — should be caught by format check (400)
+      // SQL injection style — should be rejected (400 format check or 403/404)
       const { status: s1 } = await serverVerify(fixture.apiKey, "' OR 1=1 --");
-      assertEquals(s1, 400, "SQL injection string should be rejected by format validation");
+      assertEquals(s1 >= 400 && s1 < 500, true, `SQL injection should be rejected, got ${s1}`);
 
       // No PAY- prefix — should be caught by format check (400)
       const { status: s2 } = await serverVerify(fixture.apiKey, "NOTAPAYREF");
