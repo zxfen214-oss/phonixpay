@@ -1,0 +1,2 @@
+ALTER TABLE public.api_payments
+ADD COLUMN server_verified_at TIMESTAMP WITH TIME ZONE DEFAULT NULL;

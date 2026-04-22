@@ -27,6 +27,7 @@ export type Database = {
           payer_name: string | null
           payer_profile_id: string | null
           payment_reference: string
+          server_verified_at: string | null
           status: string
           webhook_sent: boolean
           webhook_url: string | null
@@ -43,6 +44,7 @@ export type Database = {
           payer_name?: string | null
           payer_profile_id?: string | null
           payment_reference: string
+          server_verified_at?: string | null
           status?: string
           webhook_sent?: boolean
           webhook_url?: string | null
@@ -59,6 +61,7 @@ export type Database = {
           payer_name?: string | null
           payer_profile_id?: string | null
           payment_reference?: string
+          server_verified_at?: string | null
           status?: string
           webhook_sent?: boolean
           webhook_url?: string | null
