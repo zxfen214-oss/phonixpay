@@ -504,8 +504,148 @@ app.post('/api/phonixpay-webhook', express.raw({ type: 'application/json' }), as
           <CodeBlock code={getFullIntegrationGuide()} language="markdown" />
         </div>
 
-        {/* Quick Start */}
+        {/* Drop-in HTML Snippet */}
         <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-foreground flex items-center gap-2">
+              <Code className="w-5 h-5 text-primary" /> Drop-in HTML Button
+            </h2>
+            <HapticButton
+              variant="default"
+              size="sm"
+              onClick={() => copyToClipboard(`<!-- PhonixPay Buy Button — paste this anywhere in your HTML -->
+<script>
+(function(){
+  const PHONIXPAY_API = '${baseUrl}';
+  const API_KEY = '${apiKey || 'YOUR_API_KEY'}';
+  const CHECKOUT_CODE = 'YOUR_CHECKOUT_CODE'; // from PhonixPay dashboard
+
+  document.addEventListener('click', async function(e) {
+    const btn = e.target.closest('[data-phonixpay-buy]');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = 'Redirecting...';
+    try {
+      const res = await fetch(PHONIXPAY_API + '/create-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY,
+          'x-checkout-code': CHECKOUT_CODE,
+        },
+        body: JSON.stringify({
+          webhook_url: btn.dataset.webhookUrl || undefined,
+          metadata: btn.dataset.metadata ? JSON.parse(btn.dataset.metadata) : {},
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = data.payment.payment_url;
+      } else {
+        alert('Payment error: ' + (data.error || 'Unknown error'));
+        btn.disabled = false;
+        btn.textContent = 'Buy Now';
+      }
+    } catch (err) {
+      alert('Connection error. Please try again.');
+      btn.disabled = false;
+      btn.textContent = 'Buy Now';
+    }
+  });
+})();
+</script>
+
+<!-- Place this button wherever you want a buy button -->
+<button data-phonixpay-buy data-webhook-url="https://yoursite.com/webhook" data-metadata='{"plan":"premium"}' style="padding:12px 32px;background:#22c55e;color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;">
+  Buy Now
+</button>
+
+<!-- On your return/callback page, add this to verify payment -->
+<script>
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  const ref = params.get('ref');
+  const status = params.get('status');
+  if (ref && status === 'completed') {
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif;"><h1>✅ Payment Successful!</h1><p>Reference: ' + ref + '</p><p>You now have access to your purchase.</p></div>';
+    // TODO: Call your backend to verify & grant access
+    // fetch('/api/verify-phonixpay?ref=' + ref).then(...)
+  }
+})();
+</script>`, 'html-snippet')}
+            >
+              {copiedField === 'html-snippet' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+              {copiedField === 'html-snippet' ? 'Copied!' : 'Copy Snippet'}
+            </HapticButton>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Copy and paste this HTML into any website. When a user clicks "Buy Now", they'll be redirected to PhonixPay checkout. After paying, they're sent back to your site with a success confirmation.
+          </p>
+          <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-2">
+            <h4 className="text-sm font-semibold text-foreground">🔄 How it works</h4>
+            <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+              <li>User clicks <strong>Buy Now</strong> on your website</li>
+              <li>They're redirected to PhonixPay's secure checkout page</li>
+              <li>User pays with Card or PhonixPay balance</li>
+              <li>PhonixPay sends a webhook to your server confirming payment</li>
+              <li>User is redirected back to your website with <code className="text-foreground">?ref=PAY-XXX&status=completed</code></li>
+              <li>Your site verifies the payment and grants access</li>
+            </ol>
+          </div>
+          <CodeBlock code={`<!-- PhonixPay Buy Button — paste this anywhere in your HTML -->
+<script>
+(function(){
+  const PHONIXPAY_API = '${baseUrl}';
+  const API_KEY = '${apiKey || 'YOUR_API_KEY'}';
+  const CHECKOUT_CODE = 'YOUR_CHECKOUT_CODE';
+
+  document.addEventListener('click', async function(e) {
+    const btn = e.target.closest('[data-phonixpay-buy]');
+    if (!btn) return;
+    btn.disabled = true;
+    btn.textContent = 'Redirecting...';
+    try {
+      const res = await fetch(PHONIXPAY_API + '/create-payment', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY,
+          'x-checkout-code': CHECKOUT_CODE,
+        },
+        body: JSON.stringify({
+          webhook_url: btn.dataset.webhookUrl || undefined,
+          metadata: btn.dataset.metadata
+            ? JSON.parse(btn.dataset.metadata) : {},
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = data.payment.payment_url;
+      } else {
+        alert('Payment error: ' + (data.error || 'Unknown'));
+        btn.disabled = false;
+        btn.textContent = 'Buy Now';
+      }
+    } catch (err) {
+      alert('Connection error. Try again.');
+      btn.disabled = false;
+      btn.textContent = 'Buy Now';
+    }
+  });
+})();
+<\/script>
+
+<button data-phonixpay-buy
+  data-webhook-url="https://yoursite.com/webhook"
+  data-metadata='{"plan":"premium"}'
+  style="padding:12px 32px;background:#22c55e;color:#fff;
+         border:none;border-radius:8px;font-size:16px;cursor:pointer">
+  Buy Now
+</button>`} language="html" />
+        </div>
+
+        {/* Quick Start */}
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.35s' }}>
           <h2 className="font-semibold text-foreground flex items-center gap-2">
             <Code className="w-5 h-5 text-primary" /> Quick Start (JavaScript)
           </h2>
