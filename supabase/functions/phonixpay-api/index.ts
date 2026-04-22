@@ -257,8 +257,10 @@ serve(async (req) => {
       }
 
       if (payment.status === 'completed') {
+        // Idempotent: return the same success response without side effects
         return jsonResponse({
           success: true,
+          idempotent: true,
           payment: {
             reference: payment.payment_reference,
             status: 'completed',
@@ -270,6 +272,20 @@ serve(async (req) => {
             return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
           },
         });
+      }
+
+      // Atomic status guard: only proceed if still pending (prevents race-condition double-completion)
+      const { data: lockResult, error: lockErr } = await supabase
+        .from('api_payments')
+        .update({ status: 'processing' })
+        .eq('id', payment.id)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle();
+
+      if (lockErr || !lockResult) {
+        // Another request already started processing this payment
+        return jsonResponse({ error: 'Payment is already being processed' }, 409);
       }
 
       const merchantId = (payment as any).checkouts.profile_id;
