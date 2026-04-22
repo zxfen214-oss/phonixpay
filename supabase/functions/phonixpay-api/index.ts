@@ -531,15 +531,21 @@ serve(async (req) => {
       });
     }
 
-    // ===== SERVER-VERIFY (public, API-key authenticated) =====
-    // Third-party backends call this to confirm a payment ref is genuinely completed
-    // before granting access. Differs from verify-payment by also returning a
-    // `verified: true` flag and the merchant's webhook delivery status.
+    // ===== SERVER-VERIFY (API-key authenticated, webhook-gated, idempotent) =====
+    // Third-party backends call this to confirm a payment ref is genuinely completed.
+    // `verified: true` requires BOTH status=completed AND webhook_sent=true.
+    // Once verified, server_verified_at is stamped — subsequent calls return the
+    // same result idempotently without side-effects.
     if (path === 'server-verify' && req.method === 'POST') {
       const rawBody = await req.json().catch(() => null);
       const reference = rawBody?.reference;
       if (!reference || typeof reference !== 'string' || reference.length > 100) {
         return jsonResponse({ error: 'Missing or invalid reference' }, 400);
+      }
+
+      // Only accept PAY- prefixed references to prevent enumeration
+      if (!/^PAY-[A-Z0-9]+$/.test(reference)) {
+        return jsonResponse({ error: 'Invalid reference format' }, 400);
       }
 
       const { data: payment, error: payErr } = await supabase
@@ -558,11 +564,20 @@ serve(async (req) => {
         await supabase.from('api_payments').update({ status: 'expired' }).eq('id', payment.id);
       }
 
-      const verified = effectiveStatus === 'completed';
+      // Webhook-gated verification: both completed AND webhook delivered
+      const verified = effectiveStatus === 'completed' && payment.webhook_sent === true;
+
+      // Idempotent stamp — only write once
+      if (verified && !payment.server_verified_at) {
+        await supabase.from('api_payments')
+          .update({ server_verified_at: new Date().toISOString() })
+          .eq('id', payment.id);
+      }
 
       return jsonResponse({
         success: true,
         verified,
+        idempotent: !!payment.server_verified_at,
         payment: {
           reference: payment.payment_reference,
           amount: payment.amount,
@@ -573,6 +588,7 @@ serve(async (req) => {
           store_name: (payment as any).checkouts.store_name,
           completed_at: payment.completed_at,
           webhook_sent: payment.webhook_sent,
+          server_verified_at: payment.server_verified_at,
           metadata: payment.metadata,
         },
       });
