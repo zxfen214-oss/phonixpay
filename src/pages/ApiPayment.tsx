@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { validateCardNumber, validateExpiry, validateCVV, getCardType, formatCardNumberInput } from '@/lib/cardValidation';
 import { toast } from 'sonner';
-import phonixLogo from '@/assets/phonixpay-logo.png';
+const phonixLogo = 'https://i.ibb.co/svrpv5bp/Untitled52-20260422160712.png';
 
 interface ApiPaymentData {
   id: string;
