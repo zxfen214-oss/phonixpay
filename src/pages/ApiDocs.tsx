@@ -350,9 +350,10 @@ app.post('/api/phonixpay-webhook', express.raw({ type: 'application/json' }), as
         {/* Endpoints */}
         <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
           <Tabs defaultValue="create" className="w-full">
-            <TabsList className="w-full grid grid-cols-5 mb-4">
+            <TabsList className="w-full grid grid-cols-6 mb-4">
               <TabsTrigger value="create">Create</TabsTrigger>
               <TabsTrigger value="verify">Verify</TabsTrigger>
+              <TabsTrigger value="server-verify">Server Verify</TabsTrigger>
               <TabsTrigger value="balance">Balance</TabsTrigger>
               <TabsTrigger value="list">List</TabsTrigger>
               <TabsTrigger value="roblox">Roblox</TabsTrigger>
@@ -420,6 +421,68 @@ app.post('/api/phonixpay-webhook', express.raw({ type: 'application/json' }), as
                   <p className="text-xs text-muted-foreground">
                     After redirecting a user to PhonixPay, call this endpoint on your return page to check if payment is <code className="text-foreground">completed</code>. Only grant access when status is <code className="text-foreground">"completed"</code>. For extra security, always verify server-side in addition to webhooks.
                   </p>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="server-verify" className="space-y-4">
+              <div className="glass-card rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-1 rounded-md bg-primary/20 text-primary text-xs font-bold">POST</span>
+                  <code className="text-sm font-mono text-foreground">/server-verify</code>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  <strong>Server-side verification.</strong> Call this from your backend when a user returns from PhonixPay checkout (with <code className="text-foreground">?ref=PAY-XXX</code> in the URL). Only grant access if <code className="text-foreground">verified: true</code>.
+                </p>
+                <h3 className="text-sm font-semibold text-foreground">Headers</h3>
+                <CodeBlock code={`x-api-key: your_api_key\nContent-Type: application/json`} />
+                <h3 className="text-sm font-semibold text-foreground">Body</h3>
+                <CodeBlock code={`{ "reference": "PAY-A1B2C3D4E5F6" }`} language="json" />
+                <h3 className="text-sm font-semibold text-foreground">Response</h3>
+                <CodeBlock code={`{
+  "success": true,
+  "verified": true,
+  "payment": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "amount": 29.99,
+    "currency": "USD",
+    "status": "completed",
+    "payer_name": "john_doe",
+    "product_name": "Premium Plan",
+    "store_name": "My Store",
+    "completed_at": "2026-03-10T...",
+    "webhook_sent": true,
+    "metadata": { "order_id": "123" }
+  }
+}`} language="json" />
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-2">
+                  <h4 className="text-sm font-semibold text-foreground">💡 Usage — Node.js / Express</h4>
+                  <CodeBlock code={`// On your return page or webhook handler
+app.get('/payment-callback', async (req, res) => {
+  const ref = req.query.ref;
+  
+  const verify = await fetch(
+    '${baseUrl}/server-verify',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': process.env.PHONIXPAY_API_KEY,
+      },
+      body: JSON.stringify({ reference: ref }),
+    }
+  );
+  const result = await verify.json();
+  
+  if (result.verified) {
+    // ✅ Payment confirmed — grant access
+    await grantAccess(result.payment.metadata.user_id);
+    res.redirect('/dashboard?status=success');
+  } else {
+    // ❌ Not paid yet
+    res.redirect('/pricing?error=payment_pending');
+  }
+});`} language="javascript" />
                 </div>
               </div>
             </TabsContent>
