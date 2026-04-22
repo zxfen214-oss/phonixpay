@@ -531,7 +531,54 @@ serve(async (req) => {
       });
     }
 
-    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, balance, payments, complete-payment, resend-webhook, webhook-logs' }, 404);
+    // ===== SERVER-VERIFY (public, API-key authenticated) =====
+    // Third-party backends call this to confirm a payment ref is genuinely completed
+    // before granting access. Differs from verify-payment by also returning a
+    // `verified: true` flag and the merchant's webhook delivery status.
+    if (path === 'server-verify' && req.method === 'POST') {
+      const rawBody = await req.json().catch(() => null);
+      const reference = rawBody?.reference;
+      if (!reference || typeof reference !== 'string' || reference.length > 100) {
+        return jsonResponse({ error: 'Missing or invalid reference' }, 400);
+      }
+
+      const { data: payment, error: payErr } = await supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(profile_id, product_name, store_name, redirect_url, category)')
+        .eq('payment_reference', reference)
+        .single();
+
+      if (payErr || !payment) return jsonResponse({ error: 'Payment not found' }, 404);
+      if ((payment as any).checkouts.profile_id !== merchant.id) {
+        return jsonResponse({ error: 'Payment does not belong to this merchant' }, 403);
+      }
+
+      const effectiveStatus = getEffectivePaymentStatus(payment);
+      if (effectiveStatus === 'expired' && payment.status !== 'expired') {
+        await supabase.from('api_payments').update({ status: 'expired' }).eq('id', payment.id);
+      }
+
+      const verified = effectiveStatus === 'completed';
+
+      return jsonResponse({
+        success: true,
+        verified,
+        payment: {
+          reference: payment.payment_reference,
+          amount: payment.amount,
+          currency: payment.currency,
+          status: effectiveStatus,
+          payer_name: payment.payer_name,
+          product_name: (payment as any).checkouts.product_name,
+          store_name: (payment as any).checkouts.store_name,
+          completed_at: payment.completed_at,
+          webhook_sent: payment.webhook_sent,
+          metadata: payment.metadata,
+        },
+      });
+    }
+
+    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, server-verify, balance, payments, complete-payment, resend-webhook, webhook-logs' }, 404);
   } catch (error) {
     console.error('API Error:', error);
     return jsonResponse({ error: 'Internal server error' }, 500);
