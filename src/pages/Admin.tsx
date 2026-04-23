@@ -314,6 +314,63 @@ const Admin = () => {
     }
   };
 
+  // Region management functions
+  const openRegionDialog = (region?: Region) => {
+    if (region) {
+      setEditingRegion(region);
+      setRegionForm({
+        name: region.name,
+        credit_debit_enabled: region.credit_debit_enabled,
+        amex_enabled: region.amex_enabled,
+        stripe_enabled: region.stripe_enabled,
+        bank_transfer_enabled: region.bank_transfer_enabled,
+        citizen_id_min: String(region.citizen_id_min),
+        citizen_id_max: String(region.citizen_id_max),
+        balance_min: String(region.balance_min),
+        balance_max: String(region.balance_max),
+      });
+    } else {
+      setEditingRegion(null);
+      setRegionForm({ name: '', credit_debit_enabled: true, amex_enabled: false, stripe_enabled: false, bank_transfer_enabled: true, citizen_id_min: '', citizen_id_max: '', balance_min: '', balance_max: '' });
+    }
+    setRegionDialogOpen(true);
+  };
+
+  const handleSaveRegionEntry = async () => {
+    if (!regionForm.name.trim()) { toast.error('Region name is required'); return; }
+    const payload = {
+      name: regionForm.name.trim(),
+      credit_debit_enabled: regionForm.credit_debit_enabled,
+      amex_enabled: regionForm.amex_enabled,
+      stripe_enabled: regionForm.stripe_enabled,
+      bank_transfer_enabled: regionForm.bank_transfer_enabled,
+      citizen_id_min: parseInt(regionForm.citizen_id_min) || 1000,
+      citizen_id_max: parseInt(regionForm.citizen_id_max) || 1999,
+      balance_min: parseFloat(regionForm.balance_min) || 1000,
+      balance_max: parseFloat(regionForm.balance_max) || 1000,
+    };
+    if (editingRegion) {
+      const { error } = await supabase.from('regions').update(payload).eq('id', editingRegion.id);
+      if (error) { toast.error('Failed to update region'); return; }
+      toast.success('Region updated');
+    } else {
+      const { error } = await supabase.from('regions').insert(payload);
+      if (error) { toast.error('Failed to add region'); return; }
+      toast.success('Region added');
+    }
+    triggerHaptic('success');
+    setRegionDialogOpen(false);
+    fetchData();
+  };
+
+  const handleDeleteRegion = async (regionId: string) => {
+    const { error } = await supabase.from('regions').delete().eq('id', regionId);
+    if (!error) {
+      toast.success('Region deleted');
+      setRegions(prev => prev.filter(r => r.id !== regionId));
+    }
+  };
+
   const handleApplyScheduledPrice = async (stock: Stock) => {
     if (!stock.scheduled_price) return;
     const { error } = await supabase.from('stocks').update({ current_price: stock.scheduled_price, scheduled_price: null, scheduled_at: null }).eq('id', stock.id);
