@@ -628,7 +628,39 @@ serve(async (req) => {
       });
     }
 
-    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, server-verify, balance, payments, complete-payment, resend-webhook, webhook-logs' }, 404);
+    // ===== PUBLIC RECEIPT (no auth) =====
+    if (path === 'receipt' && req.method === 'GET') {
+      const reference = url.searchParams.get('ref');
+      if (!reference) return jsonResponse({ error: 'Missing ref parameter' }, 400);
+
+      const { data: payment, error: payErr } = await supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(product_name, store_name, store_logo_url, product_image_url, redirect_url, currency)')
+        .eq('payment_reference', reference)
+        .single();
+
+      if (payErr || !payment) return jsonResponse({ error: 'Payment not found' }, 404);
+
+      const effectiveStatus = getEffectivePaymentStatus(payment);
+
+      return jsonResponse({
+        success: true,
+        receipt: {
+          reference: payment.payment_reference,
+          status: effectiveStatus,
+          amount: payment.amount,
+          currency: payment.currency,
+          payer_name: payment.payer_name,
+          completed_at: payment.completed_at,
+          product_name: (payment as any).checkouts.product_name,
+          store_name: (payment as any).checkouts.store_name,
+          store_logo_url: (payment as any).checkouts.store_logo_url,
+          product_image_url: (payment as any).checkouts.product_image_url,
+        },
+      });
+    }
+
+    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, server-verify, balance, payments, complete-payment, resend-webhook, webhook-logs, receipt' }, 404);
   } catch (error) {
     console.error('API Error:', error);
     return jsonResponse({ error: 'Internal server error' }, 500);
