@@ -352,7 +352,7 @@ const ApiPayment = () => {
                       : 'border-border text-muted-foreground hover:border-primary/30'
                   }`}
                 >
-                  <img src={phonixLogo} alt="PhonixPay" className="w-5 h-5 mx-auto mb-1 rounded" />
+                  <img src={phonixLogo} alt="PhonixPay" className="w-8 h-8 mx-auto mb-1 rounded-lg object-contain" />
                   PhonixPay
                 </button>
               </div>
