@@ -242,32 +242,67 @@ await savePaymentReference(payment.reference, userId);
 // ====== STEP 2: Redirect user to PhonixPay ======
 window.location.href = payment.payment_url;
 
-// ====== STEP 3: After user returns, verify payment ======
-// On your return/callback page:
-const ref = new URLSearchParams(window.location.search).get('ref');
-const verify = await fetch(
-  '${baseUrl}/verify-payment?reference=' + ref,
-  { headers: { 'x-api-key': '${apiKey || '<your_api_key>'}' } }
-);
-const result = await verify.json();
+// ====== STEP 3: Handle redirect on your return page ======
+// PhonixPay redirects back with rich query params:
+// ?ref=PAY-XXX&status=completed&amount=29.99&currency=USD&product=Premium+Plan&store=My+Store&payer=john_doe&method=card
+const params = new URLSearchParams(window.location.search);
+const ref = params.get('ref');
+const status = params.get('status');
 
-if (result.success && result.payment.status === 'completed') {
-  // ✅ Payment confirmed! Grant access / activate subscription
-  console.log('Paid by:', result.payment.payer_name);
-  console.log('Amount:', result.payment.amount);
-  await activateSubscription(userId);
-} else {
-  // ❌ Payment not completed yet
-  console.log('Status:', result.payment.status);
+if (status === 'completed' && ref) {
+  // Option A: Use the URL params directly for instant receipt display
+  const receipt = {
+    reference: ref,
+    amount: params.get('amount'),
+    currency: params.get('currency'),
+    product: params.get('product'),
+    store: params.get('store'),
+    payer: params.get('payer'),
+    method: params.get('method'),
+  };
+  showReceipt(receipt); // Display receipt to user immediately
+
+  // Option B: Fetch full receipt data from the API (no auth needed!)
+  const receiptRes = await fetch('${baseUrl}/receipt?ref=' + ref);
+  const receiptData = await receiptRes.json();
+  if (receiptData.success) {
+    showFullReceipt(receiptData.receipt);
+  }
+
+  // ✅ ALWAYS verify server-side before granting access
+  const verify = await fetch(
+    '${baseUrl}/server-verify',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': '${apiKey || '<your_api_key>'}',
+      },
+      body: JSON.stringify({ reference: ref }),
+    }
+  );
+  const result = await verify.json();
+  if (result.verified) {
+    await activateSubscription(userId);
+  }
 }
 \`\`\`
 
-## Webhook Handler Example (Node.js/Express)
+## Redirect Callback Parameters
+When a payment completes, PhonixPay redirects the user back to your \`redirect_url\` with these query parameters:
 
-\`\`\`javascript
-const crypto = require('crypto');
+| Parameter | Description | Example |
+|-----------|-------------|---------|
+| ref | Payment reference | PAY-A1B2C3D4 |
+| status | Always "completed" | completed |
+| amount | Payment amount | 29.99 |
+| currency | Currency code | USD |
+| product | Product name | Premium Plan |
+| store | Store name | My Store |
+| payer | Payer name/username | john_doe |
+| method | Payment method used | card or phonixpay |
 
-app.post('/api/phonixpay-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+**Important:** URL params alone are NOT proof of payment — always call \`/server-verify\` or \`/receipt\` server-side before granting access.
   const rawBody = req.body.toString();
   const signature = req.headers['x-phonixpay-signature'];
   const YOUR_API_KEY = process.env.PHONIXPAY_API_KEY;
