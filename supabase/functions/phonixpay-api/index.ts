@@ -48,16 +48,33 @@ function getSubscriptionIntervalLabel(frequency?: string) {
   }
 }
 
-function buildReturnUrl(redirectUrl: string | null | undefined, reference: string) {
+function buildReturnUrl(
+  redirectUrl: string | null | undefined,
+  reference: string,
+  extras?: { amount?: number; currency?: string; product_name?: string; store_name?: string; payer_name?: string | null; method?: string }
+) {
   if (!redirectUrl) return null;
   try {
     const url = new URL(redirectUrl);
     url.searchParams.set('ref', reference);
     url.searchParams.set('status', 'completed');
+    if (extras?.amount) url.searchParams.set('amount', String(extras.amount));
+    if (extras?.currency) url.searchParams.set('currency', extras.currency);
+    if (extras?.product_name) url.searchParams.set('product', extras.product_name);
+    if (extras?.store_name) url.searchParams.set('store', extras.store_name);
+    if (extras?.payer_name) url.searchParams.set('payer', extras.payer_name);
+    if (extras?.method) url.searchParams.set('method', extras.method);
     return url.toString();
   } catch {
+    const params = new URLSearchParams({ ref: reference, status: 'completed' });
+    if (extras?.amount) params.set('amount', String(extras.amount));
+    if (extras?.currency) params.set('currency', extras.currency);
+    if (extras?.product_name) params.set('product', extras.product_name);
+    if (extras?.store_name) params.set('store', extras.store_name);
+    if (extras?.payer_name) params.set('payer', extras.payer_name);
+    if (extras?.method) params.set('method', extras.method);
     const separator = redirectUrl.includes('?') ? '&' : '?';
-    return `${redirectUrl}${separator}ref=${encodeURIComponent(reference)}&status=completed`;
+    return `${redirectUrl}${separator}${params.toString()}`;
   }
 }
 
