@@ -352,7 +352,7 @@ const ApiPayment = () => {
                       : 'border-border text-muted-foreground hover:border-primary/30'
                   }`}
                 >
-                  <img src={phonixLogo} alt="PhonixPay" className="w-5 h-5 mx-auto mb-1 rounded" />
+                  <img src={phonixLogo} alt="PhonixPay" className="w-8 h-8 mx-auto mb-1 rounded-lg object-contain" />
                   PhonixPay
                 </button>
               </div>
@@ -443,7 +443,7 @@ const ApiPayment = () => {
             ) : (
               <div className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-4">
                 <h3 className="font-semibold text-foreground flex items-center gap-2">
-                  <img src={phonixLogo} alt="" className="w-5 h-5 rounded" /> Pay with PhonixPay
+                  <img src={phonixLogo} alt="" className="w-7 h-7 rounded-lg object-contain" /> Pay with PhonixPay
                 </h3>
                 <p className="text-sm text-muted-foreground">Log in with your PhonixPay account to pay directly from your balance.</p>
 
@@ -489,7 +489,7 @@ const ApiPayment = () => {
 
             {/* PhonixPay branding */}
             <div className="flex items-center justify-center gap-2 py-4">
-              <img src={phonixLogo} alt="PhonixPay" className="w-6 h-6 rounded" />
+              <img src={phonixLogo} alt="PhonixPay" className="w-8 h-8 rounded-lg object-contain" />
               <span className="text-sm text-muted-foreground font-medium">PhonixPay Checkout</span>
             </div>
           </div>
