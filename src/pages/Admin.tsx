@@ -761,6 +761,63 @@ const Admin = () => {
             )}
           </TabsContent>
 
+          {/* Regions Tab */}
+          <TabsContent value="regions" className="space-y-4">
+            <HapticButton className="w-full h-12 rounded-xl font-semibold gap-2" onClick={() => openRegionDialog()}>
+              <Plus className="w-4 h-4" /> Add New Region
+            </HapticButton>
+
+            {regions.length === 0 ? (
+              <div className="text-center py-12 glass-card rounded-xl">
+                <Globe className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
+                <p className="text-sm text-muted-foreground">No regions configured</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {regions.map((region) => (
+                  <div key={region.id} className="glass-card rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center">
+                          <Globe className="w-5 h-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-foreground text-sm">{region.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Citizen ID: {region.citizen_id_min}–{region.citizen_id_max}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <HapticButton variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => openRegionDialog(region)}>
+                          <Edit className="w-4 h-4 text-muted-foreground" />
+                        </HapticButton>
+                        <HapticButton variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleDeleteRegion(region.id)}>
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </HapticButton>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className={`px-2 py-1 rounded-lg flex items-center gap-1 ${region.credit_debit_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        <CreditCard className="w-3 h-3" /> Credit/Debit
+                      </span>
+                      <span className={`px-2 py-1 rounded-lg ${region.amex_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        AMEX
+                      </span>
+                      <span className={`px-2 py-1 rounded-lg ${region.stripe_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        Stripe
+                      </span>
+                      <span className={`px-2 py-1 rounded-lg ${region.bank_transfer_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        Bank Transfer
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
           {/* Promotions Tab */}
           <TabsContent value="promotions" className="space-y-4">
             <div className="glass-card rounded-2xl p-4">
