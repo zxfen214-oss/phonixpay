@@ -905,6 +905,65 @@ const Admin = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Region Dialog */}
+      <Dialog open={regionDialogOpen} onOpenChange={setRegionDialogOpen}>
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{editingRegion ? 'Edit Region' : 'Add New Region'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Region Name</label>
+              <Input value={regionForm.name} onChange={e => setRegionForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. NMC City" className="h-10 rounded-xl" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Citizen ID Min</label>
+                <Input type="number" value={regionForm.citizen_id_min} onChange={e => setRegionForm(f => ({ ...f, citizen_id_min: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Citizen ID Max</label>
+                <Input type="number" value={regionForm.citizen_id_max} onChange={e => setRegionForm(f => ({ ...f, citizen_id_max: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Balance Min</label>
+                <Input type="number" value={regionForm.balance_min} onChange={e => setRegionForm(f => ({ ...f, balance_min: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Balance Max</label>
+                <Input type="number" value={regionForm.balance_max} onChange={e => setRegionForm(f => ({ ...f, balance_max: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Payment Methods</label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground flex items-center gap-2"><CreditCard className="w-4 h-4" /> Credit/Debit</span>
+                  <Switch checked={regionForm.credit_debit_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, credit_debit_enabled: v }))} />
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground">AMEX Card</span>
+                  <Switch checked={regionForm.amex_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, amex_enabled: v }))} />
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground">Stripe</span>
+                  <Switch checked={regionForm.stripe_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, stripe_enabled: v }))} />
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground">Bank Transfer</span>
+                  <Switch checked={regionForm.bank_transfer_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, bank_transfer_enabled: v }))} />
+                </div>
+              </div>
+            </div>
+            <HapticButton className="w-full h-11 rounded-xl font-semibold" onClick={handleSaveRegionEntry}>
+              {editingRegion ? 'Update Region' : 'Add Region'}
+            </HapticButton>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
