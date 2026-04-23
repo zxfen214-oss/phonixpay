@@ -431,6 +431,7 @@ serve(async (req) => {
     }
 
     const checkoutCode = req.headers.get('x-checkout-code');
+    const apiKey = req.headers.get('x-api-key');
 
     if (!apiKey) return jsonResponse({ error: 'Missing x-api-key header' }, 401);
 
