@@ -48,16 +48,33 @@ function getSubscriptionIntervalLabel(frequency?: string) {
   }
 }
 
-function buildReturnUrl(redirectUrl: string | null | undefined, reference: string) {
+function buildReturnUrl(
+  redirectUrl: string | null | undefined,
+  reference: string,
+  extras?: { amount?: number; currency?: string; product_name?: string; store_name?: string; payer_name?: string | null; method?: string }
+) {
   if (!redirectUrl) return null;
   try {
     const url = new URL(redirectUrl);
     url.searchParams.set('ref', reference);
     url.searchParams.set('status', 'completed');
+    if (extras?.amount) url.searchParams.set('amount', String(extras.amount));
+    if (extras?.currency) url.searchParams.set('currency', extras.currency);
+    if (extras?.product_name) url.searchParams.set('product', extras.product_name);
+    if (extras?.store_name) url.searchParams.set('store', extras.store_name);
+    if (extras?.payer_name) url.searchParams.set('payer', extras.payer_name);
+    if (extras?.method) url.searchParams.set('method', extras.method);
     return url.toString();
   } catch {
+    const params = new URLSearchParams({ ref: reference, status: 'completed' });
+    if (extras?.amount) params.set('amount', String(extras.amount));
+    if (extras?.currency) params.set('currency', extras.currency);
+    if (extras?.product_name) params.set('product', extras.product_name);
+    if (extras?.store_name) params.set('store', extras.store_name);
+    if (extras?.payer_name) params.set('payer', extras.payer_name);
+    if (extras?.method) params.set('method', extras.method);
     const separator = redirectUrl.includes('?') ? '&' : '?';
-    return `${redirectUrl}${separator}ref=${encodeURIComponent(reference)}&status=completed`;
+    return `${redirectUrl}${separator}${params.toString()}`;
   }
 }
 
@@ -126,7 +143,8 @@ async function sendPaymentWebhook(
       product_name: checkout.product_name,
       store_name: checkout.store_name,
       metadata: payment.metadata,
-      return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference),
+      return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: checkout.product_name, store_name: checkout.store_name, payer_name: payerName }),
+      receipt_url: `${appUrl}/api-pay?ref=${payment.payment_reference}&receipt=true`,
     },
   });
 
@@ -269,7 +287,7 @@ serve(async (req) => {
             completed_at: payment.completed_at,
             payer_name: payment.payer_name,
             webhook_sent: payment.webhook_sent,
-            return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+            return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: (payment as any).checkouts.product_name, store_name: (payment as any).checkouts.store_name, payer_name: payment.payer_name }),
           },
         });
       }
@@ -375,12 +393,43 @@ serve(async (req) => {
           completed_at: completedAt,
           payer_name: resolvedPayerName,
           webhook_sent: webhookDelivered,
-          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: (payment as any).checkouts.product_name, store_name: (payment as any).checkouts.store_name, payer_name: resolvedPayerName }),
         },
       });
     }
 
-    const apiKey = req.headers.get('x-api-key');
+    // ===== PUBLIC RECEIPT (no auth) =====
+    if (path === 'receipt' && req.method === 'GET') {
+      const reference = url.searchParams.get('ref');
+      if (!reference) return jsonResponse({ error: 'Missing ref parameter' }, 400);
+
+      const { data: payment, error: payErr } = await supabase
+        .from('api_payments')
+        .select('*, checkouts!inner(product_name, store_name, store_logo_url, product_image_url, redirect_url, currency)')
+        .eq('payment_reference', reference)
+        .single();
+
+      if (payErr || !payment) return jsonResponse({ error: 'Payment not found' }, 404);
+
+      const effectiveStatus = getEffectivePaymentStatus(payment);
+
+      return jsonResponse({
+        success: true,
+        receipt: {
+          reference: payment.payment_reference,
+          status: effectiveStatus,
+          amount: payment.amount,
+          currency: payment.currency,
+          payer_name: payment.payer_name,
+          completed_at: payment.completed_at,
+          product_name: (payment as any).checkouts.product_name,
+          store_name: (payment as any).checkouts.store_name,
+          store_logo_url: (payment as any).checkouts.store_logo_url,
+          product_image_url: (payment as any).checkouts.product_image_url,
+        },
+      });
+    }
+
     const checkoutCode = req.headers.get('x-checkout-code');
 
     if (!apiKey) return jsonResponse({ error: 'Missing x-api-key header' }, 401);
@@ -480,7 +529,7 @@ serve(async (req) => {
           completed_at: payment.completed_at,
           metadata: payment.metadata,
           billing_interval: (payment as any).checkouts.category === 'Subscriptions' ? ownerSubscription.interval : null,
-          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: (payment as any).checkouts.product_name, store_name: (payment as any).checkouts.store_name, payer_name: payment.payer_name }),
         },
       });
     }
@@ -610,7 +659,9 @@ serve(async (req) => {
       });
     }
 
-    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, server-verify, balance, payments, complete-payment, resend-webhook, webhook-logs' }, 404);
+
+
+    return jsonResponse({ error: 'Not found. Available endpoints: create-payment, verify-payment, server-verify, balance, payments, complete-payment, resend-webhook, webhook-logs, receipt' }, 404);
   } catch (error) {
     console.error('API Error:', error);
     return jsonResponse({ error: 'Internal server error' }, 500);

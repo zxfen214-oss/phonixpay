@@ -146,13 +146,33 @@ Response:
 
 Status values: "pending" | "completed" | "expired"
 
-### 3. Get Balance (GET /balance)
+### 3. Get Receipt (GET /receipt?ref=PAY-XXXXX)  — No auth required
+Fetch receipt data for a completed payment. This is a public endpoint that third-party sites can call from the browser to display a receipt after redirect.
+
+Response:
+{
+  "success": true,
+  "receipt": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "status": "completed",
+    "amount": 29.99,
+    "currency": "USD",
+    "payer_name": "john_doe",
+    "completed_at": "2026-03-10T...",
+    "product_name": "Premium Plan",
+    "store_name": "My Store",
+    "store_logo_url": "https://...",
+    "product_image_url": "https://..."
+  }
+}
+
+### 4. Get Balance (GET /balance)
 Returns your current PhonixPay balance.
 
 Headers:
 - x-api-key: ${apiKey || '<your_api_key>'}
 
-### 4. List Payments (GET /payments?status=completed&limit=50)
+### 5. List Payments (GET /payments?status=completed&limit=50)
 List all API payments with optional status filter.
 
 Headers:
@@ -222,25 +242,67 @@ await savePaymentReference(payment.reference, userId);
 // ====== STEP 2: Redirect user to PhonixPay ======
 window.location.href = payment.payment_url;
 
-// ====== STEP 3: After user returns, verify payment ======
-// On your return/callback page:
-const ref = new URLSearchParams(window.location.search).get('ref');
-const verify = await fetch(
-  '${baseUrl}/verify-payment?reference=' + ref,
-  { headers: { 'x-api-key': '${apiKey || '<your_api_key>'}' } }
-);
-const result = await verify.json();
+// ====== STEP 3: Handle redirect on your return page ======
+// PhonixPay redirects back with rich query params:
+// ?ref=PAY-XXX&status=completed&amount=29.99&currency=USD&product=Premium+Plan&store=My+Store&payer=john_doe&method=card
+const params = new URLSearchParams(window.location.search);
+const ref = params.get('ref');
+const status = params.get('status');
 
-if (result.success && result.payment.status === 'completed') {
-  // ✅ Payment confirmed! Grant access / activate subscription
-  console.log('Paid by:', result.payment.payer_name);
-  console.log('Amount:', result.payment.amount);
-  await activateSubscription(userId);
-} else {
-  // ❌ Payment not completed yet
-  console.log('Status:', result.payment.status);
+if (status === 'completed' && ref) {
+  // Option A: Use the URL params directly for instant receipt display
+  const receipt = {
+    reference: ref,
+    amount: params.get('amount'),
+    currency: params.get('currency'),
+    product: params.get('product'),
+    store: params.get('store'),
+    payer: params.get('payer'),
+    method: params.get('method'),
+  };
+  showReceipt(receipt); // Display receipt to user immediately
+
+  // Option B: Fetch full receipt data from the API (no auth needed!)
+  const receiptRes = await fetch('${baseUrl}/receipt?ref=' + ref);
+  const receiptData = await receiptRes.json();
+  if (receiptData.success) {
+    showFullReceipt(receiptData.receipt);
+  }
+
+  // ✅ ALWAYS verify server-side before granting access
+  const verify = await fetch(
+    '${baseUrl}/server-verify',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': '${apiKey || '<your_api_key>'}',
+      },
+      body: JSON.stringify({ reference: ref }),
+    }
+  );
+  const result = await verify.json();
+  if (result.verified) {
+    await activateSubscription(userId);
+  }
 }
 \`\`\`
+
+## Redirect Callback Parameters
+When a payment completes, PhonixPay redirects the user back to your \`redirect_url\` with these query parameters:
+
+| Parameter | Description | Example |
+|-----------|-------------|---------|
+| ref | Payment reference | PAY-A1B2C3D4 |
+| status | Always "completed" | completed |
+| amount | Payment amount | 29.99 |
+| currency | Currency code | USD |
+| product | Product name | Premium Plan |
+| store | Store name | My Store |
+| payer | Payer name/username | john_doe |
+| method | Payment method used | card or phonixpay |
+
+**Important:** URL params alone are NOT proof of payment — always call \`/server-verify\` or \`/receipt\` server-side before granting access.
 
 ## Webhook Handler Example (Node.js/Express)
 
@@ -623,16 +685,24 @@ app.get('/payment-callback', async (req, res) => {
   Buy Now
 </button>
 
-<!-- On your return/callback page, add this to verify payment -->
+<!-- On your return/callback page, add this to show receipt & verify -->
 <script>
 (function(){
-  const params = new URLSearchParams(window.location.search);
-  const ref = params.get('ref');
-  const status = params.get('status');
+  var p = new URLSearchParams(window.location.search);
+  var ref = p.get('ref'), status = p.get('status');
   if (ref && status === 'completed') {
-    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif;"><h1>✅ Payment Successful!</h1><p>Reference: ' + ref + '</p><p>You now have access to your purchase.</p></div>';
-    // TODO: Call your backend to verify & grant access
-    // fetch('/api/verify-phonixpay?ref=' + ref).then(...)
+    var amount = p.get('amount') || '', currency = p.get('currency') || 'USD';
+    var product = p.get('product') || 'Your purchase', payer = p.get('payer') || '';
+    var method = p.get('method') || '';
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif;max-width:500px;margin:0 auto;">'
+      + '<h1 style="color:#22c55e;">✅ Payment Successful!</h1>'
+      + '<div style="background:#f9fafb;border-radius:12px;padding:24px;margin:24px 0;text-align:left;">'
+      + '<p><strong>Product:</strong> ' + product + '</p>'
+      + (amount ? '<p><strong>Amount:</strong> $' + amount + ' ' + currency + '</p>' : '')
+      + (payer ? '<p><strong>Paid by:</strong> ' + payer + '</p>' : '')
+      + (method ? '<p><strong>Method:</strong> ' + method + '</p>' : '')
+      + '<p><strong>Reference:</strong> <code>' + ref + '</code></p>'
+      + '</div><p style="color:#666;">You now have access to your purchase.</p></div>';
   }
 })();
 </script>`, 'html-snippet')}
