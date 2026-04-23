@@ -110,7 +110,8 @@ const Transfer = () => {
   };
 
   const numericAmount = getNumericValue(formData.amount);
-  const isFormValid = formData.recipient && numericAmount > 0 && recipientStatus === 'found';
+  const insufficientFunds = numericAmount > 0 && user && numericAmount > (user.balance ?? 0);
+  const isFormValid = formData.recipient && numericAmount > 0 && recipientStatus === 'found' && !insufficientFunds;
 
   const handleSubmit = () => {
     if (isFormValid) {
@@ -141,6 +142,16 @@ const Transfer = () => {
       .maybeSingle();
 
     if (senderProfile && recipientProfile) {
+      // Re-check balance at transfer time to prevent overdraft
+      if (senderProfile.balance < amount) {
+        const { toast } = await import('sonner');
+        toast.error('Insufficient funds');
+        setPhase('form');
+        // Refresh balance
+        setUser((prev: any) => ({ ...prev, balance: senderProfile.balance }));
+        return;
+      }
+
       // Deduct from sender balance
       await supabase
         .from('profiles')
@@ -436,8 +447,8 @@ const Transfer = () => {
                 onChange={handleAmountChange}
               />
             </div>
-            <p className="text-sm text-muted-foreground">
-              Available: {formatBalance(user.balance)}
+            <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
+              {insufficientFunds ? `Insufficient funds — Available: ${formatBalance(user.balance)}` : `Available: ${formatBalance(user.balance)}`}
             </p>
           </div>
 

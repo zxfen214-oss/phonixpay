@@ -410,6 +410,48 @@ export type Database = {
           },
         ]
       }
+      regions: {
+        Row: {
+          amex_enabled: boolean
+          balance_max: number
+          balance_min: number
+          bank_transfer_enabled: boolean
+          citizen_id_max: number
+          citizen_id_min: number
+          created_at: string
+          credit_debit_enabled: boolean
+          id: string
+          name: string
+          stripe_enabled: boolean
+        }
+        Insert: {
+          amex_enabled?: boolean
+          balance_max?: number
+          balance_min?: number
+          bank_transfer_enabled?: boolean
+          citizen_id_max?: number
+          citizen_id_min?: number
+          created_at?: string
+          credit_debit_enabled?: boolean
+          id?: string
+          name: string
+          stripe_enabled?: boolean
+        }
+        Update: {
+          amex_enabled?: boolean
+          balance_max?: number
+          balance_min?: number
+          bank_transfer_enabled?: boolean
+          citizen_id_max?: number
+          citizen_id_min?: number
+          created_at?: string
+          credit_debit_enabled?: boolean
+          id?: string
+          name?: string
+          stripe_enabled?: boolean
+        }
+        Relationships: []
+      }
       roblox_link_requests: {
         Row: {
           claimed: boolean

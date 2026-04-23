@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -9,12 +9,13 @@ import { toast } from 'sonner';
 import { triggerHaptic } from '@/lib/haptics';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 
-const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
+const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'NMC City'];
 
 const SALARY_FREQUENCIES = ['daily', 'weekly', 'bi-weekly', 'monthly', 'yearly'];
 
@@ -90,6 +91,34 @@ const Admin = () => {
   const [editBankBalance, setEditBankBalance] = useState('');
   const [editBankDailyIncome, setEditBankDailyIncome] = useState('');
 
+  // Region management state
+  interface Region {
+    id: string;
+    name: string;
+    credit_debit_enabled: boolean;
+    amex_enabled: boolean;
+    stripe_enabled: boolean;
+    bank_transfer_enabled: boolean;
+    citizen_id_min: number;
+    citizen_id_max: number;
+    balance_min: number;
+    balance_max: number;
+  }
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [regionDialogOpen, setRegionDialogOpen] = useState(false);
+  const [editingRegion, setEditingRegion] = useState<Region | null>(null);
+  const [regionForm, setRegionForm] = useState({
+    name: '',
+    credit_debit_enabled: true,
+    amex_enabled: false,
+    stripe_enabled: false,
+    bank_transfer_enabled: true,
+    citizen_id_min: '',
+    citizen_id_max: '',
+    balance_min: '',
+    balance_max: '',
+  });
+
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (!storedUser) {
@@ -118,15 +147,17 @@ const Admin = () => {
   };
 
   const fetchData = async () => {
-    const [profilesRes, promosRes, stocksRes] = await Promise.all([
+    const [profilesRes, promosRes, stocksRes, regionsRes] = await Promise.all([
       supabase.from('profiles').select('*').order('username'),
       supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
       supabase.from('stocks').select('*').order('created_at', { ascending: false }),
+      supabase.from('regions').select('*').order('name'),
     ]);
 
     if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
     if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
     if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
+    if (regionsRes.data) setRegions(regionsRes.data as Region[]);
 
     const banksData = await getAllImportedBanks();
     setAdminBanks(banksData);
@@ -283,6 +314,63 @@ const Admin = () => {
     }
   };
 
+  // Region management functions
+  const openRegionDialog = (region?: Region) => {
+    if (region) {
+      setEditingRegion(region);
+      setRegionForm({
+        name: region.name,
+        credit_debit_enabled: region.credit_debit_enabled,
+        amex_enabled: region.amex_enabled,
+        stripe_enabled: region.stripe_enabled,
+        bank_transfer_enabled: region.bank_transfer_enabled,
+        citizen_id_min: String(region.citizen_id_min),
+        citizen_id_max: String(region.citizen_id_max),
+        balance_min: String(region.balance_min),
+        balance_max: String(region.balance_max),
+      });
+    } else {
+      setEditingRegion(null);
+      setRegionForm({ name: '', credit_debit_enabled: true, amex_enabled: false, stripe_enabled: false, bank_transfer_enabled: true, citizen_id_min: '', citizen_id_max: '', balance_min: '', balance_max: '' });
+    }
+    setRegionDialogOpen(true);
+  };
+
+  const handleSaveRegionEntry = async () => {
+    if (!regionForm.name.trim()) { toast.error('Region name is required'); return; }
+    const payload = {
+      name: regionForm.name.trim(),
+      credit_debit_enabled: regionForm.credit_debit_enabled,
+      amex_enabled: regionForm.amex_enabled,
+      stripe_enabled: regionForm.stripe_enabled,
+      bank_transfer_enabled: regionForm.bank_transfer_enabled,
+      citizen_id_min: parseInt(regionForm.citizen_id_min) || 1000,
+      citizen_id_max: parseInt(regionForm.citizen_id_max) || 1999,
+      balance_min: parseFloat(regionForm.balance_min) || 1000,
+      balance_max: parseFloat(regionForm.balance_max) || 1000,
+    };
+    if (editingRegion) {
+      const { error } = await supabase.from('regions').update(payload).eq('id', editingRegion.id);
+      if (error) { toast.error('Failed to update region'); return; }
+      toast.success('Region updated');
+    } else {
+      const { error } = await supabase.from('regions').insert(payload);
+      if (error) { toast.error('Failed to add region'); return; }
+      toast.success('Region added');
+    }
+    triggerHaptic('success');
+    setRegionDialogOpen(false);
+    fetchData();
+  };
+
+  const handleDeleteRegion = async (regionId: string) => {
+    const { error } = await supabase.from('regions').delete().eq('id', regionId);
+    if (!error) {
+      toast.success('Region deleted');
+      setRegions(prev => prev.filter(r => r.id !== regionId));
+    }
+  };
+
   const handleApplyScheduledPrice = async (stock: Stock) => {
     if (!stock.scheduled_price) return;
     const { error } = await supabase.from('stocks').update({ current_price: stock.scheduled_price, scheduled_price: null, scheduled_at: null }).eq('id', stock.id);
@@ -336,6 +424,7 @@ const Admin = () => {
             <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
             <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
+            <TabsTrigger value="regions" className="flex-1">Regions</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
           </TabsList>
 
@@ -672,6 +761,63 @@ const Admin = () => {
             )}
           </TabsContent>
 
+          {/* Regions Tab */}
+          <TabsContent value="regions" className="space-y-4">
+            <HapticButton className="w-full h-12 rounded-xl font-semibold gap-2" onClick={() => openRegionDialog()}>
+              <Plus className="w-4 h-4" /> Add New Region
+            </HapticButton>
+
+            {regions.length === 0 ? (
+              <div className="text-center py-12 glass-card rounded-xl">
+                <Globe className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-50" />
+                <p className="text-sm text-muted-foreground">No regions configured</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {regions.map((region) => (
+                  <div key={region.id} className="glass-card rounded-2xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center">
+                          <Globe className="w-5 h-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-foreground text-sm">{region.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Citizen ID: {region.citizen_id_min}–{region.citizen_id_max}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <HapticButton variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => openRegionDialog(region)}>
+                          <Edit className="w-4 h-4 text-muted-foreground" />
+                        </HapticButton>
+                        <HapticButton variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => handleDeleteRegion(region.id)}>
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </HapticButton>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 text-xs">
+                      <span className={`px-2 py-1 rounded-lg flex items-center gap-1 ${region.credit_debit_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        <CreditCard className="w-3 h-3" /> Credit/Debit
+                      </span>
+                      <span className={`px-2 py-1 rounded-lg ${region.amex_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        AMEX
+                      </span>
+                      <span className={`px-2 py-1 rounded-lg ${region.stripe_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        Stripe
+                      </span>
+                      <span className={`px-2 py-1 rounded-lg ${region.bank_transfer_enabled ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                        Bank Transfer
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
           {/* Promotions Tab */}
           <TabsContent value="promotions" className="space-y-4">
             <div className="glass-card rounded-2xl p-4">
@@ -755,6 +901,65 @@ const Admin = () => {
             </div>
             <HapticButton className="w-full h-11 rounded-xl font-semibold" onClick={handleSaveStock}>
               {editingStock ? 'Update Stock' : 'Add Stock'}
+            </HapticButton>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Region Dialog */}
+      <Dialog open={regionDialogOpen} onOpenChange={setRegionDialogOpen}>
+        <DialogContent className="rounded-2xl max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{editingRegion ? 'Edit Region' : 'Add New Region'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Region Name</label>
+              <Input value={regionForm.name} onChange={e => setRegionForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. NMC City" className="h-10 rounded-xl" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Citizen ID Min</label>
+                <Input type="number" value={regionForm.citizen_id_min} onChange={e => setRegionForm(f => ({ ...f, citizen_id_min: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Citizen ID Max</label>
+                <Input type="number" value={regionForm.citizen_id_max} onChange={e => setRegionForm(f => ({ ...f, citizen_id_max: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Balance Min</label>
+                <Input type="number" value={regionForm.balance_min} onChange={e => setRegionForm(f => ({ ...f, balance_min: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Balance Max</label>
+                <Input type="number" value={regionForm.balance_max} onChange={e => setRegionForm(f => ({ ...f, balance_max: e.target.value }))} className="h-10 rounded-xl" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-muted-foreground">Payment Methods</label>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground flex items-center gap-2"><CreditCard className="w-4 h-4" /> Credit/Debit</span>
+                  <Switch checked={regionForm.credit_debit_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, credit_debit_enabled: v }))} />
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground">AMEX Card</span>
+                  <Switch checked={regionForm.amex_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, amex_enabled: v }))} />
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground">Stripe</span>
+                  <Switch checked={regionForm.stripe_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, stripe_enabled: v }))} />
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-lg bg-muted/50">
+                  <span className="text-sm text-foreground">Bank Transfer</span>
+                  <Switch checked={regionForm.bank_transfer_enabled} onCheckedChange={v => setRegionForm(f => ({ ...f, bank_transfer_enabled: v }))} />
+                </div>
+              </div>
+            </div>
+            <HapticButton className="w-full h-11 rounded-xl font-semibold" onClick={handleSaveRegionEntry}>
+              {editingRegion ? 'Update Region' : 'Add Region'}
             </HapticButton>
           </div>
         </DialogContent>
