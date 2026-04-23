@@ -192,7 +192,9 @@ const ApiPayment = () => {
       toast.success('Payment completed!');
 
       // Redirect after delay if configured
-      const redirectTarget = buildRedirectUrl(payment.checkout.redirect_url, payment.payment_reference, 'card');
+      const redirectTarget = buildRedirectUrl(payment.checkout.redirect_url, payment.payment_reference, 'card', {
+        amount: payment.amount, currency: payment.currency, product_name: payment.checkout.product_name, store_name: payment.checkout.store_name, payer_name: cardholderName,
+      });
       if (redirectTarget) {
         setTimeout(() => {
           window.location.href = redirectTarget;
@@ -228,7 +230,9 @@ const ApiPayment = () => {
       setSuccess(true);
       toast.success('Payment completed!');
 
-      const redirectTarget = buildRedirectUrl(payment.checkout.redirect_url, payment.payment_reference, 'phonixpay');
+      const redirectTarget = buildRedirectUrl(payment.checkout.redirect_url, payment.payment_reference, 'phonixpay', {
+        amount: payment.amount, currency: payment.currency, product_name: payment.checkout.product_name, store_name: payment.checkout.store_name, payer_name: phonixUsername.trim(),
+      });
       if (redirectTarget) {
         setTimeout(() => {
           window.location.href = redirectTarget;
