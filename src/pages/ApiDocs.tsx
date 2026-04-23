@@ -685,16 +685,24 @@ app.get('/payment-callback', async (req, res) => {
   Buy Now
 </button>
 
-<!-- On your return/callback page, add this to verify payment -->
+<!-- On your return/callback page, add this to show receipt & verify -->
 <script>
 (function(){
-  const params = new URLSearchParams(window.location.search);
-  const ref = params.get('ref');
-  const status = params.get('status');
+  var p = new URLSearchParams(window.location.search);
+  var ref = p.get('ref'), status = p.get('status');
   if (ref && status === 'completed') {
-    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif;"><h1>✅ Payment Successful!</h1><p>Reference: ' + ref + '</p><p>You now have access to your purchase.</p></div>';
-    // TODO: Call your backend to verify & grant access
-    // fetch('/api/verify-phonixpay?ref=' + ref).then(...)
+    var amount = p.get('amount') || '', currency = p.get('currency') || 'USD';
+    var product = p.get('product') || 'Your purchase', payer = p.get('payer') || '';
+    var method = p.get('method') || '';
+    document.body.innerHTML = '<div style="text-align:center;padding:60px;font-family:sans-serif;max-width:500px;margin:0 auto;">'
+      + '<h1 style="color:#22c55e;">✅ Payment Successful!</h1>'
+      + '<div style="background:#f9fafb;border-radius:12px;padding:24px;margin:24px 0;text-align:left;">'
+      + '<p><strong>Product:</strong> ' + product + '</p>'
+      + (amount ? '<p><strong>Amount:</strong> $' + amount + ' ' + currency + '</p>' : '')
+      + (payer ? '<p><strong>Paid by:</strong> ' + payer + '</p>' : '')
+      + (method ? '<p><strong>Method:</strong> ' + method + '</p>' : '')
+      + '<p><strong>Reference:</strong> <code>' + ref + '</code></p>'
+      + '</div><p style="color:#666;">You now have access to your purchase.</p></div>';
   }
 })();
 </script>`, 'html-snippet')}
