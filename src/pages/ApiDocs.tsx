@@ -303,6 +303,13 @@ When a payment completes, PhonixPay redirects the user back to your \`redirect_u
 | method | Payment method used | card or phonixpay |
 
 **Important:** URL params alone are NOT proof of payment — always call \`/server-verify\` or \`/receipt\` server-side before granting access.
+
+## Webhook Handler Example (Node.js/Express)
+
+\`\`\`javascript
+const crypto = require('crypto');
+
+app.post('/api/phonixpay-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   const rawBody = req.body.toString();
   const signature = req.headers['x-phonixpay-signature'];
   const YOUR_API_KEY = process.env.PHONIXPAY_API_KEY;
