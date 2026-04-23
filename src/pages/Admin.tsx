@@ -91,6 +91,34 @@ const Admin = () => {
   const [editBankBalance, setEditBankBalance] = useState('');
   const [editBankDailyIncome, setEditBankDailyIncome] = useState('');
 
+  // Region management state
+  interface Region {
+    id: string;
+    name: string;
+    credit_debit_enabled: boolean;
+    amex_enabled: boolean;
+    stripe_enabled: boolean;
+    bank_transfer_enabled: boolean;
+    citizen_id_min: number;
+    citizen_id_max: number;
+    balance_min: number;
+    balance_max: number;
+  }
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [regionDialogOpen, setRegionDialogOpen] = useState(false);
+  const [editingRegion, setEditingRegion] = useState<Region | null>(null);
+  const [regionForm, setRegionForm] = useState({
+    name: '',
+    credit_debit_enabled: true,
+    amex_enabled: false,
+    stripe_enabled: false,
+    bank_transfer_enabled: true,
+    citizen_id_min: '',
+    citizen_id_max: '',
+    balance_min: '',
+    balance_max: '',
+  });
+
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (!storedUser) {
