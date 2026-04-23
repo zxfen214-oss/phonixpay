@@ -146,13 +146,33 @@ Response:
 
 Status values: "pending" | "completed" | "expired"
 
-### 3. Get Balance (GET /balance)
+### 3. Get Receipt (GET /receipt?ref=PAY-XXXXX)  — No auth required
+Fetch receipt data for a completed payment. This is a public endpoint that third-party sites can call from the browser to display a receipt after redirect.
+
+Response:
+{
+  "success": true,
+  "receipt": {
+    "reference": "PAY-A1B2C3D4E5F6",
+    "status": "completed",
+    "amount": 29.99,
+    "currency": "USD",
+    "payer_name": "john_doe",
+    "completed_at": "2026-03-10T...",
+    "product_name": "Premium Plan",
+    "store_name": "My Store",
+    "store_logo_url": "https://...",
+    "product_image_url": "https://..."
+  }
+}
+
+### 4. Get Balance (GET /balance)
 Returns your current PhonixPay balance.
 
 Headers:
 - x-api-key: ${apiKey || '<your_api_key>'}
 
-### 4. List Payments (GET /payments?status=completed&limit=50)
+### 5. List Payments (GET /payments?status=completed&limit=50)
 List all API payments with optional status filter.
 
 Headers:
