@@ -143,7 +143,8 @@ async function sendPaymentWebhook(
       product_name: checkout.product_name,
       store_name: checkout.store_name,
       metadata: payment.metadata,
-      return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference),
+      return_url: buildReturnUrl(checkout.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: checkout.product_name, store_name: checkout.store_name, payer_name: payerName }),
+      receipt_url: `${appUrl}/api-pay?ref=${payment.payment_reference}&receipt=true`,
     },
   });
 
@@ -286,7 +287,7 @@ serve(async (req) => {
             completed_at: payment.completed_at,
             payer_name: payment.payer_name,
             webhook_sent: payment.webhook_sent,
-            return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+            return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: (payment as any).checkouts.product_name, store_name: (payment as any).checkouts.store_name, payer_name: payment.payer_name }),
           },
         });
       }
@@ -392,7 +393,7 @@ serve(async (req) => {
           completed_at: completedAt,
           payer_name: resolvedPayerName,
           webhook_sent: webhookDelivered,
-          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: (payment as any).checkouts.product_name, store_name: (payment as any).checkouts.store_name, payer_name: resolvedPayerName }),
         },
       });
     }
@@ -497,7 +498,7 @@ serve(async (req) => {
           completed_at: payment.completed_at,
           metadata: payment.metadata,
           billing_interval: (payment as any).checkouts.category === 'Subscriptions' ? ownerSubscription.interval : null,
-          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference),
+          return_url: buildReturnUrl((payment as any).checkouts.redirect_url, payment.payment_reference, { amount: payment.amount, currency: payment.currency, product_name: (payment as any).checkouts.product_name, store_name: (payment as any).checkouts.store_name, payer_name: payment.payer_name }),
         },
       });
     }
