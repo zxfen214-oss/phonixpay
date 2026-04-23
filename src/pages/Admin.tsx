@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -9,12 +9,13 @@ import { toast } from 'sonner';
 import { triggerHaptic } from '@/lib/haptics';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 
-const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City'];
+const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'NMC City'];
 
 const SALARY_FREQUENCIES = ['daily', 'weekly', 'bi-weekly', 'monthly', 'yearly'];
 
