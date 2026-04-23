@@ -147,15 +147,17 @@ const Admin = () => {
   };
 
   const fetchData = async () => {
-    const [profilesRes, promosRes, stocksRes] = await Promise.all([
+    const [profilesRes, promosRes, stocksRes, regionsRes] = await Promise.all([
       supabase.from('profiles').select('*').order('username'),
       supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
       supabase.from('stocks').select('*').order('created_at', { ascending: false }),
+      supabase.from('regions').select('*').order('name'),
     ]);
 
     if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
     if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
     if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
+    if (regionsRes.data) setRegions(regionsRes.data as Region[]);
 
     const banksData = await getAllImportedBanks();
     setAdminBanks(banksData);
