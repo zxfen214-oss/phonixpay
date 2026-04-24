@@ -126,8 +126,6 @@ const Home = () => {
     setLoading(false);
   };
 
-  if (!user) return null;
-
   const filtered = filter === 'all' ? items : items.filter((i) => i.type === filter);
   const totalInflow = useMemo(
     () => items.filter((item) => item.type !== 'sent').reduce((sum, item) => sum + item.amount, 0),
@@ -150,6 +148,8 @@ const Home = () => {
     if (type === 'sent') return 'bg-destructive/10';
     return 'bg-success/10';
   };
+
+  if (!user) return null;
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-4 md:px-8 md:py-8">
