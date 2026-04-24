@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CreditCard, Building2, Wallet, Check } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { type Card, type Bank } from '@/lib/database';
+import { supabase } from '@/integrations/supabase/client';
 
 export type PaymentMethodType = 'cards' | 'amex' | 'bank_deposit' | 'stripe';
 
