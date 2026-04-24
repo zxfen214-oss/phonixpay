@@ -78,8 +78,6 @@ const VirtualCards = () => {
   const [isProcessingBankFunds, setIsProcessingBankFunds] = useState(false);
   const [editBankNameId, setEditBankNameId] = useState<string | null>(null);
   const [editBankNameValue, setEditBankNameValue] = useState('');
-  const [editBankIncomeId, setEditBankIncomeId] = useState<string | null>(null);
-  const [editBankIncomeValue, setEditBankIncomeValue] = useState('');
   const [profileId, setProfileId] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [clubName, setClubName] = useState('');
@@ -420,24 +418,6 @@ const VirtualCards = () => {
     setEditBankNameId(null);
     setEditBankNameValue('');
     toast.success('Bank name updated');
-  };
-
-  const handleSaveBankIncome = async (bankId: string) => {
-    const value = getNumericValue(editBankIncomeValue);
-    if (!Number.isFinite(value) || value < 0) {
-      toast.error('Enter a valid amount');
-      return;
-    }
-    triggerHaptic('light');
-    const updated = await updateBank(bankId, { daily_income: value });
-    if (!updated) {
-      toast.error('Failed to update daily income');
-      return;
-    }
-    setBanks(prev => prev.map(b => (b.id === bankId ? { ...b, daily_income: updated.daily_income } : b)));
-    setEditBankIncomeId(null);
-    setEditBankIncomeValue('');
-    toast.success('Daily income updated');
   };
 
   const handleCreateCheckout = async () => {
