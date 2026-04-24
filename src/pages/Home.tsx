@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Activity, Sparkles, ChevronRight, WalletCards, Landmark, ReceiptText } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
-import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
+import NotificationPrompt from '@/components/NotificationPrompt';
 import { formatBalance } from '@/lib/balanceUtils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
