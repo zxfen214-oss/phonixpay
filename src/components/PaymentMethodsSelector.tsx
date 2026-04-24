@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CreditCard, Building2, Wallet, Check } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { type Card, type Bank } from '@/lib/database';
+import { supabase } from '@/integrations/supabase/client';
 
 export type PaymentMethodType = 'cards' | 'amex' | 'bank_deposit' | 'stripe';
 
@@ -23,14 +24,18 @@ interface PaymentMethodsSelectorProps {
   onChange: (config: PaymentMethodConfig) => void;
 }
 
-const CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
+// Fallback for clubs not yet in the regions DB
+const FALLBACK_CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
   'CC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'CV City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'IQ City': ['stripe', 'bank_deposit'],
   'QI City': ['cards', 'stripe', 'bank_deposit'],
   'ADB City': ['stripe'],
   'BCC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
-  'Huz City': ['cards', 'bank_deposit'],
+  'Huz City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'HUZ City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'MLC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'NMC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
 };
 
 const METHOD_INFO: Record<PaymentMethodType, { label: string; icon: typeof CreditCard; description: string }> = {
@@ -65,9 +70,47 @@ export const PaymentMethodsSelector = ({
 }: PaymentMethodsSelectorProps) => {
   // Don't auto-fill stripe API key - always start empty for new checkouts
   const [stripeApiKey, setStripeApiKey] = useState('');
-  
-  const availableMethods = CLUB_PAYMENT_METHODS[clubName] || [];
-  const regularCards = cards.filter(c => c.type === 'debit' || c.type === 'credit');
+  const [availableMethods, setAvailableMethods] = useState<PaymentMethodType[]>(
+    FALLBACK_CLUB_PAYMENT_METHODS[clubName] || []
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadRegion = async () => {
+      // Try exact match, then case-insensitive
+      let { data } = await supabase
+        .from('regions')
+        .select('credit_debit_enabled, amex_enabled, stripe_enabled, bank_transfer_enabled')
+        .eq('name', clubName)
+        .maybeSingle();
+
+      if (!data) {
+        const res = await supabase
+          .from('regions')
+          .select('credit_debit_enabled, amex_enabled, stripe_enabled, bank_transfer_enabled, name')
+          .ilike('name', clubName);
+        data = res.data?.[0] ?? null;
+      }
+
+      if (cancelled) return;
+
+      if (data) {
+        const methods: PaymentMethodType[] = [];
+        if (data.credit_debit_enabled) methods.push('cards');
+        if (data.amex_enabled) methods.push('amex');
+        if (data.stripe_enabled) methods.push('stripe');
+        if (data.bank_transfer_enabled) methods.push('bank_deposit');
+        setAvailableMethods(methods);
+      } else {
+        setAvailableMethods(FALLBACK_CLUB_PAYMENT_METHODS[clubName] || []);
+      }
+    };
+    loadRegion();
+    return () => { cancelled = true; };
+  }, [clubName]);
+
+  // Accept all non-amex card variants (credit, debit, credit_visa, debit_visa, etc.)
+  const regularCards = cards.filter(c => c.type !== 'amex');
   const amexCards = cards.filter(c => c.type === 'amex');
 
   const toggleMethod = (method: PaymentMethodType) => {
