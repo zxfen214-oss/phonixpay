@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CreditCard, Building2, Wallet, Check } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
@@ -68,11 +68,10 @@ export const PaymentMethodsSelector = ({
   config, 
   onChange 
 }: PaymentMethodsSelectorProps) => {
-  const normalizedClubName = useMemo(() => clubName.trim().toLowerCase(), [clubName]);
   // Don't auto-fill stripe API key - always start empty for new checkouts
   const [stripeApiKey, setStripeApiKey] = useState('');
   const [availableMethods, setAvailableMethods] = useState<PaymentMethodType[]>(
-    FALLBACK_CLUB_PAYMENT_METHODS[clubName] || ['cards', 'amex', 'stripe', 'bank_deposit']
+    FALLBACK_CLUB_PAYMENT_METHODS[clubName] || []
   );
 
   useEffect(() => {
@@ -89,8 +88,8 @@ export const PaymentMethodsSelector = ({
         const res = await supabase
           .from('regions')
           .select('credit_debit_enabled, amex_enabled, stripe_enabled, bank_transfer_enabled, name')
-          .ilike('name', clubName.trim());
-        data = res.data?.find((region) => region.name.trim().toLowerCase() === normalizedClubName) ?? res.data?.[0] ?? null;
+          .ilike('name', clubName);
+        data = res.data?.[0] ?? null;
       }
 
       if (cancelled) return;
@@ -101,18 +100,18 @@ export const PaymentMethodsSelector = ({
         if (data.amex_enabled) methods.push('amex');
         if (data.stripe_enabled) methods.push('stripe');
         if (data.bank_transfer_enabled) methods.push('bank_deposit');
-        setAvailableMethods(methods.length > 0 ? methods : ['cards', 'amex', 'stripe', 'bank_deposit']);
+        setAvailableMethods(methods);
       } else {
-        setAvailableMethods(FALLBACK_CLUB_PAYMENT_METHODS[clubName] || ['cards', 'amex', 'stripe', 'bank_deposit']);
+        setAvailableMethods(FALLBACK_CLUB_PAYMENT_METHODS[clubName] || []);
       }
     };
     loadRegion();
     return () => { cancelled = true; };
-  }, [clubName, normalizedClubName]);
+  }, [clubName]);
 
   // Accept all non-amex card variants (credit, debit, credit_visa, debit_visa, etc.)
-  const regularCards = cards.filter(c => c.type?.trim().toLowerCase() !== 'amex');
-  const amexCards = cards.filter(c => c.type?.trim().toLowerCase() === 'amex');
+  const regularCards = cards.filter(c => c.type !== 'amex');
+  const amexCards = cards.filter(c => c.type === 'amex');
 
   const toggleMethod = (method: PaymentMethodType) => {
     const newConfig = { ...config };
