@@ -24,14 +24,18 @@ interface PaymentMethodsSelectorProps {
   onChange: (config: PaymentMethodConfig) => void;
 }
 
-const CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
+// Fallback for clubs not yet in the regions DB
+const FALLBACK_CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
   'CC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'CV City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'IQ City': ['stripe', 'bank_deposit'],
   'QI City': ['cards', 'stripe', 'bank_deposit'],
   'ADB City': ['stripe'],
   'BCC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
-  'Huz City': ['cards', 'bank_deposit'],
+  'Huz City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'HUZ City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'MLC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'NMC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
 };
 
 const METHOD_INFO: Record<PaymentMethodType, { label: string; icon: typeof CreditCard; description: string }> = {
