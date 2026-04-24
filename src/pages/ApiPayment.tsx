@@ -293,54 +293,72 @@ const ApiPayment = () => {
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: payment.checkout.bg_color || '#f5f5f5' }}>
-      <div className="max-w-5xl mx-auto p-4 md:p-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      {/* Top header */}
+      <div className="bg-white/80 backdrop-blur-md border-b border-border/60 sticky top-0 z-30">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <img src={phonixLogo} alt="PhonixPay" className="w-9 h-9 rounded-xl object-contain" />
+            <span className="text-base font-bold text-foreground tracking-tight">PhonixPay</span>
+          </div>
+          <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Lock className="w-3.5 h-3.5" />
+            Secure Checkout
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 lg:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10">
           {/* Order Summary - Right on desktop, top on mobile */}
-          <div className="md:order-2 space-y-6">
-            <div className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-4">
+          <div className="md:order-2 space-y-5">
+            <div className="bg-card rounded-2xl p-6 sm:p-7 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-5 md:sticky md:top-24">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-[0.15em]">Order Summary</h3>
+
               {/* Store header */}
               <div className="flex items-center gap-3">
                 {payment.checkout.store_logo_url ? (
-                  <img src={payment.checkout.store_logo_url} alt={payment.checkout.store_name} className="w-10 h-10 rounded-full object-cover" />
+                  <img src={payment.checkout.store_logo_url} alt={payment.checkout.store_name} className="w-12 h-12 rounded-xl object-cover" />
                 ) : (
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-primary font-bold text-sm">{payment.checkout.store_name[0]}</span>
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                    <span className="text-primary font-bold text-base">{payment.checkout.store_name[0]}</span>
                   </div>
                 )}
                 <div>
-                  <h2 className="font-semibold text-foreground">{payment.checkout.store_name}</h2>
+                  <h2 className="font-bold text-foreground tracking-tight text-lg">{payment.checkout.store_name}</h2>
                   <p className="text-xs text-muted-foreground">Powered by PhonixPay</p>
                 </div>
               </div>
 
               {/* Product */}
-              <div className="flex items-center gap-4 py-4 border-t border-border">
+              <div className="flex items-start gap-4 py-5 border-t border-border/60">
                 {payment.checkout.product_image_url ? (
-                  <img src={payment.checkout.product_image_url} alt={payment.checkout.product_name} className="w-16 h-16 rounded-xl object-cover" />
+                  <img src={payment.checkout.product_image_url} alt={payment.checkout.product_name} className="w-20 h-20 rounded-xl object-cover" />
                 ) : (
-                  <div className="w-16 h-16 rounded-xl bg-muted flex items-center justify-center">
-                    <CreditCard className="w-6 h-6 text-muted-foreground" />
+                  <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center">
+                    <CreditCard className="w-7 h-7 text-muted-foreground" />
                   </div>
                 )}
-                <div className="flex-1">
-                  <p className="font-medium text-foreground">{payment.checkout.product_name}</p>
-                  <p className="text-sm text-muted-foreground">Ref: {payment.payment_reference}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-foreground text-base leading-snug">{payment.checkout.product_name}</p>
+                  <p className="text-xs text-muted-foreground mt-1.5 break-all">Ref: {payment.payment_reference}</p>
                 </div>
-                <p className="text-lg font-bold text-foreground">${payment.amount.toFixed(2)}</p>
+                <p className="text-lg font-bold text-foreground whitespace-nowrap">${payment.amount.toFixed(2)}</p>
               </div>
 
               {/* Timer */}
               {timeRemaining && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/50 rounded-xl px-4 py-3">
+                <div className="flex items-center gap-2.5 text-sm text-muted-foreground bg-muted/60 rounded-xl px-4 py-3">
                   <Clock className="w-4 h-4" />
-                  <span>Expires in <strong className="text-foreground">{timeRemaining}</strong></span>
+                  <span>Expires in <strong className="text-foreground font-semibold">{timeRemaining}</strong></span>
                 </div>
               )}
 
               {/* Total */}
-              <div className="flex items-center justify-between pt-4 border-t border-border">
-                <span className="font-semibold text-foreground">Total</span>
-                <span className="text-2xl font-bold text-foreground">${payment.amount.toFixed(2)} {payment.currency}</span>
+              <div className="flex items-baseline justify-between pt-5 border-t border-border/60">
+                <span className="font-semibold text-foreground text-lg">Total</span>
+                <span className="text-3xl font-bold text-foreground tracking-tight">
+                  ${payment.amount.toFixed(2)} <span className="text-sm font-medium text-muted-foreground">{payment.currency}</span>
+                </span>
               </div>
             </div>
 
@@ -352,95 +370,104 @@ const ApiPayment = () => {
           </div>
 
           {/* Payment Form - Left on desktop, bottom on mobile */}
-          <div className="md:order-1 space-y-6">
+          <div className="md:order-1 space-y-5 sm:space-y-6">
+            {/* Header text */}
+            <div className="space-y-1">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Complete your payment</h1>
+              <p className="text-sm text-muted-foreground">Choose your preferred method below.</p>
+            </div>
+
             {/* Method toggle */}
-            <div className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-4">
-              <h2 className="font-semibold text-foreground">Payment Method</h2>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-4">
+              <h2 className="font-semibold text-foreground text-base">Payment Method</h2>
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setPayMethod('card')}
-                  className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
+                  className={`p-4 rounded-2xl border-2 text-sm font-semibold transition-all active:scale-[0.98] ${
                     payMethod === 'card'
-                      ? 'border-primary bg-primary/5 text-primary'
-                      : 'border-border text-muted-foreground hover:border-primary/30'
+                      ? 'border-primary bg-primary/5 text-primary shadow-[0_2px_8px_rgba(0,0,0,0.05)]'
+                      : 'border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/40'
                   }`}
                 >
-                  <CreditCard className="w-5 h-5 mx-auto mb-1" />
+                  <CreditCard className="w-6 h-6 mx-auto mb-1.5" />
                   Card
                 </button>
                 <button
                   onClick={() => setPayMethod('phonixpay')}
-                  className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
+                  className={`p-4 rounded-2xl border-2 text-sm font-semibold transition-all active:scale-[0.98] ${
                     payMethod === 'phonixpay'
-                      ? 'border-primary bg-primary/5 text-primary'
-                      : 'border-border text-muted-foreground hover:border-primary/30'
+                      ? 'border-primary bg-primary/5 text-primary shadow-[0_2px_8px_rgba(0,0,0,0.05)]'
+                      : 'border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/40'
                   }`}
                 >
-                  <img src={phonixLogo} alt="PhonixPay" className="w-8 h-8 mx-auto mb-1 rounded-lg object-contain" />
+                  <img src={phonixLogo} alt="PhonixPay" className="w-9 h-9 mx-auto mb-1 rounded-lg object-contain" />
                   PhonixPay
                 </button>
               </div>
             </div>
 
             {payMethod === 'card' ? (
-              <div className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-4">
-                <h3 className="font-semibold text-foreground flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-primary" /> Card Details
+              <div className="bg-card rounded-2xl p-5 sm:p-7 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-5">
+                <h3 className="font-bold text-foreground flex items-center gap-2 text-lg tracking-tight">
+                  <Lock className="w-5 h-5 text-primary" /> Card Details
                 </h3>
 
-                <div className="space-y-3">
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Cardholder Name</Label>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium text-foreground">Cardholder Name</Label>
                     <Input
                       value={cardholderName}
                       onChange={(e) => setCardholderName(e.target.value)}
                       placeholder="John Doe"
-                      className="mt-1"
+                      className="h-14 text-base rounded-xl"
                     />
                   </div>
 
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Card Number</Label>
-                    <Input
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(formatCardNumberInput(e.target.value))}
-                      placeholder="4242 4242 4242 4242"
-                      maxLength={19}
-                      className="mt-1 font-mono"
-                    />
-                    {cardError && <p className="text-xs text-destructive mt-1">{cardError}</p>}
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium text-foreground">Card Number</Label>
+                    <div className="relative">
+                      <Input
+                        value={cardNumber}
+                        onChange={(e) => setCardNumber(formatCardNumberInput(e.target.value))}
+                        placeholder="4242 4242 4242 4242"
+                        maxLength={19}
+                        className="h-14 text-base rounded-xl font-mono pl-12"
+                      />
+                      <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    </div>
+                    {cardError && <p className="text-xs text-destructive">{cardError}</p>}
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Month</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium text-foreground">Month</Label>
                       <Input
                         value={expiryMonth}
                         onChange={(e) => setExpiryMonth(e.target.value.replace(/\D/g, '').slice(0, 2))}
                         placeholder="MM"
                         maxLength={2}
-                        className="mt-1"
+                        className="h-14 text-base rounded-xl text-center"
                       />
                     </div>
-                    <div>
-                      <Label className="text-xs text-muted-foreground">Year</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium text-foreground">Year</Label>
                       <Input
                         value={expiryYear}
                         onChange={(e) => setExpiryYear(e.target.value.replace(/\D/g, '').slice(0, 2))}
                         placeholder="YY"
                         maxLength={2}
-                        className="mt-1"
+                        className="h-14 text-base rounded-xl text-center"
                       />
                     </div>
-                    <div>
-                      <Label className="text-xs text-muted-foreground">CVV</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-sm font-medium text-foreground">CVV</Label>
                       <Input
                         type="password"
                         value={cvv}
                         onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
                         placeholder="•••"
                         maxLength={4}
-                        className="mt-1"
+                        className="h-14 text-base rounded-xl text-center"
                       />
                     </div>
                   </div>
@@ -451,44 +478,44 @@ const ApiPayment = () => {
                 <HapticButton
                   onClick={handleCardPay}
                   disabled={processing}
-                  className="w-full h-12 text-base font-semibold rounded-xl"
+                  className="w-full h-16 text-lg font-bold rounded-2xl tracking-tight shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.14)] active:scale-[0.99] transition-all"
                   style={{
                     backgroundColor: payment.checkout.button_color,
                     color: payment.checkout.button_text_color,
                   }}
                 >
                   {processing ? (
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
+                    <div className="animate-spin w-6 h-6 border-2 border-current border-t-transparent rounded-full" />
                   ) : (
                     `Pay $${payment.amount.toFixed(2)}`
                   )}
                 </HapticButton>
               </div>
             ) : (
-              <div className="bg-card rounded-2xl p-6 shadow-sm border border-border space-y-4">
-                <h3 className="font-semibold text-foreground flex items-center gap-2">
+              <div className="bg-card rounded-2xl p-5 sm:p-7 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-5">
+                <h3 className="font-bold text-foreground flex items-center gap-2 text-lg tracking-tight">
                   <img src={phonixLogo} alt="" className="w-7 h-7 rounded-lg object-contain" /> Pay with PhonixPay
                 </h3>
-                <p className="text-sm text-muted-foreground">Log in with your PhonixPay account to pay directly from your balance.</p>
+                <p className="text-sm text-muted-foreground leading-relaxed">Log in with your PhonixPay account to pay directly from your balance.</p>
 
-                <div className="space-y-3">
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Username</Label>
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium text-foreground">Username</Label>
                     <Input
                       value={phonixUsername}
                       onChange={(e) => setPhonixUsername(e.target.value)}
                       placeholder="Your PhonixPay username"
-                      className="mt-1"
+                      className="h-14 text-base rounded-xl"
                     />
                   </div>
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Password</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium text-foreground">Password</Label>
                     <Input
                       type="password"
                       value={phonixPassword}
                       onChange={(e) => setPhonixPassword(e.target.value)}
                       placeholder="Your password"
-                      className="mt-1"
+                      className="h-14 text-base rounded-xl"
                     />
                   </div>
                 </div>
@@ -496,14 +523,14 @@ const ApiPayment = () => {
                 <HapticButton
                   onClick={handlePhonixPay}
                   disabled={processing || !phonixUsername.trim() || !phonixPassword.trim()}
-                  className="w-full h-12 text-base font-semibold rounded-xl"
+                  className="w-full h-16 text-lg font-bold rounded-2xl tracking-tight shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.14)] active:scale-[0.99] transition-all"
                   style={{
                     backgroundColor: payment.checkout.button_color,
                     color: payment.checkout.button_text_color,
                   }}
                 >
                   {processing ? (
-                    <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
+                    <div className="animate-spin w-6 h-6 border-2 border-current border-t-transparent rounded-full" />
                   ) : (
                     `Pay $${payment.amount.toFixed(2)} with PhonixPay`
                   )}
@@ -512,8 +539,8 @@ const ApiPayment = () => {
             )}
 
             {/* PhonixPay branding */}
-            <div className="flex items-center justify-center gap-2 py-4">
-              <img src={phonixLogo} alt="PhonixPay" className="w-8 h-8 rounded-lg object-contain" />
+            <div className="flex items-center justify-center gap-2 py-2">
+              <img src={phonixLogo} alt="PhonixPay" className="w-7 h-7 rounded-lg object-contain" />
               <span className="text-sm text-muted-foreground font-medium">PhonixPay Checkout</span>
             </div>
           </div>
