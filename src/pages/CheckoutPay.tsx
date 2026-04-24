@@ -547,24 +547,24 @@ const CheckoutPay = () => {
             </div>
 
             {/* Payment */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-[#333] mb-1">Payment</h2>
-              <p className="text-xs text-[#999] mb-4">All transactions are secure and encrypted.</p>
+            <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-1 tracking-tight">Payment</h2>
+              <p className="text-sm text-[#888] mb-5">All transactions are secure and encrypted.</p>
 
               {/* Payment method selector */}
-              <div className="border-2 border-blue-500 rounded-lg overflow-hidden mb-4">
-                <div className="p-4 flex items-center justify-between bg-blue-50/30">
-                  <div className="flex items-center gap-2">
-                    <div className="w-4 h-4 rounded-full border-2 border-blue-500 flex items-center justify-center">
-                      <div className="w-2 h-2 rounded-full bg-blue-500" />
+              <div className="border-2 border-blue-500 rounded-2xl overflow-hidden mb-2">
+                <div className="p-4 sm:p-5 flex items-center justify-between bg-blue-50/40 gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-5 h-5 rounded-full border-2 border-blue-500 flex items-center justify-center">
+                      <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />
                     </div>
-                    <span className="text-sm font-medium text-[#333]">PhonixPay Native Cards</span>
+                    <span className="text-sm sm:text-base font-semibold text-[#1a1a1a]">PhonixPay Native Cards</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <div className="w-10 h-6 rounded border border-[#e0e0e0] bg-white flex items-center justify-center p-0.5">
+                    <div className="w-10 h-6 rounded-md border border-[#e0e0e0] bg-white flex items-center justify-center p-0.5">
                       <VisaLogo />
                     </div>
-                    <div className="w-10 h-6 rounded border border-[#e0e0e0] bg-white flex items-center justify-center p-0.5">
+                    <div className="w-10 h-6 rounded-md border border-[#e0e0e0] bg-white flex items-center justify-center p-0.5">
                       <MastercardLogo />
                     </div>
                     <MoreCardsPopover />
@@ -572,49 +572,49 @@ const CheckoutPay = () => {
                 </div>
 
                 {/* Card form inside the box */}
-                <div className="border-t border-[#e0e0e0] p-4 space-y-4 bg-[#fafafa]">
+                <div className="border-t border-[#e3e3e3] p-4 sm:p-5 space-y-4 bg-[#fafafa]">
                   {/* Card Number */}
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <div className="relative">
                       <Input
                         placeholder="Card number"
                         value={cardNumber}
                         onChange={(e) => handleCardNumberChange(e.target.value)}
-                        className={`h-12 rounded-lg border-[#d0d0d0] pl-11 focus:border-blue-500 ${cardError ? 'border-destructive' : ''}`}
+                        className={`h-14 text-base rounded-xl border-[#dcdcdc] pl-12 focus:border-blue-500 ${cardError ? 'border-destructive' : ''}`}
                         maxLength={19}
                       />
-                      <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999]" />
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999]" />
                     </div>
                     {cardError && <p className="text-xs text-destructive">{cardError}</p>}
                   </div>
 
                   {/* Expiry & CVV row */}
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex gap-2">
                         <Input
                           placeholder="MM"
                           value={expiryMonth}
                           onChange={(e) => handleExpiryChange('month', e.target.value)}
-                          className={`h-12 rounded-lg border-[#d0d0d0] text-center focus:border-blue-500 ${expiryError ? 'border-destructive' : ''}`}
+                          className={`h-14 text-base rounded-xl border-[#dcdcdc] text-center focus:border-blue-500 ${expiryError ? 'border-destructive' : ''}`}
                           maxLength={2}
                         />
                         <Input
                           placeholder="YY"
                           value={expiryYear}
                           onChange={(e) => handleExpiryChange('year', e.target.value)}
-                          className={`h-12 rounded-lg border-[#d0d0d0] text-center focus:border-blue-500 ${expiryError ? 'border-destructive' : ''}`}
+                          className={`h-14 text-base rounded-xl border-[#dcdcdc] text-center focus:border-blue-500 ${expiryError ? 'border-destructive' : ''}`}
                           maxLength={2}
                         />
                       </div>
                       {expiryError && <p className="text-xs text-destructive">{expiryError}</p>}
                     </div>
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Input
                         placeholder="Security code"
                         value={cvv}
                         onChange={(e) => handleCvvChange(e.target.value)}
-                        className={`h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500 ${cvvError ? 'border-destructive' : ''}`}
+                        className={`h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500 ${cvvError ? 'border-destructive' : ''}`}
                         maxLength={4}
                         type="password"
                       />
@@ -623,12 +623,12 @@ const CheckoutPay = () => {
                   </div>
 
                   {/* Cardholder Name */}
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Input
                       placeholder="Name on card"
                       value={cardholderName}
                       onChange={(e) => { setCardholderName(e.target.value); setNameError(''); }}
-                      className={`h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500 ${nameError ? 'border-destructive' : ''}`}
+                      className={`h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500 ${nameError ? 'border-destructive' : ''}`}
                     />
                     {nameError && <p className="text-xs text-destructive">{nameError}</p>}
                   </div>
@@ -637,68 +637,68 @@ const CheckoutPay = () => {
             </div>
 
             {/* Billing Address */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-[#333] mb-4">Billing address</h2>
+            <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-5 tracking-tight">Billing address</h2>
               <div className="space-y-3">
-                <label className="flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-colors border-blue-500 bg-blue-50/30">
+                <label className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${billingAddressSame ? 'border-blue-500 bg-blue-50/40' : 'border-[#e3e3e3] hover:border-[#d0d0d0]'}`}>
                   <input
                     type="radio"
                     name="billing"
                     checked={billingAddressSame}
                     onChange={() => setBillingAddressSame(true)}
-                    className="w-4 h-4 text-blue-500 focus:ring-blue-500"
+                    className="w-5 h-5 text-blue-500 focus:ring-blue-500"
                   />
-                  <span className="text-sm font-medium text-[#333]">Same as shipping address</span>
+                  <span className="text-base font-medium text-[#1a1a1a]">Same as shipping address</span>
                 </label>
-                <label className={`flex items-center gap-3 p-3 rounded-lg border-2 cursor-pointer transition-colors ${!billingAddressSame ? 'border-blue-500 bg-blue-50/30' : 'border-[#e0e0e0]'}`}>
+                <label className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${!billingAddressSame ? 'border-blue-500 bg-blue-50/40' : 'border-[#e3e3e3] hover:border-[#d0d0d0]'}`}>
                   <input
                     type="radio"
                     name="billing"
                     checked={!billingAddressSame}
                     onChange={() => setBillingAddressSame(false)}
-                    className="w-4 h-4 text-blue-500 focus:ring-blue-500"
+                    className="w-5 h-5 text-blue-500 focus:ring-blue-500"
                   />
-                  <span className="text-sm font-medium text-[#333]">Use a different billing address</span>
+                  <span className="text-base font-medium text-[#1a1a1a]">Use a different billing address</span>
                 </label>
               </div>
             </div>
 
             {/* Promotion Code - Only for Event Tickets */}
             {checkout?.category === 'Event Tickets' && (
-              <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
-                <div className="flex items-center gap-2 mb-4">
-                  <Gift className="w-5 h-5 text-purple-500" />
-                  <h2 className="text-lg font-semibold text-[#333]">Redeem Promotion Code</h2>
+              <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+                <div className="flex items-center gap-2.5 mb-5">
+                  <Gift className="w-6 h-6 text-purple-500" />
+                  <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] tracking-tight">Redeem Promotion Code</h2>
                 </div>
                 {promoApplied ? (
-                  <div className="flex items-center gap-3 p-4 rounded-lg bg-green-50 border border-green-200">
-                    <Check className="w-5 h-5 text-green-600" />
+                  <div className="flex items-center gap-3 p-5 rounded-xl bg-green-50 border border-green-200">
+                    <Check className="w-6 h-6 text-green-600 flex-shrink-0" />
                     <div>
-                      <p className="text-sm font-medium text-green-800">Promotion Applied!</p>
-                      <p className="text-xs text-green-600">+${(promoBonus / 1_000_000).toFixed(0)}M balance bonus added</p>
+                      <p className="text-base font-semibold text-green-800">Promotion Applied!</p>
+                      <p className="text-sm text-green-600">+${(promoBonus / 1_000_000).toFixed(0)}M balance bonus added</p>
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="flex gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2">
                       <Input
                         placeholder="Enter promotion code (e.g., A7XQ-9L2M)"
                         value={promoCode}
                         onChange={(e) => { setPromoCode(e.target.value.toUpperCase()); setPromoError(''); }}
-                        className="h-12 rounded-lg border-[#d0d0d0] focus:border-purple-500 flex-1 uppercase tracking-wider font-mono"
+                        className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-purple-500 flex-1 uppercase tracking-wider font-mono"
                         maxLength={9}
                       />
                       <button
                         onClick={handleRedeemPromo}
                         disabled={promoProcessing || !promoCode.trim()}
-                        className="h-12 px-5 rounded-lg bg-purple-500 text-white font-medium text-sm hover:bg-purple-600 transition-colors disabled:opacity-50"
+                        className="h-14 px-7 rounded-xl bg-purple-500 text-white font-semibold text-base hover:bg-purple-600 active:scale-[0.98] transition-all disabled:opacity-50"
                       >
                         {promoProcessing ? 'Verifying...' : 'Redeem'}
                       </button>
                     </div>
                     {promoError && (
-                      <p className="text-xs text-red-500 flex items-center gap-1">
-                        <AlertCircle className="w-3 h-3" /> {promoError}
+                      <p className="text-sm text-red-500 flex items-center gap-1.5">
+                        <AlertCircle className="w-4 h-4" /> {promoError}
                       </p>
                     )}
                     <p className="text-xs text-[#999]">Enter a valid promotion code to receive a balance bonus of $10M–$15M</p>
@@ -711,18 +711,24 @@ const CheckoutPay = () => {
             <button
               onClick={handlePayment}
               disabled={processing}
-              className="w-full h-14 rounded-lg text-lg font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full h-16 rounded-2xl text-lg font-bold tracking-tight transition-all shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.14)] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
               style={{ backgroundColor: btnColor, color: btnTextColor }}
             >
               {processing ? (
-                <span className="flex items-center justify-center gap-2">
-                  <div className="animate-spin w-5 h-5 border-2 border-white border-t-transparent rounded-full" />
+                <span className="flex items-center justify-center gap-3">
+                  <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" />
                   Processing...
                 </span>
               ) : (
                 buttonText
               )}
             </button>
+
+            {/* Trust line */}
+            <div className="flex items-center justify-center gap-2 text-xs text-[#888] pt-1">
+              <Lock className="w-3.5 h-3.5" />
+              <span>Secured payment · 256-bit SSL encryption</span>
+            </div>
 
             {/* Custom HTML */}
             {checkout?.custom_html && (
@@ -731,61 +737,64 @@ const CheckoutPay = () => {
           </div>
 
           {/* RIGHT SIDE - Order Summary */}
-          <div className="lg:w-[35%]">
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm lg:sticky lg:top-8">
+          <div className="lg:w-[38%]">
+            <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)] lg:sticky lg:top-28">
+              <h3 className="text-xs font-semibold text-[#888] uppercase tracking-[0.15em] mb-5">Order Summary</h3>
               {/* Product */}
-              <div className="flex items-start gap-4 pb-4 border-b border-[#e5e5e5]">
+              <div className="flex items-start gap-4 pb-5 border-b border-[#ececec]">
                 {checkout?.product_image_url ? (
                   <img
                     src={checkout.product_image_url}
                     alt={checkout?.product_name}
-                    className="w-16 h-16 rounded-lg object-cover border border-[#e0e0e0]"
+                    className="w-20 h-20 rounded-xl object-cover border border-[#ececec]"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-lg bg-[#f0f0f0] flex items-center justify-center border border-[#e0e0e0]">
-                    <ShoppingBag className="w-7 h-7 text-[#999]" />
+                  <div className="w-20 h-20 rounded-xl bg-[#f4f4f4] flex items-center justify-center border border-[#ececec]">
+                    <ShoppingBag className="w-8 h-8 text-[#999]" />
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-[#333] truncate">{checkout?.product_name}</p>
-                  <p className="text-xs text-[#999] mt-0.5">
+                  <p className="font-semibold text-base text-[#1a1a1a] leading-snug">{checkout?.product_name}</p>
+                  <p className="text-xs text-[#999] mt-1">
                     {checkout?.category === 'Subscriptions' && billingInterval
                       ? `Subscription · billed every ${billingInterval}`
                       : checkout?.category || 'Digital Products'}
                   </p>
                 </div>
-                <p className="font-semibold text-sm text-[#333]">
-                  {formatPrice(price, currency)}{billingInterval ? ` / ${billingInterval}` : ''}
+                <p className="font-bold text-base text-[#1a1a1a] whitespace-nowrap">
+                  {formatPrice(price, currency)}
                 </p>
               </div>
 
               {/* Pricing summary */}
-              <div className="py-4 space-y-3 border-b border-[#e5e5e5]">
-                <div className="flex justify-between text-sm">
+              <div className="py-5 space-y-3 border-b border-[#ececec]">
+                <div className="flex justify-between text-base">
                   <span className="text-[#555]">Subtotal</span>
-                  <span className="text-[#333]">{formatPrice(price, currency)}</span>
+                  <span className="text-[#1a1a1a] font-medium">{formatPrice(price, currency)}</span>
                 </div>
                 {billingInterval ? (
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-base">
                     <span className="text-[#555]">Billing cycle</span>
-                    <span className="text-[#333]">Every {billingInterval}</span>
+                    <span className="text-[#1a1a1a] font-medium">Every {billingInterval}</span>
                   </div>
                 ) : (
-                  <div className="flex justify-between text-sm">
+                  <div className="flex justify-between text-base">
                     <span className="text-[#555]">Shipping</span>
-                    <span className="text-[#333]">FREE</span>
+                    <span className="text-[#1a1a1a] font-medium">FREE</span>
                   </div>
                 )}
               </div>
 
               {/* Total */}
-              <div className="pt-4">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <span className="text-base font-semibold text-[#333]">Total</span>
-                    <span className="text-xs text-[#999] ml-2">{currency}</span>
+              <div className="pt-5">
+                <div className="flex justify-between items-baseline gap-3">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-[#1a1a1a]">Total</span>
+                    <span className="text-xs font-medium text-[#999] uppercase">{currency}</span>
                   </div>
-                  <span className="text-xl font-bold text-[#333]">{formatPrice(price, currency)}{billingInterval ? ` / ${billingInterval}` : ''}</span>
+                  <span className="text-2xl sm:text-3xl font-bold text-[#1a1a1a] tracking-tight">
+                    {formatPrice(price, currency)}{billingInterval ? <span className="text-base font-medium text-[#888]"> / {billingInterval}</span> : null}
+                  </span>
                 </div>
               </div>
             </div>
