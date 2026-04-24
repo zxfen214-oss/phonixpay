@@ -466,24 +466,24 @@ const CheckoutPay = () => {
                     <select
                       value={region}
                       onChange={(e) => setRegion(e.target.value)}
-                      className="w-full h-12 rounded-lg border border-[#d0d0d0] bg-white px-3 pr-10 text-sm appearance-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                      className="w-full h-14 text-base rounded-xl border border-[#dcdcdc] bg-white px-4 pr-11 appearance-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
                     >
                       {CLUBS.map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999] pointer-events-none" />
+                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#999] pointer-events-none" />
                   </div>
                 </div>
 
                 {/* Name row */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <Input
                       placeholder="First name (optional)"
                       value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
-                      className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500"
+                      className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                     />
                   </div>
                   <div>
@@ -491,7 +491,7 @@ const CheckoutPay = () => {
                       placeholder="Last name"
                       value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
-                      className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500"
+                      className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                     />
                   </div>
                 </div>
@@ -500,49 +500,49 @@ const CheckoutPay = () => {
                   placeholder="Address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500"
+                  className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                 />
 
                 <Input
                   placeholder="Apartment, suite, etc. (optional)"
                   value={apartment}
                   onChange={(e) => setApartment(e.target.value)}
-                  className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500"
+                  className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                 />
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     placeholder="City"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500"
+                    className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                   />
                   <Input
                     placeholder="Postal code (optional)"
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
-                    className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500"
+                    className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="flex items-center gap-3 cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={saveInfo}
                     onChange={(e) => setSaveInfo(e.target.checked)}
-                    className="w-4 h-4 rounded border-[#d0d0d0] text-blue-500 focus:ring-blue-500"
+                    className="w-5 h-5 rounded-md border-[#dcdcdc] text-blue-500 focus:ring-blue-500"
                   />
-                  <span className="text-sm text-[#555]">Save this information for next time</span>
+                  <span className="text-sm font-medium text-[#555]">Save this information for next time</span>
                 </label>
               </div>
             </div>
 
             {/* Shipping Method */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-[#333] mb-4">Shipping method</h2>
-              <div className="border-2 border-blue-500 rounded-lg p-4 flex items-center justify-between bg-blue-50/30">
-                <span className="text-sm font-medium text-[#333]">Standard</span>
-                <span className="text-sm font-semibold text-[#333]">FREE</span>
+            <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-5 tracking-tight">Shipping method</h2>
+              <div className="border-2 border-blue-500 rounded-xl p-5 flex items-center justify-between bg-blue-50/40">
+                <span className="text-base font-medium text-[#1a1a1a]">Standard</span>
+                <span className="text-base font-semibold text-[#1a1a1a]">FREE</span>
               </div>
             </div>
 
