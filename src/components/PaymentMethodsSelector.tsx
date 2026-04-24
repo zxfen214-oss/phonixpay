@@ -70,9 +70,47 @@ export const PaymentMethodsSelector = ({
 }: PaymentMethodsSelectorProps) => {
   // Don't auto-fill stripe API key - always start empty for new checkouts
   const [stripeApiKey, setStripeApiKey] = useState('');
-  
-  const availableMethods = CLUB_PAYMENT_METHODS[clubName] || [];
-  const regularCards = cards.filter(c => c.type === 'debit' || c.type === 'credit');
+  const [availableMethods, setAvailableMethods] = useState<PaymentMethodType[]>(
+    FALLBACK_CLUB_PAYMENT_METHODS[clubName] || []
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadRegion = async () => {
+      // Try exact match, then case-insensitive
+      let { data } = await supabase
+        .from('regions')
+        .select('credit_debit_enabled, amex_enabled, stripe_enabled, bank_transfer_enabled')
+        .eq('name', clubName)
+        .maybeSingle();
+
+      if (!data) {
+        const res = await supabase
+          .from('regions')
+          .select('credit_debit_enabled, amex_enabled, stripe_enabled, bank_transfer_enabled, name')
+          .ilike('name', clubName);
+        data = res.data?.[0] ?? null;
+      }
+
+      if (cancelled) return;
+
+      if (data) {
+        const methods: PaymentMethodType[] = [];
+        if (data.credit_debit_enabled) methods.push('cards');
+        if (data.amex_enabled) methods.push('amex');
+        if (data.stripe_enabled) methods.push('stripe');
+        if (data.bank_transfer_enabled) methods.push('bank_deposit');
+        setAvailableMethods(methods);
+      } else {
+        setAvailableMethods(FALLBACK_CLUB_PAYMENT_METHODS[clubName] || []);
+      }
+    };
+    loadRegion();
+    return () => { cancelled = true; };
+  }, [clubName]);
+
+  // Accept all non-amex card variants (credit, debit, credit_visa, debit_visa, etc.)
+  const regularCards = cards.filter(c => c.type !== 'amex');
   const amexCards = cards.filter(c => c.type === 'amex');
 
   const toggleMethod = (method: PaymentMethodType) => {
