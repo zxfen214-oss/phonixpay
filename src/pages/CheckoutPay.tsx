@@ -395,26 +395,30 @@ const CheckoutPay = () => {
         <style dangerouslySetInnerHTML={{ __html: checkout.custom_css }} />
       )}
       {/* Header */}
-      <div className="bg-white border-b border-[#e5e5e5] px-4 py-4">
-        <div className="max-w-6xl mx-auto">
+      <div className="bg-white/80 backdrop-blur-md border-b border-[#ececec] px-4 sm:px-6 py-5 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
           {checkout?.store_logo_url ? (
-            <img src={checkout.store_logo_url} alt={checkout?.store_name || 'Store'} className="h-10 object-contain" />
+            <img src={checkout.store_logo_url} alt={checkout?.store_name || 'Store'} className="h-11 sm:h-12 object-contain" />
           ) : (
-            <h1 className="text-lg font-semibold text-[#333]">{checkout?.store_name || 'Store'}</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1a1a1a]">{checkout?.store_name || 'Store'}</h1>
           )}
+          <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-[#666]">
+            <Lock className="w-3.5 h-3.5" />
+            Secure Checkout
+          </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-3 sm:px-4 py-6 lg:py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 lg:py-12">
         {/* Express Checkout */}
         {(checkout?.stripe_checkout_url || checkout?.gpay_checkout_url) && (
-          <div className="mb-8">
-            <p className="text-center text-xs font-medium text-[#888] uppercase tracking-wider mb-3">Express Checkout</p>
-            <div className="flex items-center justify-center gap-3">
+          <div className="mb-10">
+            <p className="text-center text-xs font-semibold text-[#888] uppercase tracking-[0.18em] mb-4">Express Checkout</p>
+            <div className="flex items-center justify-center gap-3 flex-wrap">
               {checkout.stripe_checkout_url && (
                 <button
                   onClick={() => window.location.href = checkout.stripe_checkout_url!}
-                  className="flex items-center justify-center gap-2 h-11 px-6 bg-white hover:bg-[#f8f8f8] rounded-md font-medium transition-colors border border-[#dadce0] shadow-sm"
+                  className="flex items-center justify-center gap-2 h-12 px-7 bg-white hover:bg-[#fafafa] active:scale-[0.98] rounded-xl font-medium transition-all border border-[#e3e3e3] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   <img src={stripeLogoImg} alt="Stripe" className="h-5 w-auto" />
                 </button>
@@ -422,42 +426,42 @@ const CheckoutPay = () => {
               {checkout.gpay_checkout_url && (
                 <button
                   onClick={() => window.location.href = checkout.gpay_checkout_url!}
-                  className="flex items-center justify-center gap-2 h-11 px-6 bg-white hover:bg-[#f8f8f8] rounded-md font-medium transition-colors border border-[#dadce0] shadow-sm"
+                  className="flex items-center justify-center gap-2 h-12 px-7 bg-white hover:bg-[#fafafa] active:scale-[0.98] rounded-xl font-medium transition-all border border-[#e3e3e3] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 >
                   <img src={gpayLogoImg} alt="Google Pay" className="h-5 w-auto" />
                 </button>
               )}
             </div>
-            <div className="flex items-center gap-3 mt-5">
-              <div className="flex-1 h-px bg-[#e0e0e0]" />
-              <span className="text-xs text-[#999] uppercase">Or pay with card</span>
-              <div className="flex-1 h-px bg-[#e0e0e0]" />
+            <div className="flex items-center gap-4 mt-7 max-w-md mx-auto">
+              <div className="flex-1 h-px bg-[#e3e3e3]" />
+              <span className="text-[11px] font-semibold text-[#999] uppercase tracking-[0.15em]">Or pay with card</span>
+              <div className="flex-1 h-px bg-[#e3e3e3]" />
             </div>
           </div>
         )}
 
-        <div className="flex flex-col-reverse lg:flex-row gap-6 lg:gap-8">
+        <div className="flex flex-col-reverse lg:flex-row gap-6 lg:gap-10">
           {/* LEFT SIDE - Checkout Form */}
-          <div className="flex-1 lg:max-w-[65%] space-y-5">
+          <div className="flex-1 lg:max-w-[62%] space-y-5 sm:space-y-6">
 
             {/* Contact */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-[#333] mb-4">Contact</h2>
+            <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-5 tracking-tight">Contact</h2>
               <Input
                 placeholder="Email or mobile phone number"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                className="h-12 rounded-lg border-[#d0d0d0] focus:border-blue-500 focus:ring-blue-500"
+                className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500 focus:ring-blue-500"
               />
             </div>
 
             {/* Delivery */}
-            <div className="bg-white rounded-lg border border-[#e0e0e0] p-4 sm:p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-[#333] mb-4">Delivery</h2>
+            <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-5 tracking-tight">Delivery</h2>
               <div className="space-y-4">
                 {/* Region dropdown */}
-                <div className="space-y-1">
-                  <Label className="text-sm text-[#555]">City Region</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-sm font-medium text-[#555]">City Region</Label>
                   <div className="relative">
                     <select
                       value={region}
