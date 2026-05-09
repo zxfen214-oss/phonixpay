@@ -434,12 +434,13 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="users" className="space-y-4">
-          <TabsList className="w-full">
+          <TabsList className="w-full flex-wrap h-auto">
             <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
             <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
             <TabsTrigger value="regions" className="flex-1">Regions</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
+            <TabsTrigger value="transactions" className="flex-1">Transactions</TabsTrigger>
           </TabsList>
 
           {/* Users Tab */}
