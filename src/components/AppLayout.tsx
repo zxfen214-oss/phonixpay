@@ -138,10 +138,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 border-t border-border/20">
+        <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border/20 bg-background/40 backdrop-blur-md">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10 transition-all duration-200"
+            className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-semibold text-destructive bg-destructive/10 hover:bg-destructive/20 transition-all duration-200"
           >
             <LogOut className="w-[18px] h-[18px]" />
             <span>Log Out</span>
