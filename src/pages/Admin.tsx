@@ -149,17 +149,29 @@ const Admin = () => {
   };
 
   const fetchData = async () => {
-    const [profilesRes, promosRes, stocksRes, regionsRes] = await Promise.all([
+    const [profilesRes, promosRes, stocksRes, regionsRes, txRes] = await Promise.all([
       supabase.from('profiles').select('*').order('username'),
       supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
       supabase.from('stocks').select('*').order('created_at', { ascending: false }),
       supabase.from('regions').select('*').order('name'),
+      supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
 
     if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
     if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
     if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
     if (regionsRes.data) setRegions(regionsRes.data as Region[]);
+    if (txRes.data) {
+      // Dedupe by transaction_id (keep one row per transaction)
+      const seen = new Set<string>();
+      const unique = (txRes.data as any[]).filter(t => {
+        if (!t.transaction_id) return true;
+        if (seen.has(t.transaction_id)) return false;
+        seen.add(t.transaction_id);
+        return true;
+      });
+      setAllTransactions(unique);
+    }
 
     const banksData = await getAllImportedBanks();
     setAdminBanks(banksData);
