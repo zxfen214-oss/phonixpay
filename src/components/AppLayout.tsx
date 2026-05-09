@@ -79,7 +79,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[260px] glass-card-strong border-r border-border/30 flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-[100dvh] w-[260px] glass-card-strong border-r border-border/30 flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
