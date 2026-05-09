@@ -929,7 +929,7 @@ const Admin = () => {
                           </div>
                         </div>
                         <span className="text-sm font-semibold text-foreground whitespace-nowrap">
-                          ${formatNumberWithCommas(Number(t.amount))}
+                          ${formatNumberWithCommas(String(Number(t.amount)))}
                         </span>
                       </div>
                     ))}
