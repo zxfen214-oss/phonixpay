@@ -79,7 +79,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-[260px] glass-card-strong border-r border-border/30 flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-[100dvh] w-[260px] glass-card-strong border-r border-border/30 flex flex-col transition-transform duration-300 ease-out lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -138,10 +138,10 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         </nav>
 
         {/* Footer */}
-        <div className="p-3 border-t border-border/20">
+        <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border/20 bg-background/40 backdrop-blur-md">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-destructive hover:bg-destructive/10 transition-all duration-200"
+            className="w-full flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-semibold text-destructive bg-destructive/10 hover:bg-destructive/20 transition-all duration-200"
           >
             <LogOut className="w-[18px] h-[18px]" />
             <span>Log Out</span>

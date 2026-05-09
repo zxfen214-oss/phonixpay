@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard, ArrowLeftRight } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -67,6 +67,8 @@ const Admin = () => {
   const [editSalaryAmount, setEditSalaryAmount] = useState('');
   const [editSalaryFrequency, setEditSalaryFrequency] = useState('monthly');
   const [promoRedemptions, setPromoRedemptions] = useState<PromoRedemption[]>([]);
+  const [allTransactions, setAllTransactions] = useState<any[]>([]);
+  const [txSearch, setTxSearch] = useState('');
   
   // Stock management state
   const [stocks, setStocks] = useState<Stock[]>([]);
@@ -147,17 +149,29 @@ const Admin = () => {
   };
 
   const fetchData = async () => {
-    const [profilesRes, promosRes, stocksRes, regionsRes] = await Promise.all([
+    const [profilesRes, promosRes, stocksRes, regionsRes, txRes] = await Promise.all([
       supabase.from('profiles').select('*').order('username'),
       supabase.from('promotion_redemptions').select('*').order('redeemed_at', { ascending: false }),
       supabase.from('stocks').select('*').order('created_at', { ascending: false }),
       supabase.from('regions').select('*').order('name'),
+      supabase.from('transactions').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
 
     if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
     if (promosRes.data) setPromoRedemptions(promosRes.data as PromoRedemption[]);
     if (stocksRes.data) setStocks(stocksRes.data as Stock[]);
     if (regionsRes.data) setRegions(regionsRes.data as Region[]);
+    if (txRes.data) {
+      // Dedupe by transaction_id (keep one row per transaction)
+      const seen = new Set<string>();
+      const unique = (txRes.data as any[]).filter(t => {
+        if (!t.transaction_id) return true;
+        if (seen.has(t.transaction_id)) return false;
+        seen.add(t.transaction_id);
+        return true;
+      });
+      setAllTransactions(unique);
+    }
 
     const banksData = await getAllImportedBanks();
     setAdminBanks(banksData);
@@ -420,12 +434,13 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="users" className="space-y-4">
-          <TabsList className="w-full">
+          <TabsList className="w-full flex-wrap h-auto">
             <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
             <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
             <TabsTrigger value="regions" className="flex-1">Regions</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
+            <TabsTrigger value="transactions" className="flex-1">Transactions</TabsTrigger>
           </TabsList>
 
           {/* Users Tab */}
@@ -851,6 +866,73 @@ const Admin = () => {
                       </span>
                     </div>
                   ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
+
+          {/* All Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-4">
+            <div className="glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 mb-4">
+                <ArrowLeftRight className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold text-foreground">All Transactions ({allTransactions.length})</h3>
+              </div>
+
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Search by username, type, or transaction ID..."
+                  className="h-10 pl-9 rounded-xl"
+                />
+              </div>
+
+              {allTransactions.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ArrowLeftRight className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No transactions yet</p>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                  {allTransactions
+                    .filter((t) => {
+                      if (!txSearch.trim()) return true;
+                      const q = txSearch.toLowerCase();
+                      return (
+                        (t.sender_username || '').toLowerCase().includes(q) ||
+                        (t.recipient_username || '').toLowerCase().includes(q) ||
+                        (t.type || '').toLowerCase().includes(q) ||
+                        (t.transaction_id || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/40 border border-border/50"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                            <ArrowLeftRight className="w-4 h-4 text-primary" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-foreground truncate">
+                              {t.sender_username || '—'} <span className="text-muted-foreground">→</span> {t.recipient_username || '—'}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {t.type} • {t.source} • {new Date(t.created_at).toLocaleString()}
+                            </p>
+                            <p className="text-[10px] font-mono text-muted-foreground/70 truncate">
+                              {t.transaction_id}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-foreground whitespace-nowrap">
+                          ${formatNumberWithCommas(String(Number(t.amount)))}
+                        </span>
+                      </div>
+                    ))}
                 </div>
               )}
             </div>
