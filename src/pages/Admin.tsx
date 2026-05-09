@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard } from 'lucide-react';
+import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard, ArrowLeftRight } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
