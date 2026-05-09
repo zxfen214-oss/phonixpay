@@ -67,6 +67,8 @@ const Admin = () => {
   const [editSalaryAmount, setEditSalaryAmount] = useState('');
   const [editSalaryFrequency, setEditSalaryFrequency] = useState('monthly');
   const [promoRedemptions, setPromoRedemptions] = useState<PromoRedemption[]>([]);
+  const [allTransactions, setAllTransactions] = useState<any[]>([]);
+  const [txSearch, setTxSearch] = useState('');
   
   // Stock management state
   const [stocks, setStocks] = useState<Stock[]>([]);
