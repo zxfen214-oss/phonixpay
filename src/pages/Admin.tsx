@@ -870,6 +870,73 @@ const Admin = () => {
               )}
             </div>
           </TabsContent>
+
+          {/* All Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-4">
+            <div className="glass-card rounded-2xl p-4">
+              <div className="flex items-center gap-2 mb-4">
+                <ArrowLeftRight className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold text-foreground">All Transactions ({allTransactions.length})</h3>
+              </div>
+
+              <div className="relative mb-4">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Search by username, type, or transaction ID..."
+                  className="h-10 pl-9 rounded-xl"
+                />
+              </div>
+
+              {allTransactions.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <ArrowLeftRight className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No transactions yet</p>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                  {allTransactions
+                    .filter((t) => {
+                      if (!txSearch.trim()) return true;
+                      const q = txSearch.toLowerCase();
+                      return (
+                        (t.sender_username || '').toLowerCase().includes(q) ||
+                        (t.recipient_username || '').toLowerCase().includes(q) ||
+                        (t.type || '').toLowerCase().includes(q) ||
+                        (t.transaction_id || '').toLowerCase().includes(q)
+                      );
+                    })
+                    .map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/40 border border-border/50"
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                            <ArrowLeftRight className="w-4 h-4 text-primary" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-foreground truncate">
+                              {t.sender_username || '—'} <span className="text-muted-foreground">→</span> {t.recipient_username || '—'}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {t.type} • {t.source} • {new Date(t.created_at).toLocaleString()}
+                            </p>
+                            <p className="text-[10px] font-mono text-muted-foreground/70 truncate">
+                              {t.transaction_id}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-foreground whitespace-nowrap">
+                          ${formatNumberWithCommas(Number(t.amount))}
+                        </span>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          </TabsContent>
         </Tabs>
       </div>
 
