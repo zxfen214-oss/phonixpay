@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check } from 'lucide-react';
+import {
+  ACCENT_OPTIONS,
+  applyAccent,
+  applyTheme,
+  getStoredAccent,
+  getStoredTheme,
+  type AccentColor,
+  type ThemeMode,
+} from '@/lib/theme';
 import { toast } from 'sonner';
 import { HapticButton } from '@/components/HapticButton';
 import PasscodeInput from '@/components/PasscodeInput';
@@ -48,6 +57,20 @@ const Settings = () => {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [customAppIcon, setCustomAppIcon] = useState<string | null>(null);
   const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid' | 'changeRegion'>('main');
+  const [theme, setTheme] = useState<ThemeMode>(getStoredTheme());
+  const [accent, setAccent] = useState<AccentColor>(getStoredAccent());
+
+  const handleSetTheme = (mode: ThemeMode) => {
+    setTheme(mode);
+    applyTheme(mode);
+    triggerHaptic('light');
+  };
+
+  const handleSetAccent = (color: AccentColor) => {
+    setAccent(color);
+    applyAccent(color);
+    triggerHaptic('light');
+  };
   const [newPasscode, setNewPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState<string>();
   const [isUpdatingRegion, setIsUpdatingRegion] = useState(false);
@@ -428,6 +451,70 @@ const Settings = () => {
               currentIconUrl={customAppIcon || undefined}
               onIconChange={(url) => setCustomAppIcon(url)}
             />
+          </div>
+        </div>
+
+        {/* Appearance Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Appearance</h2>
+
+          <div className="glass-card rounded-2xl p-4 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.22s' }}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Palette className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Theme</p>
+                <p className="text-sm text-muted-foreground">Choose how PhonixPay looks</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => handleSetTheme('light')}
+                className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl border transition-all ${
+                  theme === 'light'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Sun className="w-4 h-4" />
+                <span className="text-sm font-medium">Light</span>
+              </button>
+              <button
+                onClick={() => handleSetTheme('dark')}
+                className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl border transition-all ${
+                  theme === 'dark'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Moon className="w-4 h-4" />
+                <span className="text-sm font-medium">Dark</span>
+              </button>
+            </div>
+
+            <div className="pt-2 border-t border-border/50">
+              <p className="text-sm font-medium text-foreground mb-3">Accent color</p>
+              <div className="grid grid-cols-6 gap-2">
+                {ACCENT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => handleSetAccent(opt.id)}
+                    title={opt.label}
+                    aria-label={opt.label}
+                    className={`relative aspect-square rounded-full ring-offset-2 ring-offset-background transition-all hover:scale-110 ${
+                      accent === opt.id ? 'ring-2 ring-foreground' : ''
+                    }`}
+                    style={{ backgroundColor: `hsl(${opt.hsl})` }}
+                  >
+                    {accent === opt.id && (
+                      <Check className="absolute inset-0 m-auto w-4 h-4 text-white drop-shadow" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
