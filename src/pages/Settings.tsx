@@ -57,6 +57,20 @@ const Settings = () => {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [customAppIcon, setCustomAppIcon] = useState<string | null>(null);
   const [step, setStep] = useState<'main' | 'changeMethod' | 'newPasscode' | 'confirmPasscode' | 'currentPasscode' | 'faceid' | 'changeRegion'>('main');
+  const [theme, setTheme] = useState<ThemeMode>(getStoredTheme());
+  const [accent, setAccent] = useState<AccentColor>(getStoredAccent());
+
+  const handleSetTheme = (mode: ThemeMode) => {
+    setTheme(mode);
+    applyTheme(mode);
+    triggerHaptic('light');
+  };
+
+  const handleSetAccent = (color: AccentColor) => {
+    setAccent(color);
+    applyAccent(color);
+    triggerHaptic('light');
+  };
   const [newPasscode, setNewPasscode] = useState('');
   const [passcodeError, setPasscodeError] = useState<string>();
   const [isUpdatingRegion, setIsUpdatingRegion] = useState(false);
