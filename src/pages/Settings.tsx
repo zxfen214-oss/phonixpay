@@ -36,7 +36,7 @@ const CITIZEN_ID_RANGES: { city: string; min: number; max: number }[] = [
   { city: 'Huz City', min: 8950, max: 9050 },
   { city: 'CV City', min: 4590, max: 5230 },
   { city: 'MLC City', min: 9760, max: 9807 },
-  { city: 'NMC City', min: 6100, max: 6200 },
+  { city: 'CR City', min: 2000, max: 2099 },
   { city: 'CR City', min: 2000, max: 2099 },
 ];
 

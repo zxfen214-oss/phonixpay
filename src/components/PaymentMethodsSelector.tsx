@@ -35,7 +35,7 @@ const FALLBACK_CLUB_PAYMENT_METHODS: Record<string, PaymentMethodType[]> = {
   'Huz City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'HUZ City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'MLC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
-  'NMC City': ['cards', 'amex', 'stripe', 'bank_deposit'],
+  'CR City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'CR City': ['cards', 'amex', 'stripe', 'bank_deposit'],
   'cr city': ['cards', 'amex', 'stripe', 'bank_deposit'],
 };
