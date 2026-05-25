@@ -303,7 +303,9 @@ const Transfer = () => {
   if (phase === 'success') {
     const amount = numericAmount;
     const now = new Date();
-    const transactionId = `PX${Date.now().toString().slice(-8)}`;
+    if (!successTxIdRef.current) successTxIdRef.current = `PX${Date.now().toString().slice(-8)}`;
+    const transactionId = successTxIdRef.current;
+    
     
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
