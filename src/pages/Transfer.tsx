@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Download, Share2, ScanLine, Hash, Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { ArrowLeft, Download, Share2, ScanLine, Hash, Loader2, CheckCircle2, XCircle, FileText } from 'lucide-react';
+import ContractDialog from '@/components/ContractDialog';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { formatBalance } from '@/lib/balanceUtils';
@@ -37,6 +38,8 @@ const Transfer = () => {
   const [codeError, setCodeError] = useState('');
   const [recipientStatus, setRecipientStatus] = useState<'idle' | 'checking' | 'found' | 'not_found'>('idle');
   const recipientCheckTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showContract, setShowContract] = useState(false);
+  const successTxIdRef = useRef<string>('');
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -300,7 +303,9 @@ const Transfer = () => {
   if (phase === 'success') {
     const amount = numericAmount;
     const now = new Date();
-    const transactionId = `PX${Date.now().toString().slice(-8)}`;
+    if (!successTxIdRef.current) successTxIdRef.current = `PX${Date.now().toString().slice(-8)}`;
+    const transactionId = successTxIdRef.current;
+    
     
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -366,6 +371,16 @@ const Transfer = () => {
             </HapticButton>
           </div>
 
+          <HapticButton
+            variant="outline"
+            className="w-full h-12 rounded-xl glass-card gap-2 animate-fade-in-up"
+            style={{ animationDelay: '0.35s' }}
+            onClick={() => setShowContract(true)}
+          >
+            <FileText className="w-5 h-5" />
+            Convert to Contract
+          </HapticButton>
+
           <HapticButton 
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up" 
             style={{ animationDelay: '0.4s' }}
@@ -374,6 +389,18 @@ const Transfer = () => {
             Done
           </HapticButton>
         </div>
+
+        <ContractDialog
+          open={showContract}
+          onOpenChange={setShowContract}
+          transaction={{
+            amount,
+            from: user.username,
+            to: formData.recipient,
+            transactionId,
+            date: now.toLocaleDateString(),
+          }}
+        />
       </div>
     );
   }
