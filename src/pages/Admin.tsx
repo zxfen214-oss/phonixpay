@@ -997,7 +997,7 @@ const Admin = () => {
           <div className="space-y-3">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Region Name</label>
-              <Input value={regionForm.name} onChange={e => setRegionForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. NMC City" className="h-10 rounded-xl" />
+              <Input value={regionForm.name} onChange={e => setRegionForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. CR City" className="h-10 rounded-xl" />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
