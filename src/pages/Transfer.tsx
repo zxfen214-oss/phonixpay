@@ -371,6 +371,16 @@ const Transfer = () => {
             </HapticButton>
           </div>
 
+          <HapticButton
+            variant="outline"
+            className="w-full h-12 rounded-xl glass-card gap-2 animate-fade-in-up"
+            style={{ animationDelay: '0.35s' }}
+            onClick={() => setShowContract(true)}
+          >
+            <FileText className="w-5 h-5" />
+            Convert to Contract
+          </HapticButton>
+
           <HapticButton 
             className="w-full h-12 rounded-xl gradient-primary hover:opacity-90 font-semibold animate-fade-in-up" 
             style={{ animationDelay: '0.4s' }}
@@ -379,6 +389,18 @@ const Transfer = () => {
             Done
           </HapticButton>
         </div>
+
+        <ContractDialog
+          open={showContract}
+          onOpenChange={setShowContract}
+          transaction={{
+            amount,
+            from: user.username,
+            to: formData.recipient,
+            transactionId,
+            date: now.toLocaleDateString(),
+          }}
+        />
       </div>
     );
   }
