@@ -38,6 +38,8 @@ const Transfer = () => {
   const [codeError, setCodeError] = useState('');
   const [recipientStatus, setRecipientStatus] = useState<'idle' | 'checking' | 'found' | 'not_found'>('idle');
   const recipientCheckTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showContract, setShowContract] = useState(false);
+  const successTxIdRef = useRef<string>('');
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
