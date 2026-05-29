@@ -45,7 +45,7 @@ export interface Bank {
 // Supported imported-bank API key prefixes (must match exactly, case-sensitive)
 export const IMPORTED_BANK_PREFIXES = [
   'cc_live', 'adb_live', 'cv_live', 'bcc_live',
-  'qi_live', 'huz_live', 'mlc_live', 'iq_live', 'nmc_live', 'cr_live',
+  'qi_live', 'huz_live', 'mlc_live', 'iq_live', 'nmc_live', 'cr_live', 'sus_live',
 ] as const;
 
 const PREFIX_TO_BANK_NAME: Record<string, string> = {
@@ -59,6 +59,7 @@ const PREFIX_TO_BANK_NAME: Record<string, string> = {
   iq_live: 'IQ Bank',
   nmc_live: 'NMC Bank',
   cr_live: 'CR Bank',
+  sus_live: 'SUS Bank',
 };
 
 // Human-readable club/region for each supported prefix (shown in the UI)
@@ -73,6 +74,7 @@ export const SUPPORTED_BANK_CLUBS: { prefix: string; club: string }[] = [
   { prefix: 'mlc_live', club: 'MLC City' },
   { prefix: 'nmc_live', club: 'NMC City' },
   { prefix: 'cr_live',  club: 'CR City' },
+  { prefix: 'sus_live', club: 'SUS City' },
 ];
 
 export interface ParsedBankKey {
