@@ -13,7 +13,7 @@ import gpayLogoImg from '@/assets/gpay-logo.png';
 import stripeLogoImg from '@/assets/stripe-logo.jpg';
 
 const CLUBS = [
-  'CC City', 'CV City', 'BCC City', 'QI City', 'IQ City', 'ADB City', 'Huz City', 'CR City', 'SUS City',
+  'CC City', 'CV City', 'BCC City', 'QI City', 'IQ City', 'ADB City', 'Huz City', 'CR City', 'SUS City', 'RLC City',
 ];
 
 interface Checkout {

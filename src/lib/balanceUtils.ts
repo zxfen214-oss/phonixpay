@@ -35,6 +35,9 @@ const getBalanceRangeByClub = (clubName: string): [number, number] => {
   if (club === 'sus' || club === 'sus city') {
     return [20_000_000, 35_000_000]; // $20M to $35M
   }
+  if (club === 'rlc' || club === 'rlc city') {
+    return [25_000_000, 40_000_000]; // $25M to $40M
+  }
   
   return [1000, 1000]; // Default balance
 };
