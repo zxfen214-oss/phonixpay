@@ -1,0 +1,2 @@
+INSERT INTO public.regions (name, balance_min, balance_max, citizen_id_min, citizen_id_max, credit_debit_enabled, amex_enabled, stripe_enabled, bank_transfer_enabled)
+VALUES ('RLC City', 25000000, 40000000, 4000, 4099, true, true, true, true);
