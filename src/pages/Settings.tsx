@@ -38,6 +38,7 @@ const CITIZEN_ID_RANGES: { city: string; min: number; max: number }[] = [
   { city: 'MLC City', min: 9760, max: 9807 },
   { city: 'CR City', min: 2000, max: 2099 },
   { city: 'SUS City', min: 3000, max: 3099 },
+  { city: 'RLC City', min: 4000, max: 4099 },
 ];
 
 function getCityFromCitizenId(citizenId: string): string | null {
