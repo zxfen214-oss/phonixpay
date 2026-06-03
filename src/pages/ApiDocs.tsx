@@ -10,6 +10,7 @@ const ApiDocs = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [apiKey, setApiKey] = useState<string | null>(null);
+  const [checkouts, setCheckouts] = useState<Array<{ id: string; checkout_code: string; product_name: string; store_name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -22,6 +23,7 @@ const ApiDocs = () => {
     const parsed = JSON.parse(storedUser);
     setUser(parsed);
     loadApiKey(parsed.profileId);
+    loadCheckouts(parsed.profileId);
   }, []);
 
   const loadApiKey = async (profileId: string) => {
@@ -33,6 +35,16 @@ const ApiDocs = () => {
     setApiKey(data?.api_key || null);
     setLoading(false);
   };
+
+  const loadCheckouts = async (profileId: string) => {
+    const { data } = await supabase
+      .from('checkouts')
+      .select('id, checkout_code, product_name, store_name')
+      .eq('profile_id', profileId)
+      .order('created_at', { ascending: false });
+    setCheckouts(data || []);
+  };
+
 
   const generateApiKey = async () => {
     if (!user) return;
