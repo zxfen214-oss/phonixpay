@@ -622,17 +622,6 @@ app.get('/payment-callback', async (req, res) => {
 
         {/* Copy-Paste Integration Guide */}
         <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.28s' }}>
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
-              <Copy className="w-5 h-5 text-primary" /> Copy & Paste Integration
-            </h2>
-            <HapticButton
-              variant="default"
-              size="sm"
-              onClick={() => copyToClipboard(getFullIntegrationGuide(), 'full-guide')}
-            >
-        {/* Copy-Paste Integration Guide */}
-        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.28s' }}>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="font-semibold text-foreground flex items-center gap-2">
               <Copy className="w-5 h-5 text-primary" /> Copy & Paste Integration
