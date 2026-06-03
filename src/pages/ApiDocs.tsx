@@ -10,6 +10,7 @@ const ApiDocs = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState<any>(null);
   const [apiKey, setApiKey] = useState<string | null>(null);
+  const [checkouts, setCheckouts] = useState<Array<{ id: string; checkout_code: string; product_name: string; store_name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -22,6 +23,7 @@ const ApiDocs = () => {
     const parsed = JSON.parse(storedUser);
     setUser(parsed);
     loadApiKey(parsed.profileId);
+    loadCheckouts(parsed.profileId);
   }, []);
 
   const loadApiKey = async (profileId: string) => {
@@ -33,6 +35,16 @@ const ApiDocs = () => {
     setApiKey(data?.api_key || null);
     setLoading(false);
   };
+
+  const loadCheckouts = async (profileId: string) => {
+    const { data } = await supabase
+      .from('checkouts')
+      .select('id, checkout_code, product_name, store_name')
+      .eq('profile_id', profileId)
+      .order('created_at', { ascending: false });
+    setCheckouts(data || []);
+  };
+
 
   const generateApiKey = async () => {
     if (!user) return;
@@ -610,24 +622,67 @@ app.get('/payment-callback', async (req, res) => {
 
         {/* Copy-Paste Integration Guide */}
         <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.28s' }}>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <h2 className="font-semibold text-foreground flex items-center gap-2">
               <Copy className="w-5 h-5 text-primary" /> Copy & Paste Integration
             </h2>
-            <HapticButton
-              variant="default"
-              size="sm"
-              onClick={() => copyToClipboard(getFullIntegrationGuide(), 'full-guide')}
-            >
-              {copiedField === 'full-guide' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-              {copiedField === 'full-guide' ? 'Copied!' : 'Copy Full Guide'}
-            </HapticButton>
+            <div className="flex items-center gap-2 flex-wrap">
+              <HapticButton
+                variant="outline"
+                size="sm"
+                disabled={checkouts.length === 0}
+                onClick={() => {
+                  const first = checkouts[0];
+                  if (!first) {
+                    toast.error('No checkouts found. Create one first.');
+                    return;
+                  }
+                  copyToClipboard(first.checkout_code, 'checkout-code');
+                }}
+              >
+                {copiedField === 'checkout-code' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                {copiedField === 'checkout-code' ? 'Copied!' : 'Copy Checkout Code'}
+              </HapticButton>
+              <HapticButton
+                variant="default"
+                size="sm"
+                onClick={() => copyToClipboard(getFullIntegrationGuide(), 'full-guide')}
+              >
+                {copiedField === 'full-guide' ? <CheckCircle className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
+                {copiedField === 'full-guide' ? 'Copied!' : 'Copy Full Guide'}
+              </HapticButton>
+            </div>
           </div>
           <p className="text-sm text-muted-foreground">
             Copy this entire integration guide and paste it into any AI assistant (ChatGPT, Claude, etc.) to have them integrate PhonixPay into your website automatically.
           </p>
+
+          {checkouts.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-foreground">Your Checkout Codes</h3>
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {checkouts.map((c) => (
+                  <div key={c.id} className="flex items-center gap-2 bg-card/80 border border-border rounded-xl p-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{c.product_name}</p>
+                      <code className="text-xs font-mono text-muted-foreground break-all">{c.checkout_code}</code>
+                    </div>
+                    <HapticButton
+                      variant="outline"
+                      size="icon"
+                      onClick={() => copyToClipboard(c.checkout_code, `cc-${c.id}`)}
+                    >
+                      {copiedField === `cc-${c.id}` ? <CheckCircle className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
+                    </HapticButton>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <CodeBlock code={getFullIntegrationGuide()} language="markdown" />
         </div>
+
 
         {/* Drop-in HTML Snippet */}
         <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
