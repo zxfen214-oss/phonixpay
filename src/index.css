@@ -120,17 +120,55 @@
     font-family: var(--font-sans);
     font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1, "cv11" 1;
     letter-spacing: -0.005em;
+    position: relative;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Apple Music–like animated mesh background (AMLL-inspired) */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -25%;
+    z-index: -2;
+    pointer-events: none;
     background-image:
-      radial-gradient(1100px 600px at 12% -10%, hsla(var(--primary) / 0.10), transparent 60%),
-      radial-gradient(900px 700px at 110% 8%, hsla(var(--primary-glow) / 0.10), transparent 65%),
-      radial-gradient(800px 600px at 50% 120%, hsla(var(--primary) / 0.08), transparent 60%);
-    background-attachment: fixed;
+      radial-gradient(circle at 18% 22%, hsla(282 95% 68% / 0.55), transparent 42%),
+      radial-gradient(circle at 82% 18%, hsla(199 100% 60% / 0.50), transparent 45%),
+      radial-gradient(circle at 75% 78%, hsla(330 95% 65% / 0.55), transparent 42%),
+      radial-gradient(circle at 22% 82%, hsla(243 95% 70% / 0.55), transparent 44%),
+      radial-gradient(circle at 50% 50%, hsla(168 85% 60% / 0.35), transparent 55%);
+    filter: blur(60px) saturate(1.4);
+    animation: mesh-drift 22s ease-in-out infinite alternate;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, hsla(var(--background) / 0.55) 0%, hsla(var(--background) / 0.78) 100%);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  @keyframes mesh-drift {
+    0%   { transform: translate3d(0%, 0%, 0) rotate(0deg) scale(1); }
+    25%  { transform: translate3d(3%, -2%, 0) rotate(8deg) scale(1.08); }
+    50%  { transform: translate3d(-2%, 3%, 0) rotate(-6deg) scale(1.12); }
+    75%  { transform: translate3d(2%, 2%, 0) rotate(5deg) scale(1.06); }
+    100% { transform: translate3d(-3%, -2%, 0) rotate(-9deg) scale(1.1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::before { animation: none; }
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
-    font-weight: 400;
+    letter-spacing: -0.022em;
+    font-weight: 700;
   }
 
   h1 { line-height: 1.05; }
