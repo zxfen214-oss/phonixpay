@@ -68,7 +68,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   };
 
   return (
-    <div className="min-h-screen flex w-full bg-background">
+    <div className="min-h-screen flex w-full bg-transparent">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div

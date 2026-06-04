@@ -115,8 +115,13 @@
     text-rendering: optimizeLegibility;
   }
 
+  html {
+    background: hsl(var(--background));
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply text-foreground antialiased;
+    background: transparent;
     font-family: var(--font-sans);
     font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1, "cv11" 1;
     letter-spacing: -0.005em;
