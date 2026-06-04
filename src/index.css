@@ -51,8 +51,8 @@
     --sidebar-border: 232 22% 88%;
     --sidebar-ring: 243 75% 59%;
 
-    --font-display: 'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif;
-    --font-sans: 'Work Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Segoe UI', Roboto, system-ui, sans-serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Work Sans', 'Segoe UI', Roboto, system-ui, sans-serif;
   }
 
   .dark {
