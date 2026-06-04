@@ -200,7 +200,7 @@
   .glass-card {
     position: relative;
     background:
-      linear-gradient(135deg, hsla(282 95% 65% / 0.10), hsla(199 100% 60% / 0.08) 50%, hsla(338 92% 62% / 0.10)),
+      linear-gradient(135deg, hsla(var(--primary) / 0.14), hsla(var(--primary-glow) / 0.10) 50%, hsla(var(--primary) / 0.14)),
       hsla(var(--glass-bg));
     background-blend-mode: overlay, normal;
     backdrop-filter: blur(28px) saturate(1.9);
@@ -251,11 +251,11 @@
 
   .gradient-vibrant {
     background:
-      radial-gradient(circle at 0% 0%, hsla(282 95% 65% / 0.85), transparent 55%),
-      radial-gradient(circle at 100% 0%, hsla(199 100% 60% / 0.75), transparent 55%),
-      radial-gradient(circle at 100% 100%, hsla(338 92% 62% / 0.8), transparent 55%),
-      radial-gradient(circle at 0% 100%, hsla(243 95% 62% / 0.85), transparent 55%),
-      linear-gradient(135deg, hsl(243 80% 55%), hsl(282 75% 50%));
+      radial-gradient(circle at 0% 0%, hsla(var(--primary) / 0.85), transparent 55%),
+      radial-gradient(circle at 100% 0%, hsla(var(--primary-glow) / 0.75), transparent 55%),
+      radial-gradient(circle at 100% 100%, hsla(var(--primary) / 0.8), transparent 55%),
+      radial-gradient(circle at 0% 100%, hsla(var(--primary-glow) / 0.85), transparent 55%),
+      linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
     background-size: 180% 180%;
     animation: gradient-shift 16s ease infinite;
   }
@@ -278,13 +278,13 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(circle at 12% 8%, hsla(282 95% 65% / 0.30), transparent 50%),
-      radial-gradient(circle at 88% 12%, hsla(199 100% 60% / 0.28), transparent 55%),
-      radial-gradient(circle at 80% 95%, hsla(338 92% 62% / 0.28), transparent 55%),
-      radial-gradient(circle at 5% 95%, hsla(243 95% 62% / 0.30), transparent 55%);
+      radial-gradient(circle at 12% 8%, hsla(var(--primary) / 0.32), transparent 50%),
+      radial-gradient(circle at 88% 12%, hsla(var(--primary-glow) / 0.28), transparent 55%),
+      radial-gradient(circle at 80% 95%, hsla(var(--primary) / 0.30), transparent 55%),
+      radial-gradient(circle at 5% 95%, hsla(var(--primary-glow) / 0.32), transparent 55%);
     background-size: 200% 200%;
     animation: gradient-shift 18s ease infinite;
-    opacity: 0.9;
+    opacity: 0.95;
   }
 
   .text-gradient {
