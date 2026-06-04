@@ -198,13 +198,17 @@
 
 @layer utilities {
   .glass-card {
-    background: hsla(var(--glass-bg));
+    position: relative;
+    background:
+      linear-gradient(135deg, hsla(282 95% 65% / 0.10), hsla(199 100% 60% / 0.08) 50%, hsla(338 92% 62% / 0.10)),
+      hsla(var(--glass-bg));
+    background-blend-mode: overlay, normal;
     backdrop-filter: blur(28px) saturate(1.9);
     -webkit-backdrop-filter: blur(28px) saturate(1.9);
     border: 1px solid hsla(var(--glass-border));
     box-shadow:
       0 10px 40px -12px hsla(var(--glass-shadow)),
-      inset 0 1px 0 hsla(0 0% 100% / 0.16);
+      inset 0 1px 0 hsla(0 0% 100% / 0.18);
     transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1),
                 box-shadow 0.5s cubic-bezier(0.16, 1, 0.3, 1),
                 border-color 0.4s ease;
@@ -229,7 +233,58 @@
   }
 
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary-glow)) 100%);
+    background:
+      linear-gradient(135deg,
+        hsl(243 95% 62%) 0%,
+        hsl(268 90% 62%) 28%,
+        hsl(310 90% 60%) 55%,
+        hsl(338 92% 62%) 78%,
+        hsl(20 95% 62%) 100%);
+    background-size: 200% 200%;
+    animation: gradient-shift 14s ease infinite;
+  }
+
+  @keyframes gradient-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .gradient-vibrant {
+    background:
+      radial-gradient(circle at 0% 0%, hsla(282 95% 65% / 0.85), transparent 55%),
+      radial-gradient(circle at 100% 0%, hsla(199 100% 60% / 0.75), transparent 55%),
+      radial-gradient(circle at 100% 100%, hsla(338 92% 62% / 0.8), transparent 55%),
+      radial-gradient(circle at 0% 100%, hsla(243 95% 62% / 0.85), transparent 55%),
+      linear-gradient(135deg, hsl(243 80% 55%), hsl(282 75% 50%));
+    background-size: 180% 180%;
+    animation: gradient-shift 16s ease infinite;
+  }
+
+  .glass-card-vibrant {
+    position: relative;
+    background: hsla(var(--glass-bg));
+    backdrop-filter: blur(28px) saturate(1.9);
+    -webkit-backdrop-filter: blur(28px) saturate(1.9);
+    border: 1px solid hsla(var(--glass-border));
+    box-shadow:
+      0 10px 40px -12px hsla(var(--glass-shadow)),
+      inset 0 1px 0 hsla(0 0% 100% / 0.16);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .glass-card-vibrant::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 12% 8%, hsla(282 95% 65% / 0.30), transparent 50%),
+      radial-gradient(circle at 88% 12%, hsla(199 100% 60% / 0.28), transparent 55%),
+      radial-gradient(circle at 80% 95%, hsla(338 92% 62% / 0.28), transparent 55%),
+      radial-gradient(circle at 5% 95%, hsla(243 95% 62% / 0.30), transparent 55%);
+    background-size: 200% 200%;
+    animation: gradient-shift 18s ease infinite;
+    opacity: 0.9;
   }
 
   .text-gradient {
