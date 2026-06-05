@@ -97,7 +97,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const isActive = location.pathname === item.route;
             return (
@@ -107,9 +107,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                   navigate(item.route);
                   setSidebarOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                   isActive
-                    ? 'bg-primary/10 text-primary'
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/30'
                     : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
                 }`}
               >
@@ -125,9 +125,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
                 navigate('/admin');
                 setSidebarOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                 location.pathname === '/admin'
-                  ? 'bg-primary/10 text-primary'
+                  ? 'bg-primary text-primary-foreground shadow-md shadow-primary/30'
                   : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
               }`}
             >
@@ -138,7 +138,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-destructive bg-destructive/10 hover:bg-destructive/20 transition-all duration-200"
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-destructive bg-destructive/10 hover:bg-destructive/20 transition-all duration-200"
           >
             <LogOut className="w-[18px] h-[18px]" />
             <span>Log Out</span>

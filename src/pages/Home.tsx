@@ -8,6 +8,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
+import { formatSmartBalance } from '@/lib/smartBalance';
+
+// Auto-scale font for ultra-large amounts so layouts never break
+const amountClass = (n: number) => {
+  const len = Math.abs(n).toString().length;
+  if (len > 13) return 'text-[11px]';
+  if (len > 10) return 'text-xs';
+  return 'text-sm';
+};
+const formatAmount = (n: number) => {
+  if (Math.abs(n) >= 1_000_000_000) return formatSmartBalance(Math.abs(n));
+  return formatNumberWithCommas(Math.abs(n).toString());
+};
 
 interface Transaction {
   id: string;
@@ -141,41 +154,45 @@ const Home = () => {
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-5">
       {/* Balance Card */}
-      <div className="relative overflow-hidden gradient-primary text-primary-foreground rounded-2xl p-6 md:p-8 animate-fade-in glow-ring">
-        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
-        <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/5 blur-2xl pointer-events-none" />
-        <div className="flex items-start justify-between relative z-10">
-          <div className="space-y-1">
-            <p className="text-sm opacity-80 font-medium">Total Balance</p>
-            <p className="text-3xl md:text-4xl font-bold tracking-tight">{formatBalance(user.balance)}</p>
-            <p className="text-xs opacity-60 mt-2">{user.clubName} · @{user.username}</p>
+      <div className="relative overflow-hidden gradient-primary text-white rounded-2xl p-5 md:p-6 animate-fade-in glow-ring">
+        <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-transparent pointer-events-none" />
+        <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+        <div className="relative z-10 space-y-3">
+          <div className="flex items-center gap-2">
+            <p className="text-xs uppercase tracking-wider opacity-90 font-semibold">Total Balance</p>
+            <span className="inline-flex items-center gap-1 bg-white/20 backdrop-blur-sm rounded-full px-2 py-0.5 text-[10px] font-semibold">
+              <TrendingUp className="w-2.5 h-2.5" />
+              Active
+            </span>
           </div>
-          <div className="flex items-center gap-1.5 bg-white/15 rounded-full px-3 py-1.5 text-xs font-medium">
-            <TrendingUp className="w-3 h-3" />
-            Active
-          </div>
+          <p
+            className="font-display font-bold tracking-tight tabular-nums leading-none text-4xl md:text-5xl"
+            style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
+          >
+            {formatBalance(user.balance)}
+          </p>
+          <p className="text-xs opacity-80">{user.clubName} · @{user.username}</p>
         </div>
-      </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-3">
-        <HapticButton
-          className="h-14 rounded-xl gradient-primary hover:opacity-90 font-semibold gap-2"
-          onClick={() => navigate('/transfer')}
-        >
-          <ArrowUpRight className="w-5 h-5" />
-          Send Money
-        </HapticButton>
-        <HapticButton
-          variant="outline"
-          className="h-14 rounded-xl glass-card border-0 font-semibold gap-2 text-foreground"
-          onClick={() => navigate('/receive')}
-        >
-          <ArrowDownLeft className="w-5 h-5" />
-          Receive
-        </HapticButton>
+        {/* Quick Actions tucked into balance card */}
+        <div className="relative z-10 grid grid-cols-2 gap-2.5 mt-5">
+          <HapticButton
+            className="h-11 rounded-xl bg-white text-primary hover:bg-white/95 font-semibold gap-2 shadow-md"
+            onClick={() => navigate('/transfer')}
+          >
+            <ArrowUpRight className="w-4 h-4" />
+            Send Money
+          </HapticButton>
+          <HapticButton
+            className="h-11 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold gap-2"
+            onClick={() => navigate('/receive')}
+          >
+            <ArrowDownLeft className="w-4 h-4" />
+            Receive
+          </HapticButton>
+        </div>
       </div>
 
       {/* Recent Activity */}
@@ -208,7 +225,7 @@ const Home = () => {
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
+              <div key={i} className="glass-card rounded-2xl p-4 animate-pulse">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-muted" />
                   <div className="flex-1 space-y-2">
@@ -221,7 +238,7 @@ const Home = () => {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 glass-card rounded-xl">
+          <div className="text-center py-12 glass-card rounded-2xl">
             <p className="text-muted-foreground font-medium">No transactions yet</p>
             <p className="text-sm text-muted-foreground mt-1">Your activity will appear here</p>
           </div>
@@ -230,10 +247,10 @@ const Home = () => {
             {filtered.slice(0, 10).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 p-3 glass-card rounded-xl cursor-pointer hover:border-primary/30 transition-all"
+                className="flex items-center gap-3 p-3 glass-card rounded-2xl cursor-pointer hover:border-primary/30 transition-all"
                 onClick={() => navigate('/transactions')}
               >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getIconBg(item.type)}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${getIconBg(item.type)}`}>
                   {getIcon(item.type)}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -242,11 +259,15 @@ const Home = () => {
                     <p className="text-xs text-muted-foreground">
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </p>
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-success/10 text-success font-medium">{item.status}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-success/10 text-success font-medium">{item.status}</span>
                   </div>
                 </div>
-                <p className={`font-semibold text-sm ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
-                  {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
+                <p
+                  className={`font-semibold tabular-nums shrink-0 ${amountClass(item.amount)} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}
+                  title={`${item.type === 'sent' ? '-' : '+'}$${formatNumberWithCommas(item.amount.toString())}`}
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {item.type === 'sent' ? '-' : '+'}${formatAmount(item.amount)}
                 </p>
               </div>
             ))}
