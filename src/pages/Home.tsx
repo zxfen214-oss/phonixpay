@@ -225,7 +225,7 @@ const Home = () => {
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="glass-card rounded-xl p-4 animate-pulse">
+              <div key={i} className="glass-card rounded-2xl p-4 animate-pulse">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-muted" />
                   <div className="flex-1 space-y-2">
@@ -238,7 +238,7 @@ const Home = () => {
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-12 glass-card rounded-xl">
+          <div className="text-center py-12 glass-card rounded-2xl">
             <p className="text-muted-foreground font-medium">No transactions yet</p>
             <p className="text-sm text-muted-foreground mt-1">Your activity will appear here</p>
           </div>
@@ -247,10 +247,10 @@ const Home = () => {
             {filtered.slice(0, 10).map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 p-3 glass-card rounded-xl cursor-pointer hover:border-primary/30 transition-all"
+                className="flex items-center gap-3 p-3 glass-card rounded-2xl cursor-pointer hover:border-primary/30 transition-all"
                 onClick={() => navigate('/transactions')}
               >
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getIconBg(item.type)}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${getIconBg(item.type)}`}>
                   {getIcon(item.type)}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -259,11 +259,15 @@ const Home = () => {
                     <p className="text-xs text-muted-foreground">
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </p>
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-success/10 text-success font-medium">{item.status}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-success/10 text-success font-medium">{item.status}</span>
                   </div>
                 </div>
-                <p className={`font-semibold text-sm ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
-                  {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
+                <p
+                  className={`font-semibold tabular-nums shrink-0 ${amountClass(item.amount)} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}
+                  title={`${item.type === 'sent' ? '-' : '+'}$${formatNumberWithCommas(item.amount.toString())}`}
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {item.type === 'sent' ? '-' : '+'}${formatAmount(item.amount)}
                 </p>
               </div>
             ))}
