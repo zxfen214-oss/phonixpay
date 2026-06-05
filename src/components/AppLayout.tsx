@@ -140,21 +140,6 @@ const AppLayout = ({ children }: AppLayoutProps) => {
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-destructive bg-destructive/10 hover:bg-destructive/20 transition-all duration-200"
           >
-            <button
-              onClick={() => {
-                navigate('/admin');
-                setSidebarOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
-                location.pathname === '/admin'
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-              }`}
-            >
-              <ShieldCheck className="w-[18px] h-[18px]" />
-              <span>Admin</span>
-            </button>
-          )}
 
           <button
             onClick={handleLogout}
