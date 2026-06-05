@@ -8,6 +8,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
+import { formatSmartBalance } from '@/lib/smartBalance';
+
+// Auto-scale font for ultra-large amounts so layouts never break
+const amountClass = (n: number) => {
+  const len = Math.abs(n).toString().length;
+  if (len > 13) return 'text-[11px]';
+  if (len > 10) return 'text-xs';
+  return 'text-sm';
+};
+const formatAmount = (n: number) => {
+  if (Math.abs(n) >= 1_000_000_000) return formatSmartBalance(Math.abs(n));
+  return formatNumberWithCommas(Math.abs(n).toString());
+};
 
 interface Transaction {
   id: string;
