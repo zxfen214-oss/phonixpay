@@ -232,14 +232,25 @@
       inset 0 1px 0 hsla(var(--glass-border));
   }
 
+  /* Accent-only gradient — light mode = lighter shades, dark mode = darker shades */
   .gradient-primary {
     background:
       linear-gradient(135deg,
-        hsl(var(--primary)) 0%,
-        hsla(var(--primary) / 0.85) 25%,
-        hsl(var(--primary-glow)) 50%,
-        hsla(var(--primary) / 0.9) 75%,
-        hsl(var(--primary-glow)) 100%);
+        color-mix(in oklab, hsl(var(--primary)) 55%, white) 0%,
+        color-mix(in oklab, hsl(var(--primary)) 80%, white) 35%,
+        hsl(var(--primary)) 70%,
+        color-mix(in oklab, hsl(var(--primary)) 85%, white) 100%);
+    background-size: 200% 200%;
+    animation: gradient-shift 14s ease infinite;
+  }
+
+  .dark .gradient-primary {
+    background:
+      linear-gradient(135deg,
+        color-mix(in oklab, hsl(var(--primary)) 70%, black) 0%,
+        color-mix(in oklab, hsl(var(--primary)) 45%, black) 40%,
+        color-mix(in oklab, hsl(var(--primary)) 25%, black) 75%,
+        black 100%);
     background-size: 200% 200%;
     animation: gradient-shift 14s ease infinite;
   }
