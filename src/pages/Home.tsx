@@ -154,41 +154,45 @@ const Home = () => {
   };
 
   return (
-    <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-5">
       {/* Balance Card */}
-      <div className="relative overflow-hidden gradient-primary text-primary-foreground rounded-2xl p-6 md:p-8 animate-fade-in glow-ring">
-        <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
-        <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/5 blur-2xl pointer-events-none" />
-        <div className="flex items-start justify-between relative z-10">
-          <div className="space-y-1">
-            <p className="text-sm opacity-80 font-medium">Total Balance</p>
-            <p className="text-3xl md:text-4xl font-bold tracking-tight">{formatBalance(user.balance)}</p>
-            <p className="text-xs opacity-60 mt-2">{user.clubName} · @{user.username}</p>
+      <div className="relative overflow-hidden gradient-primary text-white rounded-2xl p-5 md:p-6 animate-fade-in glow-ring">
+        <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-transparent pointer-events-none" />
+        <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+        <div className="relative z-10 space-y-3">
+          <div className="flex items-center gap-2">
+            <p className="text-xs uppercase tracking-wider opacity-90 font-semibold">Total Balance</p>
+            <span className="inline-flex items-center gap-1 bg-white/20 backdrop-blur-sm rounded-full px-2 py-0.5 text-[10px] font-semibold">
+              <TrendingUp className="w-2.5 h-2.5" />
+              Active
+            </span>
           </div>
-          <div className="flex items-center gap-1.5 bg-white/15 rounded-full px-3 py-1.5 text-xs font-medium">
-            <TrendingUp className="w-3 h-3" />
-            Active
-          </div>
+          <p
+            className="font-display font-bold tracking-tight tabular-nums leading-none text-4xl md:text-5xl"
+            style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
+          >
+            {formatBalance(user.balance)}
+          </p>
+          <p className="text-xs opacity-80">{user.clubName} · @{user.username}</p>
         </div>
-      </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-2 gap-3">
-        <HapticButton
-          className="h-14 rounded-xl gradient-primary hover:opacity-90 font-semibold gap-2"
-          onClick={() => navigate('/transfer')}
-        >
-          <ArrowUpRight className="w-5 h-5" />
-          Send Money
-        </HapticButton>
-        <HapticButton
-          variant="outline"
-          className="h-14 rounded-xl glass-card border-0 font-semibold gap-2 text-foreground"
-          onClick={() => navigate('/receive')}
-        >
-          <ArrowDownLeft className="w-5 h-5" />
-          Receive
-        </HapticButton>
+        {/* Quick Actions tucked into balance card */}
+        <div className="relative z-10 grid grid-cols-2 gap-2.5 mt-5">
+          <HapticButton
+            className="h-11 rounded-xl bg-white text-primary hover:bg-white/95 font-semibold gap-2 shadow-md"
+            onClick={() => navigate('/transfer')}
+          >
+            <ArrowUpRight className="w-4 h-4" />
+            Send Money
+          </HapticButton>
+          <HapticButton
+            className="h-11 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md text-white border border-white/30 font-semibold gap-2"
+            onClick={() => navigate('/receive')}
+          >
+            <ArrowDownLeft className="w-4 h-4" />
+            Receive
+          </HapticButton>
+        </div>
       </div>
 
       {/* Recent Activity */}
