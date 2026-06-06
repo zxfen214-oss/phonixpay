@@ -156,7 +156,7 @@ const Home = () => {
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-5">
       {/* Balance Card */}
-      <div className="relative overflow-hidden gradient-primary text-white rounded-2xl p-5 md:p-6 animate-fade-in glow-ring">
+      <div className="relative overflow-hidden gradient-primary text-white rounded-2xl p-5 md:p-6 animate-balance-in shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.55),0_0_0_1px_hsl(var(--primary)/0.25)]">
         <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-transparent pointer-events-none" />
         <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
         <div className="relative z-10 space-y-3">

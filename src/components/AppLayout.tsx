@@ -84,20 +84,21 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         }`}
       >
         {/* Logo */}
-        <div className="relative border-b border-border/20 px-5 py-6 flex items-center justify-center">
-          <PhonixLogo size="xl" className="!w-20 !h-20" />
+        <div className="relative px-5 pt-4 pb-2 flex items-center justify-center">
+          <PhonixLogo size="md" className="!w-14 !h-14" />
           <HapticButton
             variant="ghost"
             size="icon"
-            className="lg:hidden rounded-full h-8 w-8 absolute right-4 top-4"
+            className="lg:hidden rounded-full h-8 w-8 absolute right-3 top-3"
             onClick={() => setSidebarOpen(false)}
           >
             <X className="w-4 h-4" />
           </HapticButton>
         </div>
 
+
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 pt-2 pb-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const isActive = location.pathname === item.route;
             return (
