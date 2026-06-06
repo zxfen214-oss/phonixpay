@@ -42,6 +42,9 @@ export const applyAccent = (accent: AccentColor) => {
   root.style.setProperty('--ring', opt.ring);
   root.style.setProperty('--sidebar-primary', opt.hsl);
   root.style.setProperty('--sidebar-ring', opt.ring);
+  // Expose accent hue so backgrounds/surfaces can tint with the accent
+  const hue = opt.hsl.split(' ')[0];
+  root.style.setProperty('--accent-h', hue);
   root.setAttribute('data-accent', opt.id);
   localStorage.setItem(ACCENT_KEY, accent);
 };
