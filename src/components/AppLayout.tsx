@@ -84,8 +84,9 @@ const AppLayout = ({ children }: AppLayoutProps) => {
         }`}
       >
         {/* Logo */}
-        <div className="relative px-5 pt-4 pb-2 flex items-center justify-center">
-          <PhonixLogo size="md" className="!w-14 !h-14" />
+        <div className="relative px-4 pt-5 pb-3 flex items-center justify-center">
+          <PhonixLogo size="xl" className="!w-24 !h-24" />
+
           <HapticButton
             variant="ghost"
             size="icon"
