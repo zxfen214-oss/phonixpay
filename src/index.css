@@ -509,12 +509,31 @@
     animation: shake 0.4s ease-in-out;
   }
 
-  /* Glow ring effect */
+  /* Accent glow ring */
   .glow-ring {
-    box-shadow: 
-      0 0 20px hsla(210 100% 52% / 0.2),
-      0 0 60px hsla(210 100% 52% / 0.1);
+    box-shadow:
+      0 0 24px hsla(var(--primary) / 0.28),
+      0 0 70px hsla(var(--primary) / 0.16);
   }
+
+  /* Premium intro animation for hero/balance card */
+  @keyframes balance-in {
+    0%   { opacity: 0; transform: translateY(28px) scale(0.94); filter: blur(8px); }
+    60%  { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  .animate-balance-in {
+    animation: balance-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes rise-in {
+    0% { opacity: 0; transform: translateY(18px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .animate-rise-in {
+    animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
 
   /* QR Scanner styling */
   #qr-reader { border: none !important; }
