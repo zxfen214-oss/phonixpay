@@ -98,7 +98,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 pt-2 pb-4 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const isActive = location.pathname === item.route;
             return (
