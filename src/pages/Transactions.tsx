@@ -39,6 +39,7 @@ const Transactions = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
+  const [hidePrivate, setHidePrivate] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
