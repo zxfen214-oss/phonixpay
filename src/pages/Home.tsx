@@ -266,16 +266,18 @@ const Home = () => {
                   {getIcon(item.type)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-foreground truncate">{item.title}</p>
+                  <p className={`font-medium text-sm text-foreground truncate transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                    {item.title}
+                  </p>
                   <div className="flex items-center gap-2">
-                    <p className="text-xs text-muted-foreground">
+                    <p className={`text-xs text-muted-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </p>
                     <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-success/10 text-success font-medium">{item.status}</span>
                   </div>
                 </div>
                 <p
-                  className={`font-semibold tabular-nums shrink-0 ${amountClass(item.amount)} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}
+                  className={`font-semibold tabular-nums shrink-0 transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''} ${amountClass(item.amount)} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}
                   title={`${item.type === 'sent' ? '-' : '+'}$${formatNumberWithCommas(item.amount.toString())}`}
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
