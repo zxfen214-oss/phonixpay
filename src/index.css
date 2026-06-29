@@ -528,11 +528,17 @@
   }
 
   @keyframes rise-in {
-    0% { opacity: 0; transform: translateY(18px); }
-    100% { opacity: 1; transform: translateY(0); }
+    0%   { opacity: 0; transform: translateY(22px) scale(0.97); filter: blur(6px); }
+    60%  { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
   }
   .animate-rise-in {
-    animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: rise-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Global page transition — same smooth blur-into-motion principle */
+  main > * {
+    animation: balance-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
 
