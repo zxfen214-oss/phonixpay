@@ -199,7 +199,18 @@ const Home = () => {
       {/* Recent Activity */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-foreground">Recent Activity</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-bold text-foreground">Recent Activity</h2>
+            <HapticButton
+              variant="ghost"
+              size="icon"
+              onClick={() => setHidePrivate((v) => !v)}
+              className="rounded-full h-7 w-7"
+              title={hidePrivate ? 'Show details' : 'Hide details'}
+            >
+              {hidePrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </HapticButton>
+          </div>
           <HapticButton variant="link" className="text-sm text-primary p-0 h-auto" onClick={() => navigate('/transactions')}>
             View All
           </HapticButton>
