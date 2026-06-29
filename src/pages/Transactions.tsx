@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, DollarSign, Search, Download, Filter } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, DollarSign, Search, Download, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
@@ -39,6 +39,7 @@ const Transactions = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
+  const [hidePrivate, setHidePrivate] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -116,7 +117,18 @@ const Transactions = () => {
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Transaction History</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground">Transaction History</h1>
+          <HapticButton
+            variant="ghost"
+            size="icon"
+            onClick={() => setHidePrivate((v) => !v)}
+            className="rounded-full h-8 w-8"
+            title={hidePrivate ? 'Show details' : 'Hide details'}
+          >
+            {hidePrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </HapticButton>
+        </div>
         <HapticButton variant="outline" className="rounded-xl gap-2 glass-card border-0" onClick={exportCSV}>
           <Download className="w-4 h-4" />
           Export CSV
@@ -191,7 +203,7 @@ const Transactions = () => {
                     className="border-b border-border/10 hover:bg-muted/30 transition-colors cursor-pointer"
                     onClick={() => item.type !== 'sale' && navigate(`/transaction-lookup?id=${item.txId}`)}
                   >
-                    <td className="p-4 text-sm text-foreground">
+                    <td className={`p-4 text-sm text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
                     <td className="p-4">
@@ -199,7 +211,9 @@ const Transactions = () => {
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center ${item.type === 'sent' ? 'bg-destructive/10' : 'bg-success/10'}`}>
                           {getIcon(item.type)}
                         </div>
-                        <span className="text-sm font-medium text-foreground">{item.description}</span>
+                        <span className={`text-sm font-medium text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                          {item.description}
+                        </span>
                       </div>
                     </td>
                     <td className="p-4">
@@ -214,7 +228,7 @@ const Transactions = () => {
                     <td className="p-4">
                       <span className="text-xs font-medium px-2 py-1 rounded-md bg-success/10 text-success">{item.status}</span>
                     </td>
-                    <td className={`p-4 text-right text-sm font-semibold ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
+                    <td className={`p-4 text-right text-sm font-semibold transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
                       {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
                     </td>
                     <td className="p-4 text-right text-xs font-mono text-muted-foreground">{item.txId}</td>
@@ -237,15 +251,17 @@ const Transactions = () => {
                     {getIcon(item.type)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{item.description}</p>
+                    <p className={`text-sm font-medium text-foreground truncate transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      {item.description}
+                    </p>
                     <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">
+                      <p className={`text-xs text-muted-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                         {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </p>
                       <span className="text-xs px-1.5 py-0.5 rounded bg-success/10 text-success font-medium">{item.status}</span>
                     </div>
                   </div>
-                  <p className={`font-semibold text-sm ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
+                  <p className={`font-semibold text-sm transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
                     {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
                   </p>
                 </div>

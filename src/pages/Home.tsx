@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
 import { formatBalance } from '@/lib/balanceUtils';
@@ -54,6 +54,7 @@ const Home = () => {
   const [items, setItems] = useState<UnifiedItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
   const [loading, setLoading] = useState(true);
+  const [hidePrivate, setHidePrivate] = useState(false);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -198,7 +199,18 @@ const Home = () => {
       {/* Recent Activity */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-foreground">Recent Activity</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-lg font-bold text-foreground">Recent Activity</h2>
+            <HapticButton
+              variant="ghost"
+              size="icon"
+              onClick={() => setHidePrivate((v) => !v)}
+              className="rounded-full h-7 w-7"
+              title={hidePrivate ? 'Show details' : 'Hide details'}
+            >
+              {hidePrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </HapticButton>
+          </div>
           <HapticButton variant="link" className="text-sm text-primary p-0 h-auto" onClick={() => navigate('/transactions')}>
             View All
           </HapticButton>
@@ -254,16 +266,18 @@ const Home = () => {
                   {getIcon(item.type)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm text-foreground truncate">{item.title}</p>
+                  <p className={`font-medium text-sm text-foreground truncate transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                    {item.title}
+                  </p>
                   <div className="flex items-center gap-2">
-                    <p className="text-xs text-muted-foreground">
+                    <p className={`text-xs text-muted-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </p>
                     <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-success/10 text-success font-medium">{item.status}</span>
                   </div>
                 </div>
                 <p
-                  className={`font-semibold tabular-nums shrink-0 ${amountClass(item.amount)} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}
+                  className={`font-semibold tabular-nums shrink-0 transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''} ${amountClass(item.amount)} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}
                   title={`${item.type === 'sent' ? '-' : '+'}$${formatNumberWithCommas(item.amount.toString())}`}
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
