@@ -54,6 +54,7 @@ const Home = () => {
   const [items, setItems] = useState<UnifiedItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
   const [loading, setLoading] = useState(true);
+  const [hidePrivate, setHidePrivate] = useState(false);
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
