@@ -117,7 +117,18 @@ const Transactions = () => {
     <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Transaction History</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-foreground">Transaction History</h1>
+          <HapticButton
+            variant="ghost"
+            size="icon"
+            onClick={() => setHidePrivate((v) => !v)}
+            className="rounded-full h-8 w-8"
+            title={hidePrivate ? 'Show details' : 'Hide details'}
+          >
+            {hidePrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+          </HapticButton>
+        </div>
         <HapticButton variant="outline" className="rounded-xl gap-2 glass-card border-0" onClick={exportCSV}>
           <Download className="w-4 h-4" />
           Export CSV
