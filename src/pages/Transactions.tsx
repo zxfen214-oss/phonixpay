@@ -251,15 +251,17 @@ const Transactions = () => {
                     {getIcon(item.type)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{item.description}</p>
+                    <p className={`text-sm font-medium text-foreground truncate transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      {item.description}
+                    </p>
                     <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">
+                      <p className={`text-xs text-muted-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                         {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </p>
                       <span className="text-xs px-1.5 py-0.5 rounded bg-success/10 text-success font-medium">{item.status}</span>
                     </div>
                   </div>
-                  <p className={`font-semibold text-sm ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
+                  <p className={`font-semibold text-sm transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
                     {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
                   </p>
                 </div>
