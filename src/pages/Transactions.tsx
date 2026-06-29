@@ -203,7 +203,7 @@ const Transactions = () => {
                     className="border-b border-border/10 hover:bg-muted/30 transition-colors cursor-pointer"
                     onClick={() => item.type !== 'sale' && navigate(`/transaction-lookup?id=${item.txId}`)}
                   >
-                    <td className="p-4 text-sm text-foreground">
+                    <td className={`p-4 text-sm text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
                     <td className="p-4">
@@ -211,7 +211,9 @@ const Transactions = () => {
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center ${item.type === 'sent' ? 'bg-destructive/10' : 'bg-success/10'}`}>
                           {getIcon(item.type)}
                         </div>
-                        <span className="text-sm font-medium text-foreground">{item.description}</span>
+                        <span className={`text-sm font-medium text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                          {item.description}
+                        </span>
                       </div>
                     </td>
                     <td className="p-4">
@@ -226,7 +228,7 @@ const Transactions = () => {
                     <td className="p-4">
                       <span className="text-xs font-medium px-2 py-1 rounded-md bg-success/10 text-success">{item.status}</span>
                     </td>
-                    <td className={`p-4 text-right text-sm font-semibold ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
+                    <td className={`p-4 text-right text-sm font-semibold transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''} ${item.type === 'sent' ? 'text-destructive' : 'text-success'}`}>
                       {item.type === 'sent' ? '-' : '+'}${formatNumberWithCommas(item.amount.toString())}
                     </td>
                     <td className="p-4 text-right text-xs font-mono text-muted-foreground">{item.txId}</td>
