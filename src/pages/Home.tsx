@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp } from 'lucide-react';
+import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
 import { formatBalance } from '@/lib/balanceUtils';
