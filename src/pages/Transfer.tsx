@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Download, Share2, ScanLine, Hash, Loader2, CheckCircle2, XCircle, FileText } from 'lucide-react';
+import { ArrowLeft, Download, Share2, ScanLine, Hash, Loader2, CheckCircle2, XCircle, FileText, Eye, EyeOff } from 'lucide-react';
 import ContractDialog from '@/components/ContractDialog';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -40,6 +40,7 @@ const Transfer = () => {
   const recipientCheckTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showContract, setShowContract] = useState(false);
   const successTxIdRef = useRef<string>('');
+  const [hidePrivate, setHidePrivate] = useState(false);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -310,7 +311,16 @@ const Transfer = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="w-full max-w-sm space-y-6 text-center">
-          <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6 animate-fade-in">
+          <div ref={receiptRef} className="bg-background p-6 rounded-2xl space-y-6 animate-fade-in relative">
+            <HapticButton
+              variant="ghost"
+              size="icon"
+              onClick={() => setHidePrivate(v => !v)}
+              className="absolute right-2 top-2 rounded-full h-8 w-8"
+              title={hidePrivate ? 'Show details' : 'Hide details'}
+            >
+              {hidePrivate ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </HapticButton>
             <div className="w-24 h-24 mx-auto rounded-full bg-success flex items-center justify-center shadow-lg animate-scale-in">
               <svg className="w-12 h-12 text-success-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 6L9 17l-5-5" />
@@ -325,19 +335,19 @@ const Transfer = () => {
             <div className="glass-card rounded-2xl p-6 space-y-4 text-left animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="font-semibold text-foreground">${amount.toLocaleString()}</span>
+                <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>${amount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">To</span>
-                <span className="font-semibold text-foreground">{formData.recipient}</span>
+                <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{formData.recipient}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Date</span>
-                <span className="font-semibold text-foreground">{now.toLocaleDateString()}</span>
+                <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{now.toLocaleDateString()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Time</span>
-                <span className="font-semibold text-foreground">{now.toLocaleTimeString()}</span>
+                <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{now.toLocaleTimeString()}</span>
               </div>
               <div className="border-t border-border pt-4 flex justify-between">
                 <span className="text-muted-foreground">Transaction ID</span>
