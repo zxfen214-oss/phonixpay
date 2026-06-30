@@ -30,8 +30,9 @@ import SplashScreen from "./components/SplashScreen";
 const queryClient = new QueryClient();
 
 const WithLayout = ({ children }: { children: React.ReactNode }) => (
-  <AppLayout>{children}</AppLayout>
+  <AppLayout><PageTransition>{children}</PageTransition></AppLayout>
 );
+
 
 const AnimatedRoutes = () => {
   const location = useLocation();
