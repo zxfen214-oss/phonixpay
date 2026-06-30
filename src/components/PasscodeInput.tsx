@@ -131,8 +131,10 @@ const PasscodeInput = ({
       {isVerifying && (
         <p className="mt-8 text-muted-foreground animate-pulse">Verifying...</p>
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
+
 
 export default PasscodeInput;
