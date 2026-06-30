@@ -536,10 +536,8 @@
     animation: rise-in 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Global page transition — same smooth blur-into-motion principle */
-  main > * {
-    animation: balance-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+  /* Page transitions handled by framer-motion PageTransition wrapper */
+
 
 
   /* QR Scanner styling */
