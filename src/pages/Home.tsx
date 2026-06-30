@@ -256,10 +256,11 @@ const Home = () => {
           </div>
         ) : (
           <div className="space-y-2">
-            {filtered.slice(0, 10).map((item) => (
+            {filtered.slice(0, 10).map((item, i) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 p-3 glass-card rounded-2xl cursor-pointer hover:border-primary/30 transition-all"
+                className="flex items-center gap-3 p-3 glass-card rounded-2xl cursor-pointer hover:border-primary/30 transition-all animate-fade-in-up"
+                style={{ animationDelay: `${0.15 + i * 0.05}s` }}
                 onClick={() => navigate('/transactions')}
               >
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${getIconBg(item.type)}`}>
