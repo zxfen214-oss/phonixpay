@@ -99,11 +99,9 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
               <AnimatePresence>
                 {showPay && (
                   <motion.span
-                    className="text-5xl font-extrabold tracking-tight whitespace-nowrap ml-1"
+                    className="text-6xl font-black tracking-tight whitespace-nowrap ml-2 text-foreground"
                     style={{
-                      background: 'linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))',
-                      WebkitBackgroundClip: 'text',
-                      WebkitTextFillColor: 'transparent',
+                      textShadow: '0 2px 24px hsla(var(--primary) / 0.55), 0 0 48px hsla(var(--primary-glow) / 0.35)',
                     }}
                     initial={{ opacity: 0, x: 28, filter: 'blur(14px)', width: 0 }}
                     animate={{ opacity: 1, x: 0, filter: 'blur(0px)', width: 'auto' }}
@@ -114,6 +112,7 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
                   </motion.span>
                 )}
               </AnimatePresence>
+
             </div>
 
             {/* Subtle tagline */}
