@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { triggerHaptic } from '@/lib/haptics';
+
 
 interface FaceIDAnimationProps {
   onComplete: () => void;
