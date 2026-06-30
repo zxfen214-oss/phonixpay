@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Fingerprint, KeyRound, X } from 'lucide-react';
+
 import { HapticButton } from '@/components/HapticButton';
 import FaceIDAnimation from '@/components/FaceIDAnimation';
 import PasscodeInput from '@/components/PasscodeInput';
