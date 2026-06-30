@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { triggerHaptic } from '@/lib/haptics';
+
 
 interface FaceIDAnimationProps {
   onComplete: () => void;
@@ -29,7 +31,7 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
     };
   }, [onComplete, onSoundTrigger]);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 bg-background/95 backdrop-blur-md z-50 flex flex-col items-center justify-center gap-6">
       <div className="w-56 h-56 rounded-3xl overflow-hidden">
         <iframe
@@ -42,8 +44,10 @@ const FaceIDAnimation = ({ onComplete, onSoundTrigger }: FaceIDAnimationProps) =
       <p className="text-foreground/80 text-sm font-medium tracking-wide">
         Verifying Face ID...
       </p>
-    </div>
+    </div>,
+    document.body
   );
 };
+
 
 export default FaceIDAnimation;

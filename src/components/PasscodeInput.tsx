@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Delete } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { triggerHaptic } from '@/lib/haptics';
+
 
 interface PasscodeInputProps {
   onComplete: (passcode: string) => void;
@@ -57,8 +59,9 @@ const PasscodeInput = ({
 
   const numbers = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'delete'];
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 bg-background z-50 flex flex-col items-center justify-center p-6">
+
       {/* Close button */}
       <HapticButton
         variant="ghost"
@@ -128,8 +131,10 @@ const PasscodeInput = ({
       {isVerifying && (
         <p className="mt-8 text-muted-foreground animate-pulse">Verifying...</p>
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
+
 
 export default PasscodeInput;
