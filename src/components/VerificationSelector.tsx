@@ -55,15 +55,15 @@ const VerificationSelector = ({
     );
   }
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 bg-background/95 backdrop-blur-sm z-50 flex items-center justify-center p-6">
-      <div className="w-full max-w-sm space-y-8">
+      <div className="w-full max-w-sm space-y-8 relative">
         {/* Close button */}
         <HapticButton
           variant="ghost"
           size="icon"
           onClick={onCancel}
-          className="absolute top-4 right-4 rounded-full"
+          className="absolute -top-2 right-0 rounded-full"
         >
           <X className="w-5 h-5" />
         </HapticButton>
@@ -116,8 +116,10 @@ const VerificationSelector = ({
           Cancel
         </HapticButton>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
+
 
 export default VerificationSelector;
