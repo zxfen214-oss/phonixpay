@@ -39,7 +39,7 @@ const SplashScreen = ({ children }: SplashScreenProps) => {
       <div style={{ display: 'none' }}>{children}</div>
 
       <AnimatePresence>
-        {phase !== 'done' && (
+        {(phase === 'logo' || phase === 'slide' || phase === 'fadeout') && (
           <motion.div
             key="splash"
             className="fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden"
