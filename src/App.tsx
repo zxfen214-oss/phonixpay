@@ -23,6 +23,7 @@ import Admin from "./pages/Admin";
 import StockMarket from "./pages/StockMarket";
 import ApiDocs from "./pages/ApiDocs";
 import ApiPayment from "./pages/ApiPayment";
+import Connect from "./pages/Connect";
 import AppLayout from "./components/AppLayout";
 import PageTransition from "./components/PageTransition";
 import SplashScreen from "./components/SplashScreen";
@@ -47,6 +48,7 @@ const AnimatedRoutes = () => {
         <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
         <Route path="/pay/:code" element={<PageTransition><CheckoutPay /></PageTransition>} />
         <Route path="/api-pay" element={<PageTransition><ApiPayment /></PageTransition>} />
+        <Route path="/connect" element={<PageTransition><Connect /></PageTransition>} />
 
         {/* Authenticated routes - with sidebar */}
         <Route path="/home" element={<WithLayout><Home /></WithLayout>} />

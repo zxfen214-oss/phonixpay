@@ -866,6 +866,125 @@ const result = await verify.json();
 console.log(result.payment.status); // "completed"
 `} language="javascript" />
         </div>
+
+        {/* Connect API — link user accounts to external sites */}
+        <div className="glass-card rounded-2xl p-6 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+          <h2 className="font-semibold text-foreground flex items-center gap-2">
+            <Code className="w-5 h-5 text-primary" /> Connect API — Link PhonixPay to Other Sites
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            The Connect API lets any external website link a user's PhonixPay account (OAuth-style). Once linked, that site can read the user's balance, charge them, or pay them out — all synced live with PhonixPay.
+          </p>
+
+          <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 space-y-2">
+            <h4 className="text-sm font-semibold text-foreground">🔄 How the flow works</h4>
+            <ol className="text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+              <li>Your site redirects the user to <code className="text-foreground">https://phonixpay.lovable.app/connect?app_name=YourStore&redirect_uri=https://yoursite.com/callback&scopes=read_balance,charge,credit</code></li>
+              <li>User approves the requested permissions on PhonixPay.</li>
+              <li>PhonixPay redirects back to <code className="text-foreground">redirect_uri</code> with <code className="text-foreground">?phonix_token=pxc_xxx&amp;phonix_username=name</code>.</li>
+              <li>Store that token — use it as the <code className="text-foreground">x-connection-token</code> header on all Connect API calls.</li>
+              <li>Users can revoke access anytime from Settings → Connected Apps.</li>
+            </ol>
+          </div>
+
+          <h3 className="text-sm font-semibold pt-2">Endpoints</h3>
+          <div className="space-y-2 text-xs">
+            <div className="p-3 rounded-lg bg-muted/40"><span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-bold mr-2">GET</span><code>/phonix-connect/me</code> — returns <code>{`{ user: { username, balance }, scopes }`}</code></div>
+            <div className="p-3 rounded-lg bg-muted/40"><span className="px-1.5 py-0.5 rounded bg-destructive/20 text-destructive font-bold mr-2">POST</span><code>/phonix-connect/charge</code> — body <code>{`{ amount, merchant_username, description? }`}</code></div>
+            <div className="p-3 rounded-lg bg-muted/40"><span className="px-1.5 py-0.5 rounded bg-success/20 text-success font-bold mr-2">POST</span><code>/phonix-connect/credit</code> — body <code>{`{ amount, merchant_username, description? }`}</code></div>
+            <div className="p-3 rounded-lg bg-muted/40"><span className="px-1.5 py-0.5 rounded bg-muted-foreground/20 font-bold mr-2">POST</span><code>/phonix-connect/revoke</code> — user- or app-initiated revoke</div>
+          </div>
+
+          <h3 className="text-sm font-semibold pt-2">Example — full integration</h3>
+          <CodeBlock language="javascript" code={`// ==============================================
+// PhonixPay Connect — copy/paste into your site
+// ==============================================
+const PHONIX_CONNECT = '${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonix-connect';
+const MERCHANT_USERNAME = 'your_phonixpay_username'; // funds go to/from this account
+
+// --- 1. Send user to the consent screen ---
+function connectPhonixPay() {
+  const params = new URLSearchParams({
+    app_name: 'MyAwesomeStore',
+    app_url: window.location.origin,
+    redirect_uri: window.location.origin + '/phonix-callback',
+    scopes: 'read_balance,charge,credit',
+  });
+  window.location.href = 'https://phonixpay.lovable.app/connect?' + params;
+}
+
+// --- 2. On /phonix-callback: capture the token ---
+const url = new URL(window.location.href);
+const token = url.searchParams.get('phonix_token');
+const username = url.searchParams.get('phonix_username');
+if (token) {
+  localStorage.setItem('phonix_token', token);
+  localStorage.setItem('phonix_username', username);
+}
+
+// --- 3. Read balance ---
+async function getBalance() {
+  const res = await fetch(PHONIX_CONNECT + '/me', {
+    headers: { 'x-connection-token': localStorage.getItem('phonix_token') },
+  });
+  return res.json(); // { user: { username, balance }, ... }
+}
+
+// --- 4. Charge the user (they buy something) ---
+async function chargeUser(amount, description) {
+  const res = await fetch(PHONIX_CONNECT + '/charge', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-connection-token': localStorage.getItem('phonix_token'),
+    },
+    body: JSON.stringify({ amount, merchant_username: MERCHANT_USERNAME, description }),
+  });
+  return res.json(); // { success, transaction_id, new_balance }
+}
+
+// --- 5. Pay the user (they sell / earn) ---
+async function payUser(amount, description) {
+  const res = await fetch(PHONIX_CONNECT + '/credit', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-connection-token': localStorage.getItem('phonix_token'),
+    },
+    body: JSON.stringify({ amount, merchant_username: MERCHANT_USERNAME, description }),
+  });
+  return res.json();
+}`} />
+
+          <div className="bg-warning/5 border border-warning/20 rounded-xl p-4 space-y-1 text-xs">
+            <p className="font-semibold text-foreground">🤖 Tutorial for other Lovable AI builders</p>
+            <p className="text-muted-foreground">Paste this prompt into another Lovable project to add PhonixPay balance sync:</p>
+          </div>
+          <CodeBlock language="markdown" code={`Add "Login with PhonixPay" to my app so users can pay and get paid using their PhonixPay balance.
+
+Integration:
+- Consent URL:  https://phonixpay.lovable.app/connect
+  Query params: app_name, app_url, redirect_uri, scopes (comma list of: read_balance, charge, credit)
+- After approval, PhonixPay redirects to my redirect_uri with ?phonix_token=pxc_xxx&phonix_username=name
+- API base:     ${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonix-connect
+- Auth header:  x-connection-token: <phonix_token>
+
+Endpoints:
+- GET  /me       -> { user: { username, balance }, scopes }
+- POST /charge   -> body { amount, merchant_username, description? }  (buy: deducts from user, credits merchant)
+- POST /credit   -> body { amount, merchant_username, description? }  (payout: deducts merchant, credits user)
+- POST /revoke   -> revoke this token
+
+Build:
+1. A "Connect PhonixPay" button that redirects to the consent URL.
+2. A /phonix-callback route that reads the token from the query string and saves it (localStorage or DB).
+3. UI to show the user's PhonixPay balance via /me.
+4. Wire "Buy" buttons to /charge and "Cash out" buttons to /credit.
+5. Handle errors: 401 = token revoked (re-connect), 400 = insufficient balance.
+
+The merchant_username is the PhonixPay account that receives (charge) or sends (credit) the money — usually the store owner's PhonixPay username.`} />
+        </div>
+
       </div>
     </div>
   );

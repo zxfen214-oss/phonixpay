@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check, Link2, Trash2 } from 'lucide-react';
 import {
   ACCENT_OPTIONS,
   applyAccent,
@@ -81,6 +81,27 @@ const Settings = () => {
   const [robloxLink, setRobloxLink] = useState<{ user_id: number | null; username: string | null }>({ user_id: null, username: null });
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [generatingCode, setGeneratingCode] = useState(false);
+  const [connections, setConnections] = useState<any[]>([]);
+
+  const loadConnections = async (profileId: string) => {
+    const { data } = await supabase
+      .from('connections')
+      .select('id, app_name, app_url, scopes, created_at, last_used_at, revoked_at')
+      .eq('profile_id', profileId)
+      .is('revoked_at', null)
+      .order('created_at', { ascending: false });
+    setConnections(data || []);
+  };
+
+  const revokeConnection = async (id: string) => {
+    const { error } = await supabase
+      .from('connections')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) return toast.error('Failed to revoke');
+    setConnections((c) => c.filter((x) => x.id !== id));
+    toast.success('Connection revoked');
+  };
 
   const loadRobloxLink = async (profileId: string) => {
     const { data } = await supabase
@@ -137,7 +158,7 @@ const Settings = () => {
     }
     setUser(JSON.parse(storedUser));
     const parsed = JSON.parse(storedUser);
-    if (parsed.profileId) loadRobloxLink(parsed.profileId);
+    if (parsed.profileId) { loadRobloxLink(parsed.profileId); loadConnections(parsed.profileId); }
 
     // Load custom app icon
     const savedIcon = localStorage.getItem('phoenixpay_custom_icon');
@@ -602,6 +623,36 @@ const Settings = () => {
                 {generatingCode ? 'Generating...' : 'Generate Link Code'}
               </HapticButton>
             )}
+          </div>
+        </div>
+
+        {/* Connected Apps */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Connected Apps</h2>
+          <div className="glass-card rounded-2xl p-4 space-y-3 animate-fade-in-up" style={{ animationDelay: '0.29s' }}>
+            {connections.length === 0 ? (
+              <div className="text-center py-4 text-sm text-muted-foreground">
+                <Link2 className="w-6 h-6 mx-auto mb-2 opacity-50" />
+                No external apps connected yet.
+                <p className="text-xs mt-1">See the API tab for how to connect sites.</p>
+              </div>
+            ) : connections.map((c) => (
+              <div key={c.id} className="flex items-start gap-3 p-3 rounded-xl bg-muted/30">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <Link2 className="w-4 h-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate">{c.app_name}</p>
+                  {c.app_url && <p className="text-[11px] text-muted-foreground truncate">{c.app_url}</p>}
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Permissions: {(c.scopes || []).join(', ')}
+                  </p>
+                </div>
+                <HapticButton variant="ghost" size="icon" className="text-destructive" onClick={() => revokeConnection(c.id)}>
+                  <Trash2 className="w-4 h-4" />
+                </HapticButton>
+              </div>
+            ))}
           </div>
         </div>
 

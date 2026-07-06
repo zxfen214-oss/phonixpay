@@ -315,6 +315,50 @@ export type Database = {
           },
         ]
       }
+      connections: {
+        Row: {
+          app_name: string
+          app_url: string | null
+          connection_token: string
+          created_at: string
+          id: string
+          last_used_at: string | null
+          profile_id: string
+          revoked_at: string | null
+          scopes: string[]
+        }
+        Insert: {
+          app_name: string
+          app_url?: string | null
+          connection_token: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          profile_id: string
+          revoked_at?: string | null
+          scopes?: string[]
+        }
+        Update: {
+          app_name?: string
+          app_url?: string | null
+          connection_token?: string
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          profile_id?: string
+          revoked_at?: string | null
+          scopes?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connections_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           api_key: string | null
