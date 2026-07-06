@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check, Link2, Trash2 } from 'lucide-react';
 import {
   ACCENT_OPTIONS,
   applyAccent,
