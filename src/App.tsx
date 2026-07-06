@@ -23,6 +23,7 @@ import Admin from "./pages/Admin";
 import StockMarket from "./pages/StockMarket";
 import ApiDocs from "./pages/ApiDocs";
 import ApiPayment from "./pages/ApiPayment";
+import Connect from "./pages/Connect";
 import AppLayout from "./components/AppLayout";
 import PageTransition from "./components/PageTransition";
 import SplashScreen from "./components/SplashScreen";
