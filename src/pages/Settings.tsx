@@ -626,6 +626,36 @@ const Settings = () => {
           </div>
         </div>
 
+        {/* Connected Apps */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Connected Apps</h2>
+          <div className="glass-card rounded-2xl p-4 space-y-3 animate-fade-in-up" style={{ animationDelay: '0.29s' }}>
+            {connections.length === 0 ? (
+              <div className="text-center py-4 text-sm text-muted-foreground">
+                <Link2 className="w-6 h-6 mx-auto mb-2 opacity-50" />
+                No external apps connected yet.
+                <p className="text-xs mt-1">See the API tab for how to connect sites.</p>
+              </div>
+            ) : connections.map((c) => (
+              <div key={c.id} className="flex items-start gap-3 p-3 rounded-xl bg-muted/30">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <Link2 className="w-4 h-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm truncate">{c.app_name}</p>
+                  {c.app_url && <p className="text-[11px] text-muted-foreground truncate">{c.app_url}</p>}
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Permissions: {(c.scopes || []).join(', ')}
+                  </p>
+                </div>
+                <HapticButton variant="ghost" size="icon" className="text-destructive" onClick={() => revokeConnection(c.id)}>
+                  <Trash2 className="w-4 h-4" />
+                </HapticButton>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* App Info */}
         <div className="text-center pt-4 animate-fade-in">
           <p className="text-sm text-muted-foreground">PhonixPay v1.0.0</p>
