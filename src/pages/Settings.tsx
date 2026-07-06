@@ -81,6 +81,27 @@ const Settings = () => {
   const [robloxLink, setRobloxLink] = useState<{ user_id: number | null; username: string | null }>({ user_id: null, username: null });
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [generatingCode, setGeneratingCode] = useState(false);
+  const [connections, setConnections] = useState<any[]>([]);
+
+  const loadConnections = async (profileId: string) => {
+    const { data } = await supabase
+      .from('connections')
+      .select('id, app_name, app_url, scopes, created_at, last_used_at, revoked_at')
+      .eq('profile_id', profileId)
+      .is('revoked_at', null)
+      .order('created_at', { ascending: false });
+    setConnections(data || []);
+  };
+
+  const revokeConnection = async (id: string) => {
+    const { error } = await supabase
+      .from('connections')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('id', id);
+    if (error) return toast.error('Failed to revoke');
+    setConnections((c) => c.filter((x) => x.id !== id));
+    toast.success('Connection revoked');
+  };
 
   const loadRobloxLink = async (profileId: string) => {
     const { data } = await supabase
