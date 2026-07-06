@@ -158,7 +158,7 @@ const Settings = () => {
     }
     setUser(JSON.parse(storedUser));
     const parsed = JSON.parse(storedUser);
-    if (parsed.profileId) loadRobloxLink(parsed.profileId);
+    if (parsed.profileId) { loadRobloxLink(parsed.profileId); loadConnections(parsed.profileId); }
 
     // Load custom app icon
     const savedIcon = localStorage.getItem('phoenixpay_custom_icon');
