@@ -185,6 +185,56 @@ export type Database = {
           },
         ]
       }
+      checking_accounts: {
+        Row: {
+          account_name: string
+          account_number: string
+          created_at: string
+          currency: string
+          iban: string
+          id: string
+          is_active: boolean
+          profile_id: string
+          routing_number: string
+          swift_code: string
+          updated_at: string
+        }
+        Insert: {
+          account_name: string
+          account_number: string
+          created_at?: string
+          currency?: string
+          iban: string
+          id?: string
+          is_active?: boolean
+          profile_id: string
+          routing_number: string
+          swift_code: string
+          updated_at?: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          created_at?: string
+          currency?: string
+          iban?: string
+          id?: string
+          is_active?: boolean
+          profile_id?: string
+          routing_number?: string
+          swift_code?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checking_accounts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkout_payments: {
         Row: {
           amount: number

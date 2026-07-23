@@ -1,13 +1,40 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, Download, Share2, Copy, Check, Hash } from 'lucide-react';
+import { ArrowLeft, Download, Share2, Copy, Check, Hash, Landmark, Plus, Trash2, Power } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
+
+type CheckingAccount = {
+  id: string;
+  account_name: string;
+  account_number: string;
+  routing_number: string;
+  iban: string;
+  swift_code: string;
+  currency: string;
+  is_active: boolean;
+};
+
+const randDigits = (n: number) =>
+  Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+const randChars = (n: number) => {
+  const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return Array.from({ length: n }, () => c[Math.floor(Math.random() * c.length)]).join('');
+};
+const generateAccountDetails = () => ({
+  account_number: randDigits(12),
+  routing_number: '021' + randDigits(6),
+  iban: 'PX' + randDigits(2) + 'PHNX' + randDigits(16),
+  swift_code: 'PHNXUS' + randChars(2),
+});
+
 
 const Receive = () => {
   const navigate = useNavigate();
@@ -16,6 +43,9 @@ const Receive = () => {
   const [copied, setCopied] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [accounts, setAccounts] = useState<CheckingAccount[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const storedUser = localStorage.getItem('phoenixpay_user');
   const user = storedUser ? JSON.parse(storedUser) : null;
@@ -25,7 +55,62 @@ const Receive = () => {
     return null;
   }
 
+  const loadAccounts = async () => {
+    const { data } = await (supabase as any)
+      .from('checking_accounts')
+      .select('*')
+      .eq('profile_id', user.profileId)
+      .order('created_at', { ascending: false });
+    setAccounts((data as CheckingAccount[]) || []);
+  };
+
+  useEffect(() => {
+    loadAccounts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const createAccount = async () => {
+    setCreating(true);
+    const details = generateAccountDetails();
+    const { error } = await (supabase as any).from('checking_accounts').insert({
+      profile_id: user.profileId,
+      account_name: `${user.username}'s Checking`,
+      ...details,
+      swift_code: details.swift_code,
+      currency: 'USD',
+    });
+    setCreating(false);
+    if (error) {
+      toast.error('Could not create account');
+      return;
+    }
+    toast.success('Checking account created');
+    loadAccounts();
+  };
+
+  const toggleActive = async (acc: CheckingAccount) => {
+    await (supabase as any)
+      .from('checking_accounts')
+      .update({ is_active: !acc.is_active })
+      .eq('id', acc.id);
+    loadAccounts();
+  };
+
+  const deleteAccount = async (id: string) => {
+    if (!confirm('Delete this checking account? External sites using it will stop working.')) return;
+    await (supabase as any).from('checking_accounts').delete().eq('id', id);
+    toast.success('Account deleted');
+    loadAccounts();
+  };
+
+  const copyField = async (label: string, value: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopiedField(label);
+    setTimeout(() => setCopiedField(null), 1500);
+  };
+
   const numericAmount = getNumericValue(amount);
+
   
   // Generate transfer code - format: USERNAME or USERNAME-AMOUNT
   const transferCode = numericAmount > 0 
@@ -232,6 +317,80 @@ const Receive = () => {
             <Share2 className="w-5 h-5" />
             Share
           </HapticButton>
+        </div>
+
+        {/* Checking Accounts — for receiving from external websites */}
+        <div className="space-y-3 pt-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-bold">Checking Accounts</h2>
+            </div>
+            <HapticButton
+              size="sm"
+              className="rounded-xl gradient-primary text-white gap-1"
+              onClick={createAccount}
+              disabled={creating}
+            >
+              <Plus className="w-4 h-4" /> New
+            </HapticButton>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Share these details on other websites to receive deposits into your PhonixPay balance.
+          </p>
+
+          {accounts.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">
+              No checking accounts yet. Create one to start receiving external transfers.
+            </div>
+          )}
+
+          {accounts.map((acc) => (
+            <div key={acc.id} className="glass-card rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">{acc.account_name}</p>
+                  <p className={`text-xs ${acc.is_active ? 'text-success' : 'text-muted-foreground'}`}>
+                    {acc.is_active ? '● Active' : '○ Disabled'}
+                  </p>
+                </div>
+                <div className="flex gap-1">
+                  <HapticButton size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggleActive(acc)}>
+                    <Power className="w-4 h-4" />
+                  </HapticButton>
+                  <HapticButton size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => deleteAccount(acc.id)}>
+                    <Trash2 className="w-4 h-4" />
+                  </HapticButton>
+                </div>
+              </div>
+
+              {[
+                { label: 'Account #', value: acc.account_number },
+                { label: 'Routing #', value: acc.routing_number },
+                { label: 'IBAN', value: acc.iban },
+                { label: 'SWIFT', value: acc.swift_code },
+              ].map((f) => (
+                <div key={f.label} className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{f.label}</p>
+                    <p className="font-mono text-sm truncate">{f.value}</p>
+                  </div>
+                  <HapticButton
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8 rounded-lg shrink-0"
+                    onClick={() => copyField(`${acc.id}-${f.label}`, f.value)}
+                  >
+                    {copiedField === `${acc.id}-${f.label}` ? (
+                      <Check className="w-4 h-4 text-success" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </HapticButton>
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       </div>
     </div>
