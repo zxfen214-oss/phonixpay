@@ -985,6 +985,97 @@ Build:
 The merchant_username is the PhonixPay account that receives (charge) or sends (credit) the money — usually the store owner's PhonixPay username.`} />
         </div>
 
+        {/* Bank Transfer API — receive external deposits into a checking account */}
+        <div className="glass-card rounded-2xl p-6 space-y-4">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Code className="w-5 h-5 text-primary" /> Bank Transfer API — Receive External Deposits
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Every user can create <strong>Checking Accounts</strong> from the Receive page. Each one comes with an Account Number, Routing Number, IBAN, and SWIFT code. Any external website can POST a deposit to those details and the funds land in the user's PhonixPay balance instantly — just like a real bank wire.
+          </p>
+
+          <div className="space-y-2 text-sm">
+            <p className="font-semibold text-foreground">How your user connects it:</p>
+            <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+              <li>Open <strong>Receive → Checking Accounts → New</strong> in PhonixPay.</li>
+              <li>Copy the Account Number + Routing Number (or the IBAN).</li>
+              <li>Paste them into your external site's "Add bank account / withdrawal method" screen.</li>
+              <li>Your site calls the <code>/transfer</code> endpoint whenever the user withdraws.</li>
+            </ol>
+          </div>
+
+          <div className="space-y-2 text-sm">
+            <p className="font-semibold text-foreground">Endpoints (no auth header — the account+routing acts as the credential):</p>
+            <div className="p-3 rounded-lg bg-muted/40"><span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary font-bold mr-2">GET</span><code>/bank-transfer/lookup?account_number=...&routing_number=...</code> — verify an account exists</div>
+            <div className="p-3 rounded-lg bg-muted/40"><span className="px-1.5 py-0.5 rounded bg-success/20 text-success font-bold mr-2">POST</span><code>/bank-transfer/transfer</code> — deposit funds</div>
+          </div>
+
+          <CodeBlock language="typescript" code={`const BANK_API = '${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bank-transfer';
+
+// 1) Verify the user's PhonixPay account before saving it
+async function verifyAccount(accountNumber, routingNumber) {
+  const res = await fetch(
+    \`\${BANK_API}/lookup?account_number=\${accountNumber}&routing_number=\${routingNumber}\`
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data.account; // { holder_username, account_name, currency, ... }
+}
+
+// 2) Send money to that PhonixPay checking account
+async function sendToPhonixPay({ accountNumber, routingNumber, amount, senderName, description, ref }) {
+  const res = await fetch(\`\${BANK_API}/transfer\`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      account_number: accountNumber,
+      routing_number: routingNumber,
+      amount,
+      sender_name: senderName,          // shown as the sender in PhonixPay history
+      description,                      // e.g. "Withdrawal from MyStore"
+      external_reference: ref,          // your internal transaction id
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data; // { transaction_id, new_balance, recipient }
+}
+
+// Alternate: use IBAN instead of account+routing
+// body: { iban: 'PX...', amount, sender_name, ... }`} />
+
+          <div className="text-sm space-y-2 p-4 rounded-xl bg-primary/5 border border-primary/20">
+            <p className="font-semibold text-foreground">🤖 Tutorial prompt for other Lovable AI builders</p>
+            <p className="text-muted-foreground">Paste this into another Lovable project to add "Send to PhonixPay" as a withdrawal method:</p>
+          </div>
+          <CodeBlock language="markdown" code={`Add "Withdraw to PhonixPay" as a payout method in my app.
+
+How it works:
+- PhonixPay users create a Checking Account in their PhonixPay app (Receive → Checking Accounts → New).
+- They paste their Account Number + Routing Number (or IBAN) into my app's payout settings.
+- When they withdraw, my app POSTs the amount to PhonixPay's Bank Transfer API and the funds are credited to their PhonixPay balance instantly.
+
+API base: ${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bank-transfer
+No auth header required — the account + routing pair is the credential (like a real bank wire).
+
+Endpoints:
+- GET  /lookup?account_number=X&routing_number=Y   -> { account: { holder_username, account_name, currency } }
+- GET  /lookup?iban=PX...                          -> same as above
+- POST /transfer
+    body { account_number, routing_number, amount, sender_name, description?, external_reference? }
+    OR   { iban, amount, sender_name, description?, external_reference? }
+    -> { transaction_id, new_balance, recipient }
+
+Build:
+1. In payout settings, add a "PhonixPay" option with two fields: Account Number and Routing Number (or one IBAN field).
+2. On save, call /lookup and show the confirmed holder_username so the user knows it matched.
+3. Store the account/routing (or IBAN) against the user in my DB.
+4. On withdraw, POST /transfer with the withdrawal amount, my app name as sender_name, and my internal txn id as external_reference.
+5. On success, mark the withdrawal as completed. On 404 the account was deleted — prompt user to re-add.
+
+Deposits show up instantly in the recipient's PhonixPay balance and transaction history.`} />
+        </div>
+
       </div>
     </div>
   );
