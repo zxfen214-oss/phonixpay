@@ -98,7 +98,9 @@ serve(async (req) => {
       if (balErr) return json({ error: "Failed to credit balance" }, 500);
 
       const txId = `EX${Date.now().toString().slice(-8)}`;
-      const senderLabel = externalRef ? `${senderName} (Ref: ${externalRef})` : senderName;
+      const senderLabel = externalRef
+        ? `${senderName} • ${description} (Ref: ${externalRef})`
+        : `${senderName} • ${description}`;
       await supabase.from("transactions").insert({
         profile_id: recipient.id,
         type: "received",
@@ -106,7 +108,7 @@ serve(async (req) => {
         sender_username: senderLabel,
         recipient_username: recipient.username,
         transaction_id: txId,
-        description,
+        source: "external",
       });
 
       return json({
