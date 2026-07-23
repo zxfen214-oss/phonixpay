@@ -1,13 +1,40 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, Download, Share2, Copy, Check, Hash } from 'lucide-react';
+import { ArrowLeft, Download, Share2, Copy, Check, Hash, Landmark, Plus, Trash2, Power } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
+
+type CheckingAccount = {
+  id: string;
+  account_name: string;
+  account_number: string;
+  routing_number: string;
+  iban: string;
+  swift_code: string;
+  currency: string;
+  is_active: boolean;
+};
+
+const randDigits = (n: number) =>
+  Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+const randChars = (n: number) => {
+  const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  return Array.from({ length: n }, () => c[Math.floor(Math.random() * c.length)]).join('');
+};
+const generateAccountDetails = () => ({
+  account_number: randDigits(12),
+  routing_number: '021' + randDigits(6),
+  iban: 'PX' + randDigits(2) + 'PHNX' + randDigits(16),
+  swift_code: 'PHNXUS' + randChars(2),
+});
+
 
 const Receive = () => {
   const navigate = useNavigate();
