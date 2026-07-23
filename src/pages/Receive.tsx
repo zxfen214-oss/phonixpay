@@ -318,6 +318,80 @@ const Receive = () => {
             Share
           </HapticButton>
         </div>
+
+        {/* Checking Accounts — for receiving from external websites */}
+        <div className="space-y-3 pt-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Landmark className="w-5 h-5 text-primary" />
+              <h2 className="text-lg font-bold">Checking Accounts</h2>
+            </div>
+            <HapticButton
+              size="sm"
+              className="rounded-xl gradient-primary text-white gap-1"
+              onClick={createAccount}
+              disabled={creating}
+            >
+              <Plus className="w-4 h-4" /> New
+            </HapticButton>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Share these details on other websites to receive deposits into your PhonixPay balance.
+          </p>
+
+          {accounts.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border/60 p-6 text-center text-sm text-muted-foreground">
+              No checking accounts yet. Create one to start receiving external transfers.
+            </div>
+          )}
+
+          {accounts.map((acc) => (
+            <div key={acc.id} className="glass-card rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-semibold">{acc.account_name}</p>
+                  <p className={`text-xs ${acc.is_active ? 'text-success' : 'text-muted-foreground'}`}>
+                    {acc.is_active ? '● Active' : '○ Disabled'}
+                  </p>
+                </div>
+                <div className="flex gap-1">
+                  <HapticButton size="icon" variant="ghost" className="h-8 w-8" onClick={() => toggleActive(acc)}>
+                    <Power className="w-4 h-4" />
+                  </HapticButton>
+                  <HapticButton size="icon" variant="ghost" className="h-8 w-8 text-destructive" onClick={() => deleteAccount(acc.id)}>
+                    <Trash2 className="w-4 h-4" />
+                  </HapticButton>
+                </div>
+              </div>
+
+              {[
+                { label: 'Account #', value: acc.account_number },
+                { label: 'Routing #', value: acc.routing_number },
+                { label: 'IBAN', value: acc.iban },
+                { label: 'SWIFT', value: acc.swift_code },
+              ].map((f) => (
+                <div key={f.label} className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{f.label}</p>
+                    <p className="font-mono text-sm truncate">{f.value}</p>
+                  </div>
+                  <HapticButton
+                    size="icon"
+                    variant="outline"
+                    className="h-8 w-8 rounded-lg shrink-0"
+                    onClick={() => copyField(`${acc.id}-${f.label}`, f.value)}
+                  >
+                    {copiedField === `${acc.id}-${f.label}` ? (
+                      <Check className="w-4 h-4 text-success" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </HapticButton>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
