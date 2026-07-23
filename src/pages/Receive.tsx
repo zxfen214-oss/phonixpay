@@ -43,6 +43,9 @@ const Receive = () => {
   const [copied, setCopied] = useState(false);
   const [codeCopied, setCodeCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [accounts, setAccounts] = useState<CheckingAccount[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const storedUser = localStorage.getItem('phoenixpay_user');
   const user = storedUser ? JSON.parse(storedUser) : null;
@@ -52,7 +55,62 @@ const Receive = () => {
     return null;
   }
 
+  const loadAccounts = async () => {
+    const { data } = await (supabase as any)
+      .from('checking_accounts')
+      .select('*')
+      .eq('profile_id', user.profileId)
+      .order('created_at', { ascending: false });
+    setAccounts((data as CheckingAccount[]) || []);
+  };
+
+  useEffect(() => {
+    loadAccounts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const createAccount = async () => {
+    setCreating(true);
+    const details = generateAccountDetails();
+    const { error } = await (supabase as any).from('checking_accounts').insert({
+      profile_id: user.profileId,
+      account_name: `${user.username}'s Checking`,
+      ...details,
+      swift_code: details.swift_code,
+      currency: 'USD',
+    });
+    setCreating(false);
+    if (error) {
+      toast.error('Could not create account');
+      return;
+    }
+    toast.success('Checking account created');
+    loadAccounts();
+  };
+
+  const toggleActive = async (acc: CheckingAccount) => {
+    await (supabase as any)
+      .from('checking_accounts')
+      .update({ is_active: !acc.is_active })
+      .eq('id', acc.id);
+    loadAccounts();
+  };
+
+  const deleteAccount = async (id: string) => {
+    if (!confirm('Delete this checking account? External sites using it will stop working.')) return;
+    await (supabase as any).from('checking_accounts').delete().eq('id', id);
+    toast.success('Account deleted');
+    loadAccounts();
+  };
+
+  const copyField = async (label: string, value: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopiedField(label);
+    setTimeout(() => setCopiedField(null), 1500);
+  };
+
   const numericAmount = getNumericValue(amount);
+
   
   // Generate transfer code - format: USERNAME or USERNAME-AMOUNT
   const transferCode = numericAmount > 0 
