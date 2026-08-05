@@ -27,7 +27,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boolean }[] = [
   { label: 'Home', icon: Home, route: '/home' },
   { label: 'Send', icon: ArrowUpRight, route: '/transfer' },
   { label: 'Receive', icon: ArrowDownLeft, route: '/receive' },
