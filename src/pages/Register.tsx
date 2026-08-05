@@ -9,6 +9,7 @@ import PasscodeInput from '@/components/PasscodeInput';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getOrCreateProfile, getProfileByUsername } from '@/lib/database';
+import type { AccountType } from '@/lib/accounts';
 
 const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RLC City'];
 
