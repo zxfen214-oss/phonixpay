@@ -16,6 +16,7 @@ import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/Paym
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
 import { ProductImageUpload } from '@/components/ProductImageUpload';
 import { supabase } from '@/integrations/supabase/client';
+import { CARD_MAX_BALANCE, depositToCard, withdrawFromCard, useAccountType } from '@/lib/accounts';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +49,10 @@ const VirtualCards = () => {
   const [banks, setBanks] = useState<Bank[]>([]);
   const [checkouts, setCheckouts] = useState<Checkout[]>([]);
   const [activeTab, setActiveTab] = useState('cards');
+  const { isBusiness } = useAccountType();
+  const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
+  const [cardFundsAmount, setCardFundsAmount] = useState('');
+  const [cardFundsBusy, setCardFundsBusy] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showCreateBankModal, setShowCreateBankModal] = useState(false);
@@ -660,7 +665,7 @@ const VirtualCards = () => {
                 </HapticButton>
               </>
             )}
-            {activeTab === 'checkout' && (
+            {activeTab === 'checkout' && isBusiness && (
               <HapticButton 
                 variant="ghost" 
                 size="icon" 
@@ -674,8 +679,12 @@ const VirtualCards = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 rounded-xl">
+        <Tabs
+          value={!isBusiness && activeTab === 'checkout' ? 'cards' : activeTab}
+          onValueChange={setActiveTab}
+          className="w-full"
+        >
+          <TabsList className={`grid w-full ${isBusiness ? 'grid-cols-3' : 'grid-cols-2'} rounded-xl`}>
             <TabsTrigger value="cards" className="rounded-lg text-xs">
               <CreditCard className="w-4 h-4 mr-1" />
               Cards
@@ -684,10 +693,12 @@ const VirtualCards = () => {
               <Building2 className="w-4 h-4 mr-1" />
               Banks
             </TabsTrigger>
-            <TabsTrigger value="checkout" className="rounded-lg text-xs">
-              <ShoppingBag className="w-4 h-4 mr-1" />
-              Checkout
-            </TabsTrigger>
+            {isBusiness && (
+              <TabsTrigger value="checkout" className="rounded-lg text-xs">
+                <ShoppingBag className="w-4 h-4 mr-1" />
+                Checkout
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* Cards Tab */}
@@ -892,6 +903,35 @@ const VirtualCards = () => {
                               }
                             }}
                           />
+                        </div>
+                      </div>
+
+                      {/* Card Balance */}
+                      <div className="mt-3 rounded-2xl glass-card p-4 flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Card balance</p>
+                          <p className="text-xl font-bold text-foreground tabular-nums">
+                            {Number(card.balance || 0).toLocaleString()} CRS
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            Holds up to {CARD_MAX_BALANCE.toLocaleString()} CRS
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <HapticButton
+                            variant="outline"
+                            className="rounded-xl h-10 text-xs"
+                            onClick={() => { setCardFundsAmount(''); setCardFundsModal({ card, mode: 'deposit' }); }}
+                          >
+                            <ArrowDownToLine className="w-4 h-4 mr-1" /> Add funds
+                          </HapticButton>
+                          <HapticButton
+                            variant="outline"
+                            className="rounded-xl h-10 text-xs"
+                            onClick={() => { setCardFundsAmount(''); setCardFundsModal({ card, mode: 'withdraw' }); }}
+                          >
+                            <ArrowUpFromLine className="w-4 h-4 mr-1" /> Withdraw
+                          </HapticButton>
                         </div>
                       </div>
                     </div>
