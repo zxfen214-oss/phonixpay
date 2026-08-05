@@ -85,7 +85,8 @@ const Register = () => {
         formData.clubName, 
         formData.password,
         userPasscode,
-        userPasscode ? 'passcode' : 'faceid'
+        userPasscode ? 'passcode' : 'faceid',
+        accountType
       );
       
       if (!profile) {
@@ -100,6 +101,7 @@ const Register = () => {
         email: formData.email,
         profileId: profile.id,
         balance: profile.balance,
+        accountType,
         verificationMethod: userPasscode ? 'passcode' : 'faceid',
         passcode: userPasscode || null,
       }));
