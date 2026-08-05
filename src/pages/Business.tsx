@@ -22,7 +22,7 @@ import {
   updateEmployee,
   useAccountType,
 } from '@/lib/accounts';
-import { formatNumber } from '@/lib/formatNumber';
+const formatNumber = (n: number) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
 const FREQUENCIES: PayFrequency[] = ['daily', 'weekly', 'monthly'];
 
@@ -86,7 +86,7 @@ const Business = () => {
       form.frequency,
       form.role
     );
-    if (!res.ok) {
+    if (res.ok === false) {
       toast.error(res.error);
       return;
     }
