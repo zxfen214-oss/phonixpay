@@ -518,7 +518,7 @@ serve(async (req) => {
           amount,
           currency,
           status: 'pending',
-          checkout_code: checkoutCode,
+          checkout_code: checkout.checkout_code,
           product_name: checkout.product_name,
           store_name: checkout.store_name,
           expires_at: expiresAt,
