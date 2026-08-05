@@ -227,6 +227,36 @@ const Register = () => {
           </div>
 
           <div className="space-y-2">
+            <Label className="text-sm font-medium">Account Type <span className="text-destructive">*</span></Label>
+            <div className="grid grid-cols-2 gap-3">
+              {([
+                { key: 'checking', title: 'Checking', desc: 'Send, receive & cards', Icon: Wallet },
+                { key: 'business', title: 'Business', desc: 'Checkouts & payroll', Icon: Building2 },
+              ] as const).map(({ key, title, desc, Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setAccountType(key)}
+                  className={`rounded-2xl border p-4 text-left transition-all ${
+                    accountType === key
+                      ? 'border-primary bg-primary/10 shadow-[0_0_0_1px_hsl(var(--primary))]'
+                      : 'border-border/60 glass-card hover:border-primary/40'
+                  }`}
+                >
+                  <Icon className={`w-5 h-5 mb-2 ${accountType === key ? 'text-primary' : 'text-muted-foreground'}`} />
+                  <p className="font-semibold text-sm text-foreground">{title}</p>
+                  <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{desc}</p>
+                </button>
+              ))}
+            </div>
+            {accountType === 'business' && (
+              <p className="text-[11px] text-muted-foreground">
+                Business Accounts can hold up to 1,000,000 CRS. Store extra funds on your cards.
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
             <Label className="text-sm font-medium">Region <span className="text-destructive">*</span></Label>
             <Select value={formData.clubName} onValueChange={(val) => { setFormData(prev => ({ ...prev, clubName: val })); setFormError(''); }}>
               <SelectTrigger className="h-12 rounded-xl">
