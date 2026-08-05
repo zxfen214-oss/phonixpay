@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Fingerprint, KeyRound } from 'lucide-react';
+import { Fingerprint, KeyRound, Wallet, Building2 } from 'lucide-react';
 import FaceIDScanner from '@/components/FaceIDScanner';
 import PasscodeInput from '@/components/PasscodeInput';
 import PhonixLogo from '@/components/PhonixLogo';
