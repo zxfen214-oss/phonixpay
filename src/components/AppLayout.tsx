@@ -16,25 +16,28 @@ import {
   LogOut,
   BarChart3,
   Code,
+  Users,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { supabase } from '@/integrations/supabase/client';
+import { useAccountType } from '@/lib/accounts';
 
 interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
+const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boolean }[] = [
   { label: 'Home', icon: Home, route: '/home' },
   { label: 'Send', icon: ArrowUpRight, route: '/transfer' },
   { label: 'Receive', icon: ArrowDownLeft, route: '/receive' },
   { label: 'Bills', icon: Receipt, route: '/bills' },
   { label: 'Cards', icon: CreditCard, route: '/virtual-cards' },
   { label: 'History', icon: History, route: '/transactions' },
-  { label: 'Sales', icon: ShoppingBag, route: '/sales-history' },
+  { label: 'Business', icon: Users, route: '/business', businessOnly: true },
+  { label: 'Sales', icon: ShoppingBag, route: '/sales-history', businessOnly: true },
   { label: 'Stocks', icon: BarChart3, route: '/stocks' },
-  { label: 'API', icon: Code, route: '/api-docs' },
+  { label: 'API', icon: Code, route: '/api-docs', businessOnly: true },
   { label: 'Settings', icon: Settings, route: '/settings' },
 ];
 
@@ -43,6 +46,8 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const { isBusiness } = useAccountType();
+  const navItems = NAV_ITEMS.filter((item) => !item.businessOnly || isBusiness);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -100,7 +105,7 @@ const AppLayout = ({ children }: AppLayoutProps) => {
 
         {/* Navigation */}
         <nav className="flex-1 px-3 pt-2 pb-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const isActive = location.pathname === item.route;
             return (
               <button

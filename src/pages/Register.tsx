@@ -3,12 +3,13 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
-import { Fingerprint, KeyRound } from 'lucide-react';
+import { Fingerprint, KeyRound, Wallet, Building2 } from 'lucide-react';
 import FaceIDScanner from '@/components/FaceIDScanner';
 import PasscodeInput from '@/components/PasscodeInput';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { getOrCreateProfile, getProfileByUsername } from '@/lib/database';
+import type { AccountType } from '@/lib/accounts';
 
 const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RLC City'];
 
@@ -20,6 +21,7 @@ const Register = () => {
     email: '',
     password: '',
   });
+  const [accountType, setAccountType] = useState<AccountType>('checking');
   const [step, setStep] = useState<'form' | 'selectMethod' | 'faceid' | 'passcode' | 'confirmPasscode'>('form');
   const [verificationMethod, setVerificationMethod] = useState<'faceid' | 'passcode'>('faceid');
   const [passcode, setPasscode] = useState<string>('');
@@ -83,7 +85,8 @@ const Register = () => {
         formData.clubName, 
         formData.password,
         userPasscode,
-        userPasscode ? 'passcode' : 'faceid'
+        userPasscode ? 'passcode' : 'faceid',
+        accountType
       );
       
       if (!profile) {
@@ -98,6 +101,7 @@ const Register = () => {
         email: formData.email,
         profileId: profile.id,
         balance: profile.balance,
+        accountType,
         verificationMethod: userPasscode ? 'passcode' : 'faceid',
         passcode: userPasscode || null,
       }));
@@ -224,6 +228,36 @@ const Register = () => {
               onChange={handleInputChange}
               className="h-12 rounded-xl"
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Account Type <span className="text-destructive">*</span></Label>
+            <div className="grid grid-cols-2 gap-3">
+              {([
+                { key: 'checking', title: 'Checking', desc: 'Send, receive & cards', Icon: Wallet },
+                { key: 'business', title: 'Business', desc: 'Checkouts & payroll', Icon: Building2 },
+              ] as const).map(({ key, title, desc, Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setAccountType(key)}
+                  className={`rounded-2xl border p-4 text-left transition-all ${
+                    accountType === key
+                      ? 'border-primary bg-primary/10 shadow-[0_0_0_1px_hsl(var(--primary))]'
+                      : 'border-border/60 glass-card hover:border-primary/40'
+                  }`}
+                >
+                  <Icon className={`w-5 h-5 mb-2 ${accountType === key ? 'text-primary' : 'text-muted-foreground'}`} />
+                  <p className="font-semibold text-sm text-foreground">{title}</p>
+                  <p className="text-[11px] text-muted-foreground leading-tight mt-0.5">{desc}</p>
+                </button>
+              ))}
+            </div>
+            {accountType === 'business' && (
+              <p className="text-[11px] text-muted-foreground">
+                Business Accounts can hold up to 1,000,000 CRS. Store extra funds on your cards.
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">

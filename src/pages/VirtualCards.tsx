@@ -16,6 +16,7 @@ import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/Paym
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
 import { ProductImageUpload } from '@/components/ProductImageUpload';
 import { supabase } from '@/integrations/supabase/client';
+import { CARD_MAX_BALANCE, depositToCard, withdrawFromCard, useAccountType } from '@/lib/accounts';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +49,10 @@ const VirtualCards = () => {
   const [banks, setBanks] = useState<Bank[]>([]);
   const [checkouts, setCheckouts] = useState<Checkout[]>([]);
   const [activeTab, setActiveTab] = useState('cards');
+  const { isBusiness } = useAccountType();
+  const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
+  const [cardFundsAmount, setCardFundsAmount] = useState('');
+  const [cardFundsBusy, setCardFundsBusy] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showCreateBankModal, setShowCreateBankModal] = useState(false);
@@ -374,6 +379,36 @@ const VirtualCards = () => {
     setIsImportingBank(false);
   };
 
+  const handleCardFundsSubmit = async () => {
+    if (!profileId || !cardFundsModal) return;
+    const amount = getNumericValue(cardFundsAmount);
+    if (!(amount > 0)) {
+      toast.error('Enter an amount greater than 0');
+      return;
+    }
+    setCardFundsBusy(true);
+    triggerHaptic('medium');
+
+    const fn = cardFundsModal.mode === 'deposit' ? depositToCard : withdrawFromCard;
+    const result = await fn(profileId, cardFundsModal.card.id, amount);
+
+    if (result.ok === false) {
+      toast.error(result.error);
+      setCardFundsBusy(false);
+      return;
+    }
+
+    toast.success(
+      cardFundsModal.mode === 'deposit'
+        ? `Moved ${amount.toLocaleString()} CRS onto your card`
+        : `Moved ${amount.toLocaleString()} CRS back to your account`
+    );
+    await loadCards(profileId);
+    setCardFundsModal(null);
+    setCardFundsAmount('');
+    setCardFundsBusy(false);
+  };
+
   const handleBankFundsSubmit = async () => {
     if (!profileId || !bankFundsModal) return;
     const amount = getNumericValue(bankFundsAmount);
@@ -660,7 +695,7 @@ const VirtualCards = () => {
                 </HapticButton>
               </>
             )}
-            {activeTab === 'checkout' && (
+            {activeTab === 'checkout' && isBusiness && (
               <HapticButton 
                 variant="ghost" 
                 size="icon" 
@@ -674,8 +709,12 @@ const VirtualCards = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 rounded-xl">
+        <Tabs
+          value={!isBusiness && activeTab === 'checkout' ? 'cards' : activeTab}
+          onValueChange={setActiveTab}
+          className="w-full"
+        >
+          <TabsList className={`grid w-full ${isBusiness ? 'grid-cols-3' : 'grid-cols-2'} rounded-xl`}>
             <TabsTrigger value="cards" className="rounded-lg text-xs">
               <CreditCard className="w-4 h-4 mr-1" />
               Cards
@@ -684,10 +723,12 @@ const VirtualCards = () => {
               <Building2 className="w-4 h-4 mr-1" />
               Banks
             </TabsTrigger>
-            <TabsTrigger value="checkout" className="rounded-lg text-xs">
-              <ShoppingBag className="w-4 h-4 mr-1" />
-              Checkout
-            </TabsTrigger>
+            {isBusiness && (
+              <TabsTrigger value="checkout" className="rounded-lg text-xs">
+                <ShoppingBag className="w-4 h-4 mr-1" />
+                Checkout
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* Cards Tab */}
@@ -892,6 +933,35 @@ const VirtualCards = () => {
                               }
                             }}
                           />
+                        </div>
+                      </div>
+
+                      {/* Card Balance */}
+                      <div className="mt-3 rounded-2xl glass-card p-4 flex items-center justify-between gap-3 flex-wrap">
+                        <div>
+                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Card balance</p>
+                          <p className="text-xl font-bold text-foreground tabular-nums">
+                            {Number(card.balance || 0).toLocaleString()} CRS
+                          </p>
+                          <p className="text-[10px] text-muted-foreground">
+                            Holds up to {CARD_MAX_BALANCE.toLocaleString()} CRS
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <HapticButton
+                            variant="outline"
+                            className="rounded-xl h-10 text-xs"
+                            onClick={() => { setCardFundsAmount(''); setCardFundsModal({ card, mode: 'deposit' }); }}
+                          >
+                            <ArrowDownToLine className="w-4 h-4 mr-1" /> Add funds
+                          </HapticButton>
+                          <HapticButton
+                            variant="outline"
+                            className="rounded-xl h-10 text-xs"
+                            onClick={() => { setCardFundsAmount(''); setCardFundsModal({ card, mode: 'withdraw' }); }}
+                          >
+                            <ArrowUpFromLine className="w-4 h-4 mr-1" /> Withdraw
+                          </HapticButton>
                         </div>
                       </div>
                     </div>
@@ -1755,6 +1825,59 @@ const VirtualCards = () => {
       )}
 
       {/* Bank Withdraw / Deposit Modal */}
+      {cardFundsModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => { setCardFundsModal(null); setCardFundsAmount(''); }}
+        >
+          <div
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-5 animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <Wallet className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">
+                {cardFundsModal.mode === 'deposit' ? 'Add funds to card' : 'Withdraw from card'}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+                Card balance: {Number(cardFundsModal.card.balance || 0).toLocaleString()} CRS
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="cardFundsAmount" className="text-sm font-medium">Amount</Label>
+              <Input
+                id="cardFundsAmount"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={cardFundsAmount}
+                onChange={(e) => setCardFundsAmount(formatNumberWithCommas(e.target.value))}
+                className="h-14 rounded-xl text-xl font-semibold tabular-nums"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => { setCardFundsModal(null); setCardFundsAmount(''); }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleCardFundsSubmit}
+                disabled={!cardFundsAmount || cardFundsBusy}
+              >
+                {cardFundsBusy ? 'Processing...' : cardFundsModal.mode === 'deposit' ? 'Add funds' : 'Withdraw'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
       {bankFundsModal && (
         <div
           className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"

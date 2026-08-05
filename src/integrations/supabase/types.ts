@@ -129,8 +129,66 @@ export type Database = {
           },
         ]
       }
+      business_employees: {
+        Row: {
+          amount: number
+          business_profile_id: string
+          created_at: string
+          employee_profile_id: string
+          employee_username: string
+          frequency: string
+          id: string
+          is_active: boolean
+          last_paid_at: string | null
+          role_title: string | null
+          updated_at: string
+        }
+        Insert: {
+          amount?: number
+          business_profile_id: string
+          created_at?: string
+          employee_profile_id: string
+          employee_username: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_paid_at?: string | null
+          role_title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          business_profile_id?: string
+          created_at?: string
+          employee_profile_id?: string
+          employee_username?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          last_paid_at?: string | null
+          role_title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_employees_business_profile_id_fkey"
+            columns: ["business_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_employees_employee_profile_id_fkey"
+            columns: ["employee_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cards: {
         Row: {
+          balance: number
           card_number: string
           cardholder_name: string
           color: string
@@ -146,6 +204,7 @@ export type Database = {
           type: string
         }
         Insert: {
+          balance?: number
           card_number: string
           cardholder_name: string
           color: string
@@ -161,6 +220,7 @@ export type Database = {
           type: string
         }
         Update: {
+          balance?: number
           card_number?: string
           cardholder_name?: string
           color?: string
@@ -411,6 +471,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_type: string
           api_key: string | null
           avatar_url: string | null
           balance: number
@@ -429,6 +490,7 @@ export type Database = {
           verification_method: string | null
         }
         Insert: {
+          account_type?: string
           api_key?: string | null
           avatar_url?: string | null
           balance?: number
@@ -447,6 +509,7 @@ export type Database = {
           verification_method?: string | null
         }
         Update: {
+          account_type?: string
           api_key?: string | null
           avatar_url?: string | null
           balance?: number

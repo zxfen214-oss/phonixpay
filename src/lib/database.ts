@@ -10,6 +10,7 @@ export interface Profile {
   password?: string;
   passcode?: string;
   verification_method: 'faceid' | 'passcode';
+  account_type?: 'checking' | 'business';
   created_at: string;
   updated_at: string;
   salary_amount?: number;
@@ -137,6 +138,7 @@ export interface Card {
   color: string;
   nickname?: string;
   is_imported: boolean;
+  balance: number;
   created_at: string;
 }
 
@@ -203,7 +205,8 @@ export async function getOrCreateProfile(
   clubName: string,
   password?: string,
   passcode?: string,
-  verificationMethod?: 'faceid' | 'passcode'
+  verificationMethod?: 'faceid' | 'passcode',
+  accountType: 'checking' | 'business' = 'checking'
 ): Promise<Profile | null> {
   const { data: existing } = await supabase
     .from('profiles')
@@ -225,9 +228,11 @@ export async function getOrCreateProfile(
       password: password || null,
       passcode: passcode || null,
       verification_method: verificationMethod || 'faceid',
-    })
+      account_type: accountType,
+    } as any)
     .select()
     .single();
+
 
   if (error) {
     console.error('Error creating profile:', error);

@@ -13,6 +13,7 @@ import VerificationSelector from '@/components/VerificationSelector';
 import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
+import { checkBalanceCap } from '@/lib/accounts';
 import {
   Dialog,
   DialogContent,
@@ -153,6 +154,15 @@ const Transfer = () => {
         setPhase('form');
         // Refresh balance
         setUser((prev: any) => ({ ...prev, balance: senderProfile.balance }));
+        return;
+      }
+
+      // Enforce recipient account balance cap (Business Accounts max 1,000,000 CRS)
+      const capCheck = await checkBalanceCap(recipientProfile.id, amount);
+      if (capCheck.ok === false) {
+        const { toast } = await import('sonner');
+        toast.error(`Recipient cannot receive this amount. ${capCheck.error}`);
+        setPhase('form');
         return;
       }
 

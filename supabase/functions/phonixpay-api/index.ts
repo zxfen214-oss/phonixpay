@@ -439,19 +439,51 @@ serve(async (req) => {
     if (!merchant) return jsonResponse({ error: 'Invalid API key' }, 401);
 
     if (path === 'create-payment' && req.method === 'POST') {
-      if (!checkoutCode) return jsonResponse({ error: 'Missing x-checkout-code header' }, 400);
+      const rawBody = await req.json().catch(() => ({} as Record<string, unknown>));
 
-      const { data: checkout, error: checkoutErr } = await supabase
-        .from('checkouts')
-        .select('*')
-        .eq('checkout_code', checkoutCode)
-        .eq('profile_id', merchant.id)
-        .single();
+      // Accept the checkout code from the header, the query string, or the body
+      // so integrations don't have to send a custom header.
+      const resolvedCode =
+        checkoutCode ||
+        url.searchParams.get('checkout_code') ||
+        (typeof (rawBody as any)?.checkout_code === 'string' ? (rawBody as any).checkout_code : null) ||
+        (typeof (rawBody as any)?.checkoutCode === 'string' ? (rawBody as any).checkoutCode : null);
 
-      if (checkoutErr || !checkout) return jsonResponse({ error: 'Checkout not found or does not belong to this merchant' }, 404);
+      let checkout: any = null;
+
+      if (resolvedCode) {
+        const { data } = await supabase
+          .from('checkouts')
+          .select('*')
+          .eq('checkout_code', resolvedCode)
+          .eq('profile_id', merchant.id)
+          .maybeSingle();
+        checkout = data;
+      } else {
+        // Fall back to the merchant's checkout when they only have one active.
+        const { data: owned } = await supabase
+          .from('checkouts')
+          .select('*')
+          .eq('profile_id', merchant.id)
+          .eq('is_active', true)
+          .order('created_at', { ascending: false });
+
+        if (!owned || owned.length === 0) {
+          return jsonResponse({ error: 'No active checkout found for this merchant. Create one first.' }, 404);
+        }
+        if (owned.length > 1) {
+          return jsonResponse({
+            error: 'Multiple checkouts found — specify which one via the x-checkout-code header, a ?checkout_code= query param, or a "checkout_code" field in the JSON body.',
+            available_checkout_codes: owned.map((c: any) => c.checkout_code),
+          }, 400);
+        }
+        checkout = owned[0];
+      }
+
+      if (!checkout) return jsonResponse({ error: 'Checkout not found or does not belong to this merchant' }, 404);
       if (!checkout.is_active) return jsonResponse({ error: 'Checkout is inactive' }, 400);
 
-      const rawBody = await req.json().catch(() => ({}));
+
       const parsedBody = CreatePaymentSchema.safeParse(rawBody);
       if (!parsedBody.success) return jsonResponse({ error: 'Invalid payment payload', details: parsedBody.error.flatten() }, 400);
 
@@ -486,7 +518,7 @@ serve(async (req) => {
           amount,
           currency,
           status: 'pending',
-          checkout_code: checkoutCode,
+          checkout_code: checkout.checkout_code,
           product_name: checkout.product_name,
           store_name: checkout.store_name,
           expires_at: expiresAt,
