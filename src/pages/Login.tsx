@@ -31,6 +31,7 @@ const Login = () => {
         clubName: authenticatedProfile.club_name,
         profileId: authenticatedProfile.id,
         balance: authenticatedProfile.balance,
+        accountType: authenticatedProfile.account_type === 'business' ? 'business' : 'checking',
         verificationMethod: authenticatedProfile.verification_method || 'faceid',
         passcode: authenticatedProfile.passcode,
       }));
