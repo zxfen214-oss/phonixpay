@@ -19,6 +19,7 @@ import NotFound from "./pages/NotFound";
 import CheckoutPay from "./pages/CheckoutPay";
 import Bills from "./pages/Bills";
 import SalesHistory from "./pages/SalesHistory";
+import Business from "./pages/Business";
 import Admin from "./pages/Admin";
 import StockMarket from "./pages/StockMarket";
 import ApiDocs from "./pages/ApiDocs";
@@ -59,6 +60,7 @@ const AnimatedRoutes = () => {
         <Route path="/virtual-cards" element={<WithLayout><VirtualCards /></WithLayout>} />
         <Route path="/settings" element={<WithLayout><Settings /></WithLayout>} />
         <Route path="/bills" element={<WithLayout><Bills /></WithLayout>} />
+        <Route path="/business" element={<WithLayout><Business /></WithLayout>} />
         <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
         <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
         <Route path="/stocks" element={<WithLayout><StockMarket /></WithLayout>} />

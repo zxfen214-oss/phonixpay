@@ -7,7 +7,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { HapticButton } from '@/components/HapticButton';
-import AppLayout from '@/components/AppLayout';
 import { supabase } from '@/integrations/supabase/client';
 import {
   BUSINESS_MAX_BALANCE,
@@ -110,7 +109,7 @@ const Business = () => {
   };
 
   return (
-    <AppLayout>
+    <>
       <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
@@ -289,7 +288,7 @@ const Business = () => {
           </div>
         </DialogContent>
       </Dialog>
-    </AppLayout>
+    </>
   );
 };
 
