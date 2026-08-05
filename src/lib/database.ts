@@ -204,7 +204,8 @@ export async function getOrCreateProfile(
   clubName: string,
   password?: string,
   passcode?: string,
-  verificationMethod?: 'faceid' | 'passcode'
+  verificationMethod?: 'faceid' | 'passcode',
+  accountType: 'checking' | 'business' = 'checking'
 ): Promise<Profile | null> {
   const { data: existing } = await supabase
     .from('profiles')
@@ -226,9 +227,11 @@ export async function getOrCreateProfile(
       password: password || null,
       passcode: passcode || null,
       verification_method: verificationMethod || 'faceid',
-    })
+      account_type: accountType,
+    } as any)
     .select()
     .single();
+
 
   if (error) {
     console.error('Error creating profile:', error);
