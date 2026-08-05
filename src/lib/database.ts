@@ -138,6 +138,7 @@ export interface Card {
   color: string;
   nickname?: string;
   is_imported: boolean;
+  balance: number;
   created_at: string;
 }
 
