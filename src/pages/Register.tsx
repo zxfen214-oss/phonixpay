@@ -20,6 +20,7 @@ const Register = () => {
     email: '',
     password: '',
   });
+  const [accountType, setAccountType] = useState<AccountType>('checking');
   const [step, setStep] = useState<'form' | 'selectMethod' | 'faceid' | 'passcode' | 'confirmPasscode'>('form');
   const [verificationMethod, setVerificationMethod] = useState<'faceid' | 'passcode'>('faceid');
   const [passcode, setPasscode] = useState<string>('');
