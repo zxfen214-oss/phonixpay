@@ -10,6 +10,7 @@ export interface Profile {
   password?: string;
   passcode?: string;
   verification_method: 'faceid' | 'passcode';
+  account_type?: 'checking' | 'business';
   created_at: string;
   updated_at: string;
   salary_amount?: number;
