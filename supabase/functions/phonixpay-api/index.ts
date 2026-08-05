@@ -484,7 +484,6 @@ serve(async (req) => {
       if (!checkout.is_active) return jsonResponse({ error: 'Checkout is inactive' }, 400);
 
 
-      const rawBody = await req.json().catch(() => ({}));
       const parsedBody = CreatePaymentSchema.safeParse(rawBody);
       if (!parsedBody.success) return jsonResponse({ error: 'Invalid payment payload', details: parsedBody.error.flatten() }, 400);
 
