@@ -379,6 +379,36 @@ const VirtualCards = () => {
     setIsImportingBank(false);
   };
 
+  const handleCardFundsSubmit = async () => {
+    if (!profileId || !cardFundsModal) return;
+    const amount = getNumericValue(cardFundsAmount);
+    if (!(amount > 0)) {
+      toast.error('Enter an amount greater than 0');
+      return;
+    }
+    setCardFundsBusy(true);
+    triggerHaptic('medium');
+
+    const fn = cardFundsModal.mode === 'deposit' ? depositToCard : withdrawFromCard;
+    const result = await fn(profileId, cardFundsModal.card.id, amount);
+
+    if (result.ok === false) {
+      toast.error(result.error);
+      setCardFundsBusy(false);
+      return;
+    }
+
+    toast.success(
+      cardFundsModal.mode === 'deposit'
+        ? `Moved ${amount.toLocaleString()} CRS onto your card`
+        : `Moved ${amount.toLocaleString()} CRS back to your account`
+    );
+    await loadCards(profileId);
+    setCardFundsModal(null);
+    setCardFundsAmount('');
+    setCardFundsBusy(false);
+  };
+
   const handleBankFundsSubmit = async () => {
     if (!profileId || !bankFundsModal) return;
     const amount = getNumericValue(bankFundsAmount);
@@ -1795,6 +1825,59 @@ const VirtualCards = () => {
       )}
 
       {/* Bank Withdraw / Deposit Modal */}
+      {cardFundsModal && (
+        <div
+          className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => { setCardFundsModal(null); setCardFundsAmount(''); }}
+        >
+          <div
+            className="bg-background rounded-2xl p-6 w-full max-w-sm space-y-5 animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="text-center">
+              <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
+                <Wallet className="w-8 h-8 text-primary" />
+              </div>
+              <h2 className="text-xl font-bold text-foreground">
+                {cardFundsModal.mode === 'deposit' ? 'Add funds to card' : 'Withdraw from card'}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+                Card balance: {Number(cardFundsModal.card.balance || 0).toLocaleString()} CRS
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="cardFundsAmount" className="text-sm font-medium">Amount</Label>
+              <Input
+                id="cardFundsAmount"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={cardFundsAmount}
+                onChange={(e) => setCardFundsAmount(formatNumberWithCommas(e.target.value))}
+                className="h-14 rounded-xl text-xl font-semibold tabular-nums"
+              />
+            </div>
+
+            <div className="flex gap-3">
+              <HapticButton
+                variant="outline"
+                className="flex-1 h-12 rounded-xl"
+                onClick={() => { setCardFundsModal(null); setCardFundsAmount(''); }}
+              >
+                Cancel
+              </HapticButton>
+              <HapticButton
+                className="flex-1 h-12 rounded-xl gradient-primary"
+                onClick={handleCardFundsSubmit}
+                disabled={!cardFundsAmount || cardFundsBusy}
+              >
+                {cardFundsBusy ? 'Processing...' : cardFundsModal.mode === 'deposit' ? 'Add funds' : 'Withdraw'}
+              </HapticButton>
+            </div>
+          </div>
+        </div>
+      )}
+
       {bankFundsModal && (
         <div
           className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fade-in"
