@@ -54,6 +54,8 @@ const VirtualCards = () => {
   const { isBusiness } = useAccountType();
   const isMobile = useIsMobile();
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const stacked = isMobile && cards.length > 1;
+
 
   const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cardFundsAmount, setCardFundsAmount] = useState('');
