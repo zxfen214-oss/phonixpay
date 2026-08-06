@@ -50,6 +50,9 @@ const VirtualCards = () => {
   const [checkouts, setCheckouts] = useState<Checkout[]>([]);
   const [activeTab, setActiveTab] = useState('cards');
   const { isBusiness } = useAccountType();
+  const isMobile = useIsMobile();
+  const [activeCardId, setActiveCardId] = useState<string | null>(null);
+
   const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cardFundsAmount, setCardFundsAmount] = useState('');
   const [cardFundsBusy, setCardFundsBusy] = useState(false);
