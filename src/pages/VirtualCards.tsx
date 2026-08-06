@@ -17,6 +17,8 @@ import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } 
 import { ProductImageUpload } from '@/components/ProductImageUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { CARD_MAX_BALANCE, depositToCard, withdrawFromCard, useAccountType } from '@/lib/accounts';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 import {
   AlertDialog,
   AlertDialogAction,
