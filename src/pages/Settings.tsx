@@ -84,6 +84,29 @@ const Settings = () => {
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [generatingCode, setGeneratingCode] = useState(false);
   const [connections, setConnections] = useState<any[]>([]);
+  const [accountType, setAccountType] = useState<AccountType>('checking');
+  const [switchingType, setSwitchingType] = useState(false);
+
+  const switchAccountType = async (type: AccountType) => {
+    if (type === accountType || switchingType) return;
+    const stored = JSON.parse(localStorage.getItem('phoenixpay_user') || '{}');
+    if (!stored?.profileId) return;
+    setSwitchingType(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ account_type: type } as any)
+      .eq('id', stored.profileId);
+    setSwitchingType(false);
+    if (error) {
+      toast.error('Could not switch account type');
+      return;
+    }
+    setAccountType(type);
+    localStorage.setItem('phoenixpay_user', JSON.stringify({ ...stored, accountType: type }));
+    triggerHaptic('success');
+    toast.success(type === 'business' ? 'Switched to Business Account' : 'Switched to Checking Account');
+  };
+
 
   const loadConnections = async (profileId: string) => {
     const { data } = await supabase
