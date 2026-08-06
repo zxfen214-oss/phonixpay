@@ -55,6 +55,15 @@ const Home = () => {
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
   const [loading, setLoading] = useState(true);
   const [hidePrivate, setHidePrivate] = useState(false);
+  const [hideBalance, setHideBalance] = useState(() => localStorage.getItem('phoenixpay_hide_balance') !== 'false');
+
+  const toggleBalance = () => {
+    setHideBalance((v) => {
+      localStorage.setItem('phoenixpay_hide_balance', String(!v));
+      return !v;
+    });
+  };
+
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
