@@ -183,7 +183,18 @@ const Settings = () => {
     }
     setUser(JSON.parse(storedUser));
     const parsed = JSON.parse(storedUser);
-    if (parsed.profileId) { loadRobloxLink(parsed.profileId); loadConnections(parsed.profileId); }
+    setAccountType(normalizeAccountType(parsed.accountType));
+    if (parsed.profileId) {
+      loadRobloxLink(parsed.profileId);
+      loadConnections(parsed.profileId);
+      supabase
+        .from('profiles')
+        .select('account_type')
+        .eq('id', parsed.profileId)
+        .maybeSingle()
+        .then(({ data }) => setAccountType(normalizeAccountType((data as any)?.account_type)));
+    }
+
 
     // Load custom app icon
     const savedIcon = localStorage.getItem('phoenixpay_custom_icon');
