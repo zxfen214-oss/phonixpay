@@ -55,6 +55,15 @@ const Home = () => {
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
   const [loading, setLoading] = useState(true);
   const [hidePrivate, setHidePrivate] = useState(false);
+  const [hideBalance, setHideBalance] = useState(() => localStorage.getItem('phoenixpay_hide_balance') !== 'false');
+
+  const toggleBalance = () => {
+    setHideBalance((v) => {
+      localStorage.setItem('phoenixpay_hide_balance', String(!v));
+      return !v;
+    });
+  };
+
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
@@ -167,13 +176,21 @@ const Home = () => {
               <TrendingUp className="w-2.5 h-2.5" />
               Active
             </span>
+            <button
+              onClick={toggleBalance}
+              aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+              className="ml-auto inline-flex items-center justify-center h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+            >
+              {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            </button>
           </div>
           <p
             className="font-display font-bold tracking-tight tabular-nums leading-none text-4xl md:text-5xl"
             style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
           >
-            {formatBalance(user.balance)}
+            {hideBalance ? '••••••' : formatBalance(user.balance)}
           </p>
+
           <p className="text-xs opacity-80">{user.clubName} · @{user.username}</p>
         </div>
 

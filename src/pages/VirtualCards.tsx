@@ -17,6 +17,8 @@ import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } 
 import { ProductImageUpload } from '@/components/ProductImageUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { CARD_MAX_BALANCE, depositToCard, withdrawFromCard, useAccountType } from '@/lib/accounts';
+import { useIsMobile } from '@/hooks/use-mobile';
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,6 +52,11 @@ const VirtualCards = () => {
   const [checkouts, setCheckouts] = useState<Checkout[]>([]);
   const [activeTab, setActiveTab] = useState('cards');
   const { isBusiness } = useAccountType();
+  const isMobile = useIsMobile();
+  const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const stacked = isMobile && cards.length > 1;
+
+
   const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cardFundsAmount, setCardFundsAmount] = useState('');
   const [cardFundsBusy, setCardFundsBusy] = useState(false);
@@ -761,16 +768,34 @@ const VirtualCards = () => {
                 </div>
               </div>
             ) : (
-              <div className="space-y-6">
+              <div className={stacked ? 'pb-2' : 'space-y-6'}>
+                {stacked && (
+                  <p className="text-xs text-muted-foreground text-center mb-3">
+                    Tap a card to open it
+                  </p>
+                )}
                 {cards.map((card, index) => {
                   const isRevealed = revealedCards.has(card.id);
                   const isAmex = card.type === 'amex';
+                  const isOpen = !stacked || activeCardId === card.id;
                   return (
                     <div 
                       key={card.id} 
-                      className="animate-fade-in-up"
-                      style={{ animationDelay: `${index * 0.1}s` }}
+                      className="animate-fade-in-up transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style={{
+                        animationDelay: `${index * 0.1}s`,
+                        marginTop: stacked ? (index === 0 ? 0 : isOpen ? 20 : -132) : undefined,
+                        zIndex: isOpen ? 40 : index,
+                        position: stacked ? 'relative' : undefined,
+                        transform: stacked && isOpen ? 'scale(1)' : stacked ? 'scale(0.97)' : undefined,
+                      }}
+                      onClick={() => {
+                        if (!stacked) return;
+                        triggerHaptic('light');
+                        setActiveCardId((prev) => (prev === card.id ? null : card.id));
+                      }}
                     >
+
                       {/* Card Visual */}
                       <div className={`relative rounded-2xl p-6 bg-gradient-to-br ${card.color} text-white shadow-xl overflow-hidden ${!card.is_active ? 'opacity-60 grayscale' : ''}`}>
                         {/* Frozen overlay */}
@@ -909,8 +934,11 @@ const VirtualCards = () => {
                         </div>
                       </div>
 
+                      {isOpen && (
+                      <>
                       {/* Card Details & Freeze Toggle */}
-                      <div className="mt-3 px-2 flex items-center justify-between">
+                      <div className="mt-3 px-2 flex items-center justify-between animate-fade-in">
+
                         <div className="flex items-center gap-3">
                           <p className="text-xs text-muted-foreground">
                             {card.is_imported ? 'Imported' : 'Created'} {new Date(card.created_at).toLocaleDateString()}
@@ -964,7 +992,10 @@ const VirtualCards = () => {
                           </HapticButton>
                         </div>
                       </div>
+                      </>
+                      )}
                     </div>
+
                   );
                 })}
 

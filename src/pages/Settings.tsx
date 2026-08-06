@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check, Link2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check, Link2, Trash2, Building2, Wallet } from 'lucide-react';
+import { BUSINESS_MAX_BALANCE, normalizeAccountType, type AccountType } from '@/lib/accounts';
+
 import {
   ACCENT_OPTIONS,
   applyAccent,
@@ -82,6 +84,29 @@ const Settings = () => {
   const [linkCode, setLinkCode] = useState<string | null>(null);
   const [generatingCode, setGeneratingCode] = useState(false);
   const [connections, setConnections] = useState<any[]>([]);
+  const [accountType, setAccountType] = useState<AccountType>('checking');
+  const [switchingType, setSwitchingType] = useState(false);
+
+  const switchAccountType = async (type: AccountType) => {
+    if (type === accountType || switchingType) return;
+    const stored = JSON.parse(localStorage.getItem('phoenixpay_user') || '{}');
+    if (!stored?.profileId) return;
+    setSwitchingType(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ account_type: type } as any)
+      .eq('id', stored.profileId);
+    setSwitchingType(false);
+    if (error) {
+      toast.error('Could not switch account type');
+      return;
+    }
+    setAccountType(type);
+    localStorage.setItem('phoenixpay_user', JSON.stringify({ ...stored, accountType: type }));
+    triggerHaptic('success');
+    toast.success(type === 'business' ? 'Switched to Business Account' : 'Switched to Checking Account');
+  };
+
 
   const loadConnections = async (profileId: string) => {
     const { data } = await supabase
@@ -158,7 +183,18 @@ const Settings = () => {
     }
     setUser(JSON.parse(storedUser));
     const parsed = JSON.parse(storedUser);
-    if (parsed.profileId) { loadRobloxLink(parsed.profileId); loadConnections(parsed.profileId); }
+    setAccountType(normalizeAccountType(parsed.accountType));
+    if (parsed.profileId) {
+      loadRobloxLink(parsed.profileId);
+      loadConnections(parsed.profileId);
+      supabase
+        .from('profiles')
+        .select('account_type')
+        .eq('id', parsed.profileId)
+        .maybeSingle()
+        .then(({ data }) => setAccountType(normalizeAccountType((data as any)?.account_type)));
+    }
+
 
     // Load custom app icon
     const savedIcon = localStorage.getItem('phoenixpay_custom_icon');
@@ -419,6 +455,62 @@ const Settings = () => {
             </div>
           </HapticButton>
         </div>
+
+        {/* Account Type Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Account Type</h2>
+
+          <div className="glass-card rounded-2xl p-4 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.13s' }}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium text-foreground">
+                  {accountType === 'business' ? 'Business Account' : 'Checking Account'}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {accountType === 'business'
+                    ? 'Checkouts, employees & payroll enabled'
+                    : 'Personal banking — send, receive & cards'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => switchAccountType('checking')}
+                disabled={switchingType}
+                className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl border transition-all ${
+                  accountType === 'checking'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Wallet className="w-4 h-4" />
+                <span className="text-sm font-medium">Checking</span>
+              </button>
+              <button
+                onClick={() => switchAccountType('business')}
+                disabled={switchingType}
+                className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl border transition-all ${
+                  accountType === 'business'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Building2 className="w-4 h-4" />
+                <span className="text-sm font-medium">Business</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Business Accounts can hold up to {BUSINESS_MAX_BALANCE.toLocaleString()} CRS in the main balance —
+              store anything above that on a card.
+            </p>
+          </div>
+        </div>
+
 
         {/* Security Section */}
         <div className="space-y-4">
