@@ -934,8 +934,11 @@ const VirtualCards = () => {
                         </div>
                       </div>
 
+                      {isOpen && (
+                      <>
                       {/* Card Details & Freeze Toggle */}
-                      <div className="mt-3 px-2 flex items-center justify-between">
+                      <div className="mt-3 px-2 flex items-center justify-between animate-fade-in">
+
                         <div className="flex items-center gap-3">
                           <p className="text-xs text-muted-foreground">
                             {card.is_imported ? 'Imported' : 'Created'} {new Date(card.created_at).toLocaleDateString()}
