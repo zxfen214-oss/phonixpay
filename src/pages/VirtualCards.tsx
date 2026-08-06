@@ -992,7 +992,10 @@ const VirtualCards = () => {
                           </HapticButton>
                         </div>
                       </div>
+                      </>
+                      )}
                     </div>
+
                   );
                 })}
 
