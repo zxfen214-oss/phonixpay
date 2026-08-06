@@ -420,6 +420,62 @@ const Settings = () => {
           </HapticButton>
         </div>
 
+        {/* Account Type Section */}
+        <div className="space-y-4">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Account Type</h2>
+
+          <div className="glass-card rounded-2xl p-4 space-y-4 animate-fade-in-up" style={{ animationDelay: '0.13s' }}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium text-foreground">
+                  {accountType === 'business' ? 'Business Account' : 'Checking Account'}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {accountType === 'business'
+                    ? 'Checkouts, employees & payroll enabled'
+                    : 'Personal banking — send, receive & cards'}
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => switchAccountType('checking')}
+                disabled={switchingType}
+                className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl border transition-all ${
+                  accountType === 'checking'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Wallet className="w-4 h-4" />
+                <span className="text-sm font-medium">Checking</span>
+              </button>
+              <button
+                onClick={() => switchAccountType('business')}
+                disabled={switchingType}
+                className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl border transition-all ${
+                  accountType === 'business'
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                }`}
+              >
+                <Building2 className="w-4 h-4" />
+                <span className="text-sm font-medium">Business</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Business Accounts can hold up to {BUSINESS_MAX_BALANCE.toLocaleString()} CRS in the main balance —
+              store anything above that on a card.
+            </p>
+          </div>
+        </div>
+
+
         {/* Security Section */}
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider px-2 animate-fade-in">Security</h2>
