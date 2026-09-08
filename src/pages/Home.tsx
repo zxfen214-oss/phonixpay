@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
-import { formatBalance } from '@/lib/balanceUtils';
+import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
@@ -185,13 +185,18 @@ const Home = () => {
             </button>
           </div>
           <p
-            className="font-display font-bold tracking-tight tabular-nums leading-none text-4xl md:text-5xl"
+            className="font-display font-bold tracking-tight tabular-nums leading-none text-3xl md:text-4xl break-all"
             style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
           >
-            {hideBalance ? '••••••' : formatBalance(user.balance)}
+            {hideBalance ? '••••••' : `${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
           </p>
 
-          <p className="text-xs opacity-80">{user.clubName} · @{user.username}</p>
+          <button
+            onClick={() => navigate('/exchange')}
+            className="text-xs opacity-80 underline-offset-2 hover:underline text-left"
+          >
+            {user.clubName} · {currencyForClub(user.clubName).name} · View rates
+          </button>
         </div>
 
         {/* Quick Actions tucked into balance card */}
