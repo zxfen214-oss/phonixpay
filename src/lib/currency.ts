@@ -1,0 +1,77 @@
+// Club currency system (September 2026 data)
+// Each club has its own domestic currency used for personal balances and transfers.
+// CRS remains the global currency for stocks, checkouts and other platform activity.
+
+export interface ClubCurrency {
+  club: string;      // canonical club name
+  code: string;      // short code shown next to amounts
+  name: string;      // full currency name
+  gdp: number;       // club GDP in USD
+  usd: number;       // value of 1 unit in USD
+}
+
+export const CLUB_CURRENCIES: ClubCurrency[] = [
+  { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      gdp: 534_000, usd: 0.00000100 },
+  { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    gdp: 500_000, usd: 0.00000094 },
+  { club: 'SUS City', code: 'SUS', name: 'SUS Currency', gdp: 450_000, usd: 0.00000084 },
+  { club: 'RLC City', code: 'RLD', name: 'RLC Dinaar',   gdp: 380_000, usd: 0.00000071 },
+  { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    gdp: 343_000, usd: 0.00000064 },
+  { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  gdp: 150_000, usd: 0.00000028 },
+  { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', gdp: 120_000, usd: 0.00000022 },
+];
+
+// Global currency
+export const CRS_USD = 0.0000000000001015;
+export const CRS_PKR = 0.0000000020;
+
+export const CRS_CURRENCY: ClubCurrency = {
+  club: 'Global',
+  code: 'CRS',
+  name: 'CRS (Global)',
+  gdp: 0,
+  usd: CRS_USD,
+};
+
+const normalize = (club?: string | null) =>
+  (club || '').toLowerCase().replace(/\s*city\s*$/, '').trim();
+
+/** Currency for a club, or null when the club has no domestic currency yet. */
+export const getClubCurrency = (club?: string | null): ClubCurrency | null => {
+  const key = normalize(club);
+  if (!key) return null;
+  return CLUB_CURRENCIES.find((c) => normalize(c.club) === key) || null;
+};
+
+/** Currency for a club, falling back to CRS. */
+export const currencyForClub = (club?: string | null): ClubCurrency =>
+  getClubCurrency(club) || CRS_CURRENCY;
+
+/** Rate: how many units of `to` you get for 1 unit of `from`. */
+export const exchangeRate = (from: ClubCurrency, to: ClubCurrency): number =>
+  from.usd / to.usd;
+
+export const convertCurrency = (
+  amount: number,
+  from: ClubCurrency,
+  to: ClubCurrency
+): number => amount * exchangeRate(from, to);
+
+export const findCurrency = (code: string): ClubCurrency =>
+  [...CLUB_CURRENCIES, CRS_CURRENCY].find((c) => c.code === code) || CRS_CURRENCY;
+
+export const ALL_CURRENCIES: ClubCurrency[] = [...CLUB_CURRENCIES, CRS_CURRENCY];
+
+/** Nicely formatted number with commas and sensible decimals. */
+export const formatCurrencyAmount = (value: number): string => {
+  if (!isFinite(value)) return '0';
+  const abs = Math.abs(value);
+  const decimals = abs === 0 ? 0 : abs < 1 ? 6 : abs < 1000 ? 4 : 2;
+  return value.toLocaleString('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: decimals,
+  });
+};
+
+/** e.g. "192,850.25 ADB" */
+export const formatWithCurrency = (value: number, currency: ClubCurrency): string =>
+  `${formatCurrencyAmount(value)} ${currency.code}`;

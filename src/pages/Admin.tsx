@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Switch } from '@/components/ui/switch';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
+import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 
@@ -475,7 +476,7 @@ const Admin = () => {
                           <div className="flex items-center gap-1.5">
                             <p className="text-xs text-muted-foreground">{profile.club_name}</p>
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
-                              {formatBalance(profile.balance)}
+                              {formatCurrencyAmount(profile.balance)} {currencyForClub(profile.club_name).code}
                             </span>
                           </div>
                         </div>

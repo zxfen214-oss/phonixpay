@@ -7,6 +7,7 @@ import ContractDialog from '@/components/ContractDialog';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { formatBalance } from '@/lib/balanceUtils';
+import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { notifyTransactionSuccess } from '@/lib/notifications';
 import VerificationSelector from '@/components/VerificationSelector';
@@ -495,7 +496,7 @@ const Transfer = () => {
               />
             </div>
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
-              {insufficientFunds ? `Insufficient funds — Available: ${formatBalance(user.balance)}` : `Available: ${formatBalance(user.balance)}`}
+              {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
             </p>
           </div>
 

@@ -17,6 +17,7 @@ import {
   BarChart3,
   Code,
   Users,
+  ArrowLeftRight,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -37,6 +38,7 @@ const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boole
   { label: 'Business', icon: Users, route: '/business', businessOnly: true },
   { label: 'Sales', icon: ShoppingBag, route: '/sales-history', businessOnly: true },
   { label: 'Stocks', icon: BarChart3, route: '/stocks' },
+  { label: 'Exchange', icon: ArrowLeftRight, route: '/exchange' },
   { label: 'API', icon: Code, route: '/api-docs', businessOnly: true },
   { label: 'Settings', icon: Settings, route: '/settings' },
 ];
