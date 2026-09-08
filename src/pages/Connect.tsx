@@ -6,6 +6,7 @@ import { HapticButton } from '@/components/HapticButton';
 import PhonixLogo from '@/components/PhonixLogo';
 import { supabase } from '@/integrations/supabase/client';
 import { formatBalance } from '@/lib/balanceUtils';
+import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { toast } from 'sonner';
 
 // Consent screen for third-party sites to connect to a PhonixPay account.
@@ -114,7 +115,7 @@ const Connect = () => {
         <div className="rounded-2xl border border-border/40 p-4 space-y-1">
           <p className="text-xs text-muted-foreground">Signed in as</p>
           <p className="font-semibold">@{user.username}</p>
-          <p className="text-sm text-muted-foreground">Balance: {formatBalance(user.balance)}</p>
+          <p className="text-sm text-muted-foreground">Balance: {formatCurrencyAmount(user.balance)} {currencyForClub(user.clubName).code}</p>
         </div>
 
         <div className="space-y-2">

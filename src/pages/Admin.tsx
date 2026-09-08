@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Switch } from '@/components/ui/switch';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatBalance } from '@/lib/balanceUtils';
+import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 
