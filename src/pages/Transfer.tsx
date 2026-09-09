@@ -346,7 +346,7 @@ const Transfer = () => {
             <div className="glass-card rounded-2xl p-6 space-y-4 text-left animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Amount</span>
-                <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>${amount.toLocaleString()}</span>
+                <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{currencyForClub(user.clubName).symbol}{amount.toLocaleString()} {currencyForClub(user.clubName).code}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">To</span>
