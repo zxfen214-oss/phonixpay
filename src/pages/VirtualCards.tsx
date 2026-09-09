@@ -969,7 +969,7 @@ const VirtualCards = () => {
                         <div>
                           <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Card balance</p>
                           <p className="text-xl font-bold text-foreground tabular-nums">
-                            {Number(card.balance || 0).toLocaleString()} CRS
+                            ₡{Number(card.balance || 0).toLocaleString()} CRS
                           </p>
                           <p className="text-[10px] text-muted-foreground">
                             Holds up to {CARD_MAX_BALANCE.toLocaleString()} CRS
@@ -1873,7 +1873,7 @@ const VirtualCards = () => {
                 {cardFundsModal.mode === 'deposit' ? 'Add funds to card' : 'Withdraw from card'}
               </h2>
               <p className="text-sm text-muted-foreground mt-1 tabular-nums">
-                Card balance: {Number(cardFundsModal.card.balance || 0).toLocaleString()} CRS
+                Card balance: ₡{Number(cardFundsModal.card.balance || 0).toLocaleString()} CRS
               </p>
             </div>
 

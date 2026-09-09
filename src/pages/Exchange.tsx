@@ -85,7 +85,7 @@ const Exchange = () => {
           <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Converts to</label>
           <div className="flex gap-2">
             <div className="flex-1 h-12 rounded-xl bg-muted/50 border border-border/40 flex items-center px-4 text-lg font-semibold tabular-nums text-foreground overflow-hidden">
-              {formatCurrencyAmount(converted)}
+              {to.symbol}{formatCurrencyAmount(converted)}
             </div>
             <Select value={toCode} onValueChange={setToCode}>
               <SelectTrigger className="h-12 w-[150px] rounded-xl"><SelectValue /></SelectTrigger>
@@ -135,7 +135,7 @@ const Exchange = () => {
               style={{ animationDelay: `${i * 0.05}s` }}
             >
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{c.name} <span className="text-muted-foreground font-normal">({c.code})</span></p>
+                <p className="text-sm font-semibold text-foreground truncate">{c.symbol} {c.name} <span className="text-muted-foreground font-normal">({c.code})</span></p>
                 <p className="text-xs text-muted-foreground">{c.club} · GDP ${c.gdp.toLocaleString()}</p>
               </div>
               <div className="text-right shrink-0">

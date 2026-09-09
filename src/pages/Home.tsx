@@ -206,8 +206,8 @@ const Home = () => {
             {hideBalance
               ? '••••••'
               : showCrs
-                ? `${formatCurrencyAmount(convertCurrency(user.balance, currencyForClub(user.clubName), CRS_CURRENCY))} ${CRS_CURRENCY.code}`
-                : `${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
+                ? `${CRS_CURRENCY.symbol}${formatCurrencyAmount(convertCurrency(user.balance, currencyForClub(user.clubName), CRS_CURRENCY))} ${CRS_CURRENCY.code}`
+                : `${currencyForClub(user.clubName).symbol}${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
           </p>
 
           <button

@@ -476,7 +476,7 @@ const Admin = () => {
                           <div className="flex items-center gap-1.5">
                             <p className="text-xs text-muted-foreground">{profile.club_name}</p>
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
-                              {formatCurrencyAmount(profile.balance)} {currencyForClub(profile.club_name).code}
+                              {currencyForClub(profile.club_name).symbol}{formatCurrencyAmount(profile.balance)} {currencyForClub(profile.club_name).code}
                             </span>
                           </div>
                         </div>
