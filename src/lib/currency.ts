@@ -75,6 +75,10 @@ export const formatCurrencyAmount = (value: number): string => {
   });
 };
 
-/** e.g. "192,850.25 ADB" */
+/** e.g. "₺192,850.25 IQL" — symbol in front, code after. */
 export const formatWithCurrency = (value: number, currency: ClubCurrency): string =>
-  `${formatCurrencyAmount(value)} ${currency.code}`;
+  `${currency.symbol}${formatCurrencyAmount(value)} ${currency.code}`;
+
+/** e.g. "₺192,850.25" — symbol only, no code. */
+export const formatWithSymbol = (value: number, currency: ClubCurrency): string =>
+  `${currency.symbol}${formatCurrencyAmount(value)}`;
