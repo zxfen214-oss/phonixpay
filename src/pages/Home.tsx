@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
-import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
+import { CRS_CURRENCY, convertCurrency, currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
@@ -56,6 +56,14 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
   const [hidePrivate, setHidePrivate] = useState(false);
   const [hideBalance, setHideBalance] = useState(() => localStorage.getItem('phoenixpay_hide_balance') !== 'false');
+  const [showCrs, setShowCrs] = useState(() => localStorage.getItem('phoenixpay_balance_currency') === 'CRS');
+
+  const toggleCurrency = () => {
+    setShowCrs((v) => {
+      localStorage.setItem('phoenixpay_balance_currency', !v ? 'CRS' : 'LOCAL');
+      return !v;
+    });
+  };
 
   const toggleBalance = () => {
     setHideBalance((v) => {
