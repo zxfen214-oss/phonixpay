@@ -185,9 +185,16 @@ const Home = () => {
               Active
             </span>
             <button
+              onClick={toggleCurrency}
+              aria-label="Switch currency"
+              className="ml-auto inline-flex items-center justify-center h-7 px-2.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors text-[10px] font-bold tracking-wide"
+            >
+              {showCrs ? CRS_CURRENCY.code : currencyForClub(user.clubName).code}
+            </button>
+            <button
               onClick={toggleBalance}
               aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-              className="ml-auto inline-flex items-center justify-center h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+              className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
             >
               {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
@@ -196,7 +203,11 @@ const Home = () => {
             className="font-display font-bold tracking-tight tabular-nums leading-none text-3xl md:text-4xl break-all"
             style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
           >
-            {hideBalance ? '••••••' : `${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
+            {hideBalance
+              ? '••••••'
+              : showCrs
+                ? `${formatCurrencyAmount(convertCurrency(user.balance, currencyForClub(user.clubName), CRS_CURRENCY))} ${CRS_CURRENCY.code}`
+                : `${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
           </p>
 
           <button
