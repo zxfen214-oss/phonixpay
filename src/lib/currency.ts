@@ -21,8 +21,9 @@ export const CLUB_CURRENCIES: ClubCurrency[] = [
 ];
 
 // Global currency
-export const CRS_USD = 0.0000000000001015;
-export const CRS_PKR = 0.0000000020;
+// Anchored so that 1 CRS = 277.8 IQ Lira (IQ Lira = $0.00000100 USD).
+export const CRS_USD = 277.8 * 0.00000100; // 0.0002778 USD
+export const CRS_PKR = CRS_USD * 278; // approx PKR value
 
 export const CRS_CURRENCY: ClubCurrency = {
   club: 'Global',

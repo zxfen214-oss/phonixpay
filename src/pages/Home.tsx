@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import NotificationPrompt, { NotificationToggle } from '@/components/NotificationPrompt';
-import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
+import { CRS_CURRENCY, convertCurrency, currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { sendNotification } from '@/lib/notifications';
@@ -56,6 +56,14 @@ const Home = () => {
   const [loading, setLoading] = useState(true);
   const [hidePrivate, setHidePrivate] = useState(false);
   const [hideBalance, setHideBalance] = useState(() => localStorage.getItem('phoenixpay_hide_balance') !== 'false');
+  const [showCrs, setShowCrs] = useState(() => localStorage.getItem('phoenixpay_balance_currency') === 'CRS');
+
+  const toggleCurrency = () => {
+    setShowCrs((v) => {
+      localStorage.setItem('phoenixpay_balance_currency', !v ? 'CRS' : 'LOCAL');
+      return !v;
+    });
+  };
 
   const toggleBalance = () => {
     setHideBalance((v) => {
@@ -177,9 +185,16 @@ const Home = () => {
               Active
             </span>
             <button
+              onClick={toggleCurrency}
+              aria-label="Switch currency"
+              className="ml-auto inline-flex items-center justify-center h-7 px-2.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors text-[10px] font-bold tracking-wide"
+            >
+              {showCrs ? CRS_CURRENCY.code : currencyForClub(user.clubName).code}
+            </button>
+            <button
               onClick={toggleBalance}
               aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
-              className="ml-auto inline-flex items-center justify-center h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+              className="inline-flex items-center justify-center h-7 w-7 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
             >
               {hideBalance ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
             </button>
@@ -188,7 +203,11 @@ const Home = () => {
             className="font-display font-bold tracking-tight tabular-nums leading-none text-3xl md:text-4xl break-all"
             style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
           >
-            {hideBalance ? '••••••' : `${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
+            {hideBalance
+              ? '••••••'
+              : showCrs
+                ? `${formatCurrencyAmount(convertCurrency(user.balance, currencyForClub(user.clubName), CRS_CURRENCY))} ${CRS_CURRENCY.code}`
+                : `${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
           </p>
 
           <button
