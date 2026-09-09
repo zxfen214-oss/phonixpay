@@ -496,7 +496,7 @@ const Transfer = () => {
               />
             </div>
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
-              {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
+              {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${currencyForClub(user.clubName).symbol}${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
             </p>
           </div>
 
