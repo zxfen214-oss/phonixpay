@@ -6,18 +6,19 @@ export interface ClubCurrency {
   club: string;      // canonical club name
   code: string;      // short code shown next to amounts
   name: string;      // full currency name
+  symbol: string;    // symbol shown in front of amounts
   gdp: number;       // club GDP in USD
   usd: number;       // value of 1 unit in USD
 }
 
 export const CLUB_CURRENCIES: ClubCurrency[] = [
-  { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      gdp: 534_000, usd: 0.00000100 },
-  { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    gdp: 500_000, usd: 0.00000094 },
-  { club: 'SUS City', code: 'SUS', name: 'SUS Currency', gdp: 450_000, usd: 0.00000084 },
-  { club: 'RLC City', code: 'RLD', name: 'RLC Dinaar',   gdp: 380_000, usd: 0.00000071 },
-  { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    gdp: 343_000, usd: 0.00000064 },
-  { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  gdp: 150_000, usd: 0.00000028 },
-  { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', gdp: 120_000, usd: 0.00000022 },
+  { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      symbol: '₺',   gdp: 534_000, usd: 0.00000100 },
+  { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    symbol: 'د.إ', gdp: 500_000, usd: 0.00000094 },
+  { club: 'SUS City', code: 'SUS', name: 'SUS Currency', symbol: '₴',   gdp: 450_000, usd: 0.00000084 },
+  { club: 'RLC City', code: 'RLD', name: 'RLC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: 0.00000071 },
+  { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: 0.00000064 },
+  { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  symbol: '$',   gdp: 150_000, usd: 0.00000028 },
+  { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', symbol: '₣',   gdp: 120_000, usd: 0.00000022 },
 ];
 
 // Global currency
@@ -29,6 +30,7 @@ export const CRS_CURRENCY: ClubCurrency = {
   club: 'Global',
   code: 'CRS',
   name: 'CRS (Global)',
+  symbol: '₡',
   gdp: 0,
   usd: CRS_USD,
 };
