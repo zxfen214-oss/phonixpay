@@ -156,8 +156,9 @@ const Exchange = () => {
         <p className="text-sm text-muted-foreground">
           CRS is still used for stocks, checkouts and platform purchases.
         </p>
-        <p className="text-sm tabular-nums text-foreground">1 {CRS_CURRENCY.code} = ${CRS_USD.toFixed(16)} USD</p>
-        <p className="text-sm tabular-nums text-foreground">1 {CRS_CURRENCY.code} = ₨{CRS_PKR.toFixed(10)} PKR</p>
+        <p className="text-sm tabular-nums text-foreground">1 {CRS_CURRENCY.code} = ${CRS_USD.toFixed(7)} USD</p>
+        <p className="text-sm tabular-nums text-foreground">1 {CRS_CURRENCY.code} = ₨{CRS_PKR.toFixed(4)} PKR</p>
+        <p className="text-sm tabular-nums text-foreground">1 {CRS_CURRENCY.code} = 277.8 IQL</p>
       </section>
     </div>
   );
