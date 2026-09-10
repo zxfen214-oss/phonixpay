@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { CRS_CURRENCY, currencyForClub, exchangeRate, formatWithCurrency } from '@/lib/currency';
 
 export type AccountType = 'checking' | 'business';
 export type PayFrequency = 'daily' | 'weekly' | 'monthly';
@@ -8,6 +9,11 @@ export type PayFrequency = 'daily' | 'weekly' | 'monthly';
 export const BUSINESS_MAX_BALANCE = 1_000_000;
 /** Maximum CRS a single card may hold. */
 export const CARD_MAX_BALANCE = 10_000_000;
+
+/** Convert a CRS-denominated limit into the balance currency used by a club. */
+export function crsLimitForClub(crsLimit: number, clubName?: string | null): number {
+  return crsLimit * exchangeRate(CRS_CURRENCY, currencyForClub(clubName));
+}
 
 export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
   checking: 'Checking Account',
@@ -99,15 +105,18 @@ export async function checkBalanceCap(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const { data } = await supabase
     .from('profiles')
-    .select('balance, account_type')
+    .select('balance, account_type, club_name')
     .eq('id', profileId)
     .maybeSingle();
   if (!data) return { ok: true };
-  const cap = maxBalanceFor((data as any).account_type);
+  const currency = currencyForClub((data as any).club_name);
+  const cap = isBusinessAccount((data as any).account_type)
+    ? crsLimitForClub(BUSINESS_MAX_BALANCE, (data as any).club_name)
+    : Number.POSITIVE_INFINITY;
   if (Number(data.balance) + amount > cap) {
     return {
       ok: false,
-      error: `Business Accounts can hold a maximum of ${BUSINESS_MAX_BALANCE.toLocaleString()} CRS. Store extra funds on a card instead.`,
+      error: `Business Accounts can hold a maximum of ${formatWithCurrency(cap, currency)}. Store extra funds on a card instead.`,
     };
   }
   return { ok: true };
@@ -123,7 +132,7 @@ export async function depositToCard(
   if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than 0.' };
 
   const [{ data: profile }, { data: card }] = await Promise.all([
-    supabase.from('profiles').select('balance, username').eq('id', profileId).maybeSingle(),
+    supabase.from('profiles').select('balance, username, club_name').eq('id', profileId).maybeSingle(),
     supabase.from('cards').select('id, balance, nickname, type, is_active').eq('id', cardId).maybeSingle(),
   ]);
 
@@ -131,10 +140,12 @@ export async function depositToCard(
   if (!card) return { ok: false, error: 'Card not found.' };
   if (!(card as any).is_active) return { ok: false, error: 'This card is frozen. Unfreeze it first.' };
   if (Number(profile.balance) < amount) return { ok: false, error: 'Insufficient account balance.' };
-  if (Number((card as any).balance) + amount > CARD_MAX_BALANCE) {
+  const currency = currencyForClub((profile as any).club_name);
+  const cardCap = crsLimitForClub(CARD_MAX_BALANCE, (profile as any).club_name);
+  if (Number((card as any).balance) + amount > cardCap) {
     return {
       ok: false,
-      error: `Cards can hold a maximum of ${CARD_MAX_BALANCE.toLocaleString()} CRS.`,
+      error: `Cards can hold a maximum of ${formatWithCurrency(cardCap, currency)}.`,
     };
   }
 
@@ -161,7 +172,7 @@ export async function withdrawFromCard(
   if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than 0.' };
 
   const [{ data: profile }, { data: card }] = await Promise.all([
-    supabase.from('profiles').select('balance, username, account_type').eq('id', profileId).maybeSingle(),
+    supabase.from('profiles').select('balance, username, account_type, club_name').eq('id', profileId).maybeSingle(),
     supabase.from('cards').select('id, balance, nickname, type').eq('id', cardId).maybeSingle(),
   ]);
 
@@ -169,11 +180,14 @@ export async function withdrawFromCard(
   if (!card) return { ok: false, error: 'Card not found.' };
   if (Number((card as any).balance) < amount) return { ok: false, error: 'Insufficient card balance.' };
 
-  const cap = maxBalanceFor((profile as any).account_type);
+  const currency = currencyForClub((profile as any).club_name);
+  const cap = isBusinessAccount((profile as any).account_type)
+    ? crsLimitForClub(BUSINESS_MAX_BALANCE, (profile as any).club_name)
+    : Number.POSITIVE_INFINITY;
   if (Number(profile.balance) + amount > cap) {
     return {
       ok: false,
-      error: `That would push your account over the ${BUSINESS_MAX_BALANCE.toLocaleString()} CRS Business Account limit.`,
+      error: `That would push your account over the ${formatWithCurrency(cap, currency)} Business Account limit.`,
     };
   }
 

@@ -158,7 +158,7 @@ const Transfer = () => {
         return;
       }
 
-      // Enforce recipient account balance cap (Business Accounts max 1,000,000 CRS)
+      // Enforce the recipient's CRS-based account cap in their domestic currency.
       const capCheck = await checkBalanceCap(recipientProfile.id, amount);
       if (capCheck.ok === false) {
         const { toast } = await import('sonner');

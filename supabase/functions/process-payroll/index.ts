@@ -13,6 +13,23 @@ const FREQUENCY_MS: Record<string, number> = {
 };
 
 const BUSINESS_MAX_BALANCE = 1_000_000;
+const CRS_USD = 0.0002778;
+
+const CLUB_CURRENCY_USD: Record<string, number> = {
+  iq: 0.000001,
+  cc: 0.00000094,
+  sus: 0.00000084,
+  rlc: 0.00000071,
+  mlc: 0.00000064,
+  adb: 0.00000028,
+  huz: 0.00000022,
+};
+
+function crsLimitForClub(crsLimit: number, clubName?: string | null) {
+  const clubKey = (clubName || '').toLowerCase().replace(/\s*city\s*$/, '').trim();
+  const clubUsd = CLUB_CURRENCY_USD[clubKey];
+  return clubUsd ? crsLimit * (CRS_USD / clubUsd) : crsLimit;
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -63,7 +80,7 @@ serve(async (req) => {
 
       const { data: employee } = await supabase
         .from('profiles')
-        .select('id, username, balance, account_type')
+        .select('id, username, balance, account_type, club_name')
         .eq('id', emp.employee_profile_id)
         .maybeSingle();
 
@@ -75,7 +92,9 @@ serve(async (req) => {
         continue;
       }
 
-      const employeeCap = employee.account_type === 'business' ? BUSINESS_MAX_BALANCE : Infinity;
+      const employeeCap = employee.account_type === 'business'
+        ? crsLimitForClub(BUSINESS_MAX_BALANCE, employee.club_name)
+        : Infinity;
       if (Number(employee.balance) + amount > employeeCap) {
         skipped++;
         results.push({ employee: emp.employee_username, status: 'employee_balance_cap_reached' });
