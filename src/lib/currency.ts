@@ -14,7 +14,7 @@ export interface ClubCurrency {
 export const CLUB_CURRENCIES: ClubCurrency[] = [
   { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      symbol: '₺',   gdp: 534_000, usd: 0.00000100 },
   { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    symbol: 'د.إ', gdp: 500_000, usd: 0.00000094 },
-  { club: 'SUS City', code: 'SUS', name: 'SUS Currency', symbol: '₴',   gdp: 450_000, usd: 0.00000084 },
+  { club: 'SUS City', code: 'SUS', name: 'SUS Pound',    symbol: '£',   gdp: 450_000, usd: 0.00000084 },
   { club: 'RLC City', code: 'RLD', name: 'RLC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: 0.00000071 },
   { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: 0.00000064 },
   { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  symbol: '$',   gdp: 150_000, usd: 0.00000028 },
