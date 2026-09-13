@@ -188,10 +188,10 @@ const Transfer = () => {
         .update({ balance: senderProfile.balance - amount })
         .eq('id', senderProfile.id);
 
-      // Add to receiver balance
+      // Add to receiver balance (converted through CRS, after tax)
       await supabase
         .from('profiles')
-        .update({ balance: recipientProfile.balance + amount })
+        .update({ balance: Number(recipientProfile.balance) + credited })
         .eq('id', recipientProfile.id);
 
       // Record sent transaction for sender
@@ -208,11 +208,37 @@ const Transfer = () => {
       await supabase.from('transactions').insert({
         profile_id: recipientProfile.id,
         type: 'received',
-        amount,
+        amount: credited,
         recipient_username: recipientProfile.username,
         sender_username: senderProfile.username,
         transaction_id: transactionId,
       });
+
+      // Route the 1.5% transaction tax to the treasury account
+      if (taxProfile && taxAmount > 0 && taxProfile.id !== senderProfile.id) {
+        const taxCurrency = currencyForClub((taxProfile as any).club_name);
+        const taxCredit = round2(convertCurrency(taxAmount, senderCurrency, taxCurrency));
+        await supabase
+          .from('profiles')
+          .update({ balance: Number(taxProfile.balance) + taxCredit })
+          .eq('id', taxProfile.id);
+        await supabase.from('transactions').insert({
+          profile_id: taxProfile.id,
+          type: 'received',
+          amount: taxCredit,
+          recipient_username: taxProfile.username,
+          sender_username: `${senderProfile.username} (1.5% tax)`,
+          transaction_id: `${transactionId}-TAX`,
+        });
+      }
+
+      taxInfoRef.current = {
+        tax: taxAmount,
+        net: netAmount,
+        crs: crsAmount,
+        credited,
+        recipientCurrency,
+      };
     }
 
     const updatedUser = {
