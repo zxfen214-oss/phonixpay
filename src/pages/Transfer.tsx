@@ -181,11 +181,17 @@ const Transfer = () => {
       const senderCurrency = currencyForClub((senderProfile as any).club_name);
       const recipientCurrency = currencyForClub((recipientProfile as any).club_name);
 
-      // 1.5% tax stays behind, the rest routes through CRS to the recipient.
-      const taxAmount = round2(amount * TRANSACTION_TAX_RATE);
-      const netAmount = round2(amount - taxAmount);
-      const crsAmount = convertCurrency(netAmount, senderCurrency, CRS_CURRENCY);
-      const credited = round2(convertCurrency(crsAmount, CRS_CURRENCY, recipientCurrency));
+      // All fees (PhonixPay tax + conversion fee + service fee) come off the
+      // amount, the rest routes through CRS to the recipient.
+      const taxes = computeTransferTaxes(
+        amount,
+        (senderProfile as any).club_name,
+        (recipientProfile as any).club_name
+      );
+      const taxAmount = taxes.total;
+      const netAmount = taxes.net;
+      const crsAmount = taxes.crs;
+      const credited = taxes.credited;
 
       // Re-check balance at transfer time to prevent overdraft
       if (senderProfile.balance < amount) {
