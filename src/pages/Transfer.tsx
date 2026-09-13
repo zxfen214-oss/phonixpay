@@ -31,6 +31,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+interface TaxInfo {
+  tax: number;
+  net: number;
+  crs: number;
+  credited: number;
+  recipientCurrency: ClubCurrency;
+}
+
 const Transfer = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
