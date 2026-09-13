@@ -100,3 +100,58 @@ export const formatWithCurrency = (value: number, currency: ClubCurrency): strin
 /** e.g. "₺192,850.25" — symbol only, no code. */
 export const formatWithSymbol = (value: number, currency: ClubCurrency): string =>
   `${currency.symbol}${formatCurrencyAmount(value)}`;
+
+/* ---------------------------- Transfer tax math --------------------------- */
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export interface TransferTaxes {
+  /** Combined tax rate as a fraction (e.g. 0.0185). */
+  rate: number;
+  /** Combined tax in the sender's currency. */
+  total: number;
+  platform: number;
+  conversion: number;
+  service: number;
+  /** Amount left after tax, in the sender's currency. */
+  net: number;
+  /** Net amount expressed in CRS. */
+  crs: number;
+  /** What the recipient actually receives, in their own currency. */
+  credited: number;
+  sameRegion: boolean;
+}
+
+const sameRegion = (a?: string | null, b?: string | null) =>
+  !!normalize(a) && normalize(a) === normalize(b);
+
+/**
+ * Work out every fee for a transfer: PhonixPay tax on everything, a conversion
+ * fee across regions, and a service fee over 50,000 CRS.
+ */
+export const computeTransferTaxes = (
+  amount: number,
+  senderClub?: string | null,
+  recipientClub?: string | null
+): TransferTaxes => {
+  const senderCurrency = currencyForClub(senderClub);
+  const recipientCurrency = currencyForClub(recipientClub);
+  const domestic = sameRegion(senderClub, recipientClub);
+
+  const crsValue = convertCurrency(amount, senderCurrency, CRS_CURRENCY);
+
+  const platformRate = PHONIXPAY_TAX_RATE;
+  const conversionRate = domestic ? 0 : CONVERSION_FEE_RATE;
+  const serviceRate = crsValue > SERVICE_FEE_CRS_THRESHOLD ? SERVICE_FEE_RATE : 0;
+  const rate = platformRate + conversionRate + serviceRate;
+
+  const platform = round2(amount * platformRate);
+  const conversion = round2(amount * conversionRate);
+  const service = round2(amount * serviceRate);
+  const total = round2(platform + conversion + service);
+  const net = round2(amount - total);
+  const crs = convertCurrency(net, senderCurrency, CRS_CURRENCY);
+  const credited = round2(convertCurrency(crs, CRS_CURRENCY, recipientCurrency));
+
+  return { rate, total, platform, conversion, service, net, crs, credited, sameRegion: domestic };
+};
