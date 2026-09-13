@@ -7,7 +7,16 @@ import ContractDialog from '@/components/ContractDialog';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { formatBalance } from '@/lib/balanceUtils';
-import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
+import {
+  currencyForClub,
+  formatCurrencyAmount,
+  formatWithCurrency,
+  convertCurrency,
+  CRS_CURRENCY,
+  TRANSACTION_TAX_RATE,
+  TAX_ACCOUNT_USERNAME,
+  type ClubCurrency,
+} from '@/lib/currency';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { notifyTransactionSuccess } from '@/lib/notifications';
 import VerificationSelector from '@/components/VerificationSelector';
