@@ -581,6 +581,29 @@ const Transfer = () => {
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
               {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${currencyForClub(user.clubName).symbol}${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
             </p>
+            {numericAmount > 0 && (
+              <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Tax (1.5%)</span>
+                  <span className="font-medium text-foreground">
+                    {formatWithCurrency(round2(numericAmount * TRANSACTION_TAX_RATE), currencyForClub(user.clubName))}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Sent as CRS</span>
+                  <span className="font-medium text-foreground">
+                    {formatWithCurrency(
+                      convertCurrency(
+                        round2(numericAmount * (1 - TRANSACTION_TAX_RATE)),
+                        currencyForClub(user.clubName),
+                        CRS_CURRENCY
+                      ),
+                      CRS_CURRENCY
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <HapticButton
