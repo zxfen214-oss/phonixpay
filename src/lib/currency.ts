@@ -23,9 +23,21 @@ export const CLUB_CURRENCIES: ClubCurrency[] = [
   { club: 'QI City',  code: 'QIY', name: 'QI Yen',       symbol: '¥',   gdp: 2_747,   usd: 0.00000094 / 182 },
 ];
 
-/** Tax applied to every transfer, sent to the platform treasury account. */
-export const TRANSACTION_TAX_RATE = 0.015;
-export const TAX_ACCOUNT_USERNAME = 'a3ro';
+/* --------------------------------- Taxes --------------------------------- */
+
+/** PhonixPay tax applied to every transaction. */
+export const PHONIXPAY_TAX_RATE = 0.0085;
+/** Extra fee when money crosses between two different club regions. */
+export const CONVERSION_FEE_RATE = 0.01;
+/** Service fee on transactions worth more than SERVICE_FEE_CRS_THRESHOLD CRS. */
+export const SERVICE_FEE_RATE = 0.015;
+export const SERVICE_FEE_CRS_THRESHOLD = 50_000;
+/** Treasury account that collects every fee. */
+export const TAX_ACCOUNT_USERNAME = 'PhonixPayTax';
+
+/** Legacy alias (kept so older imports keep compiling). */
+export const TRANSACTION_TAX_RATE = PHONIXPAY_TAX_RATE;
+
 
 // Global currency
 // Anchored so that 1 CRS = 277.8 IQ Lira (IQ Lira = $0.00000100 USD).
