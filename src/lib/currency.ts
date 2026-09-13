@@ -19,7 +19,13 @@ export const CLUB_CURRENCIES: ClubCurrency[] = [
   { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: 0.00000064 },
   { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  symbol: '$',   gdp: 150_000, usd: 0.00000028 },
   { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', symbol: '₣',   gdp: 120_000, usd: 0.00000022 },
+  // 1 CCD = 182 QI Yen  ->  QI usd = CC usd / 182
+  { club: 'QI City',  code: 'QIY', name: 'QI Yen',       symbol: '¥',   gdp: 2_747,   usd: 0.00000094 / 182 },
 ];
+
+/** Tax applied to every transfer, sent to the platform treasury account. */
+export const TRANSACTION_TAX_RATE = 0.015;
+export const TAX_ACCOUNT_USERNAME = 'a3ro';
 
 // Global currency
 // Anchored so that 1 CRS = 277.8 IQ Lira (IQ Lira = $0.00000100 USD).

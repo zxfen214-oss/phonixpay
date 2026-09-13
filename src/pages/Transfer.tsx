@@ -7,7 +7,16 @@ import ContractDialog from '@/components/ContractDialog';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
 import { formatBalance } from '@/lib/balanceUtils';
-import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
+import {
+  currencyForClub,
+  formatCurrencyAmount,
+  formatWithCurrency,
+  convertCurrency,
+  CRS_CURRENCY,
+  TRANSACTION_TAX_RATE,
+  TAX_ACCOUNT_USERNAME,
+  type ClubCurrency,
+} from '@/lib/currency';
 import { formatNumberWithCommas, getNumericValue } from '@/lib/formatNumber';
 import { notifyTransactionSuccess } from '@/lib/notifications';
 import VerificationSelector from '@/components/VerificationSelector';
@@ -21,6 +30,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+interface TaxInfo {
+  tax: number;
+  net: number;
+  crs: number;
+  credited: number;
+  recipientCurrency: ClubCurrency;
+}
 
 const Transfer = () => {
   const navigate = useNavigate();
@@ -43,6 +62,7 @@ const Transfer = () => {
   const [showContract, setShowContract] = useState(false);
   const successTxIdRef = useRef<string>('');
   const [hidePrivate, setHidePrivate] = useState(false);
+  const taxInfoRef = useRef<TaxInfo | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -137,17 +157,32 @@ const Transfer = () => {
     // Look up both sender and recipient profiles
     const { data: senderProfile } = await supabase
       .from('profiles')
-      .select('id, username, balance')
+      .select('id, username, balance, club_name')
       .ilike('username', user.username)
       .maybeSingle();
 
     const { data: recipientProfile } = await supabase
       .from('profiles')
-      .select('id, username, balance')
+      .select('id, username, balance, club_name')
       .ilike('username', formData.recipient.trim())
       .maybeSingle();
 
+    const { data: taxProfile } = await supabase
+      .from('profiles')
+      .select('id, username, balance, club_name')
+      .ilike('username', TAX_ACCOUNT_USERNAME)
+      .maybeSingle();
+
     if (senderProfile && recipientProfile) {
+      const senderCurrency = currencyForClub((senderProfile as any).club_name);
+      const recipientCurrency = currencyForClub((recipientProfile as any).club_name);
+
+      // 1.5% tax stays behind, the rest routes through CRS to the recipient.
+      const taxAmount = round2(amount * TRANSACTION_TAX_RATE);
+      const netAmount = round2(amount - taxAmount);
+      const crsAmount = convertCurrency(netAmount, senderCurrency, CRS_CURRENCY);
+      const credited = round2(convertCurrency(crsAmount, CRS_CURRENCY, recipientCurrency));
+
       // Re-check balance at transfer time to prevent overdraft
       if (senderProfile.balance < amount) {
         const { toast } = await import('sonner');
@@ -159,7 +194,7 @@ const Transfer = () => {
       }
 
       // Enforce the recipient's CRS-based account cap in their domestic currency.
-      const capCheck = await checkBalanceCap(recipientProfile.id, amount);
+      const capCheck = await checkBalanceCap(recipientProfile.id, credited);
       if (capCheck.ok === false) {
         const { toast } = await import('sonner');
         toast.error(`Recipient cannot receive this amount. ${capCheck.error}`);
@@ -173,10 +208,10 @@ const Transfer = () => {
         .update({ balance: senderProfile.balance - amount })
         .eq('id', senderProfile.id);
 
-      // Add to receiver balance
+      // Add to receiver balance (converted through CRS, after tax)
       await supabase
         .from('profiles')
-        .update({ balance: recipientProfile.balance + amount })
+        .update({ balance: Number(recipientProfile.balance) + credited })
         .eq('id', recipientProfile.id);
 
       // Record sent transaction for sender
@@ -193,11 +228,37 @@ const Transfer = () => {
       await supabase.from('transactions').insert({
         profile_id: recipientProfile.id,
         type: 'received',
-        amount,
+        amount: credited,
         recipient_username: recipientProfile.username,
         sender_username: senderProfile.username,
         transaction_id: transactionId,
       });
+
+      // Route the 1.5% transaction tax to the treasury account
+      if (taxProfile && taxAmount > 0 && taxProfile.id !== senderProfile.id) {
+        const taxCurrency = currencyForClub((taxProfile as any).club_name);
+        const taxCredit = round2(convertCurrency(taxAmount, senderCurrency, taxCurrency));
+        await supabase
+          .from('profiles')
+          .update({ balance: Number(taxProfile.balance) + taxCredit })
+          .eq('id', taxProfile.id);
+        await supabase.from('transactions').insert({
+          profile_id: taxProfile.id,
+          type: 'received',
+          amount: taxCredit,
+          recipient_username: taxProfile.username,
+          sender_username: `${senderProfile.username} (1.5% tax)`,
+          transaction_id: `${transactionId}-TAX`,
+        });
+      }
+
+      taxInfoRef.current = {
+        tax: taxAmount,
+        net: netAmount,
+        crs: crsAmount,
+        credited,
+        recipientCurrency,
+      };
     }
 
     const updatedUser = {
@@ -348,6 +409,28 @@ const Transfer = () => {
                 <span className="text-muted-foreground">Amount</span>
                 <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{currencyForClub(user.clubName).symbol}{amount.toLocaleString()} {currencyForClub(user.clubName).code}</span>
               </div>
+              {taxInfoRef.current && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Tax (1.5%)</span>
+                    <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      -{formatWithCurrency(taxInfoRef.current.tax, currencyForClub(user.clubName))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Sent as CRS</span>
+                    <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      {formatWithCurrency(taxInfoRef.current.crs, CRS_CURRENCY)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Recipient receives</span>
+                    <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      {formatWithCurrency(taxInfoRef.current.credited, taxInfoRef.current.recipientCurrency)}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">To</span>
                 <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{formData.recipient}</span>
@@ -498,6 +581,29 @@ const Transfer = () => {
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
               {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${currencyForClub(user.clubName).symbol}${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
             </p>
+            {numericAmount > 0 && (
+              <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Tax (1.5%)</span>
+                  <span className="font-medium text-foreground">
+                    {formatWithCurrency(round2(numericAmount * TRANSACTION_TAX_RATE), currencyForClub(user.clubName))}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Sent as CRS</span>
+                  <span className="font-medium text-foreground">
+                    {formatWithCurrency(
+                      convertCurrency(
+                        round2(numericAmount * (1 - TRANSACTION_TAX_RATE)),
+                        currencyForClub(user.clubName),
+                        CRS_CURRENCY
+                      ),
+                      CRS_CURRENCY
+                    )}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           <HapticButton
