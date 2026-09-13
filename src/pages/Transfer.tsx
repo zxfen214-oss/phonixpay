@@ -174,7 +174,7 @@ const Transfer = () => {
       }
 
       // Enforce the recipient's CRS-based account cap in their domestic currency.
-      const capCheck = await checkBalanceCap(recipientProfile.id, amount);
+      const capCheck = await checkBalanceCap(recipientProfile.id, credited);
       if (capCheck.ok === false) {
         const { toast } = await import('sonner');
         toast.error(`Recipient cannot receive this amount. ${capCheck.error}`);
