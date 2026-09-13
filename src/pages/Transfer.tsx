@@ -62,6 +62,7 @@ const Transfer = () => {
   const [showContract, setShowContract] = useState(false);
   const successTxIdRef = useRef<string>('');
   const [hidePrivate, setHidePrivate] = useState(false);
+  const taxInfoRef = useRef<TaxInfo | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
