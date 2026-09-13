@@ -12,8 +12,8 @@ import {
   formatCurrencyAmount,
   formatWithCurrency,
   convertCurrency,
+  computeTransferTaxes,
   CRS_CURRENCY,
-  TRANSACTION_TAX_RATE,
   TAX_ACCOUNT_USERNAME,
   type ClubCurrency,
 } from '@/lib/currency';
@@ -63,6 +63,7 @@ const Transfer = () => {
   const successTxIdRef = useRef<string>('');
   const [hidePrivate, setHidePrivate] = useState(false);
   const taxInfoRef = useRef<TaxInfo | null>(null);
+  const [recipientClub, setRecipientClub] = useState<string | null>(null);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -103,19 +104,22 @@ const Transfer = () => {
   const checkRecipientExists = async (username: string) => {
     if (!username.trim()) {
       setRecipientStatus('idle');
+      setRecipientClub(null);
       return;
     }
     // Prevent self-transfer
     if (user && username.trim().toLowerCase() === user.username?.toLowerCase()) {
       setRecipientStatus('not_found');
+      setRecipientClub(null);
       return;
     }
     setRecipientStatus('checking');
     const { data } = await supabase
       .from('profiles')
-      .select('username')
+      .select('username, club_name')
       .ilike('username', username.trim())
       .maybeSingle();
+    setRecipientClub((data as any)?.club_name ?? null);
     setRecipientStatus(data ? 'found' : 'not_found');
   };
 
