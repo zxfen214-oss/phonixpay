@@ -409,6 +409,28 @@ const Transfer = () => {
                 <span className="text-muted-foreground">Amount</span>
                 <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{currencyForClub(user.clubName).symbol}{amount.toLocaleString()} {currencyForClub(user.clubName).code}</span>
               </div>
+              {taxInfoRef.current && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Tax (1.5%)</span>
+                    <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      -{formatWithCurrency(taxInfoRef.current.tax, currencyForClub(user.clubName))}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Sent as CRS</span>
+                    <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      {formatWithCurrency(taxInfoRef.current.crs, CRS_CURRENCY)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Recipient receives</span>
+                    <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                      {formatWithCurrency(taxInfoRef.current.credited, taxInfoRef.current.recipientCurrency)}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex justify-between">
                 <span className="text-muted-foreground">To</span>
                 <span className={`font-semibold text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>{formData.recipient}</span>
