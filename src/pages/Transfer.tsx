@@ -137,17 +137,32 @@ const Transfer = () => {
     // Look up both sender and recipient profiles
     const { data: senderProfile } = await supabase
       .from('profiles')
-      .select('id, username, balance')
+      .select('id, username, balance, club_name')
       .ilike('username', user.username)
       .maybeSingle();
 
     const { data: recipientProfile } = await supabase
       .from('profiles')
-      .select('id, username, balance')
+      .select('id, username, balance, club_name')
       .ilike('username', formData.recipient.trim())
       .maybeSingle();
 
+    const { data: taxProfile } = await supabase
+      .from('profiles')
+      .select('id, username, balance, club_name')
+      .ilike('username', TAX_ACCOUNT_USERNAME)
+      .maybeSingle();
+
     if (senderProfile && recipientProfile) {
+      const senderCurrency = currencyForClub((senderProfile as any).club_name);
+      const recipientCurrency = currencyForClub((recipientProfile as any).club_name);
+
+      // 1.5% tax stays behind, the rest routes through CRS to the recipient.
+      const taxAmount = round2(amount * TRANSACTION_TAX_RATE);
+      const netAmount = round2(amount - taxAmount);
+      const crsAmount = convertCurrency(netAmount, senderCurrency, CRS_CURRENCY);
+      const credited = round2(convertCurrency(crsAmount, CRS_CURRENCY, recipientCurrency));
+
       // Re-check balance at transfer time to prevent overdraft
       if (senderProfile.balance < amount) {
         const { toast } = await import('sonner');
