@@ -255,10 +255,11 @@ const Transfer = () => {
         transaction_id: transactionId,
       });
 
-      // Route all fees to the treasury account
-      if (taxProfile && taxAmount > 0 && taxProfile.id !== senderProfile.id) {
+      // Route all fees and tariffs to the treasury account
+      const treasuryAmount = round2(taxAmount + tariffAmount);
+      if (taxProfile && treasuryAmount > 0 && taxProfile.id !== senderProfile.id) {
         const taxCurrency = currencyForClub((taxProfile as any).club_name);
-        const taxCredit = round2(convertCurrency(taxAmount, senderCurrency, taxCurrency));
+        const taxCredit = round2(convertCurrency(treasuryAmount, senderCurrency, taxCurrency));
         await supabase
           .from('profiles')
           .update({ balance: Number(taxProfile.balance) + taxCredit })
@@ -268,7 +269,7 @@ const Transfer = () => {
           type: 'received',
           amount: taxCredit,
           recipient_username: taxProfile.username,
-          sender_username: `${senderProfile.username} (${(taxes.rate * 100).toFixed(2)}% fees)`,
+          sender_username: `${senderProfile.username} (fees${tariffAmount > 0 ? ` + ${(tariff * 100).toFixed(2)}% tariff` : ''})`,
           transaction_id: `${transactionId}-TAX`,
         });
       }
