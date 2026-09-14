@@ -475,6 +475,7 @@ const Admin = () => {
             <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
             <TabsTrigger value="regions" className="flex-1">Regions</TabsTrigger>
+            <TabsTrigger value="tariffs" className="flex-1">Tariffs</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
             <TabsTrigger value="transactions" className="flex-1">Transactions</TabsTrigger>
           </TabsList>
