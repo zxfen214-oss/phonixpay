@@ -285,7 +285,7 @@ const Transfer = () => {
 
     const updatedUser = {
       ...user,
-      balance: (senderProfile?.balance ?? user.balance) - amount,
+      balance: (senderProfile?.balance ?? user.balance) - debited,
       transactions: [
         {
           id: Date.now(),
