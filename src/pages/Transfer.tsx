@@ -202,6 +202,7 @@ const Transfer = () => {
       );
       const tariffAmount = round2(amount * tariff);
       const totalDebit = round2(amount + tariffAmount);
+      debited = totalDebit;
 
       // Re-check balance at transfer time to prevent overdraft
       if (senderProfile.balance < totalDebit) {
