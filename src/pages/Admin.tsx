@@ -15,6 +15,7 @@ import { formatBalance } from '@/lib/balanceUtils';
 import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
+import { fetchTariffs, saveTariff, tariffRate, type TariffMap } from '@/lib/tariffs';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RLC City'];
 
