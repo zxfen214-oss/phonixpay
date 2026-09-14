@@ -244,7 +244,7 @@ const Transfer = () => {
         transaction_id: transactionId,
       });
 
-      // Route the 1.5% transaction tax to the treasury account
+      // Route all fees to the treasury account
       if (taxProfile && taxAmount > 0 && taxProfile.id !== senderProfile.id) {
         const taxCurrency = currencyForClub((taxProfile as any).club_name);
         const taxCredit = round2(convertCurrency(taxAmount, senderCurrency, taxCurrency));
@@ -257,7 +257,7 @@ const Transfer = () => {
           type: 'received',
           amount: taxCredit,
           recipient_username: taxProfile.username,
-          sender_username: `${senderProfile.username} (1.5% tax)`,
+          sender_username: `${senderProfile.username} (${(taxes.rate * 100).toFixed(2)}% fees)`,
           transaction_id: `${transactionId}-TAX`,
         });
       }
