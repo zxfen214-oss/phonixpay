@@ -425,6 +425,33 @@ export type Database = {
           },
         ]
       }
+      club_tariffs: {
+        Row: {
+          created_at: string
+          from_club: string
+          id: string
+          rate: number
+          to_club: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          from_club: string
+          id?: string
+          rate?: number
+          to_club: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          from_club?: string
+          id?: string
+          rate?: number
+          to_club?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       connections: {
         Row: {
           app_name: string
