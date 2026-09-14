@@ -605,12 +605,15 @@ const Transfer = () => {
             </p>
             {numericAmount > 0 && recipientStatus === 'found' && (() => {
               const taxes = computeTransferTaxes(numericAmount, user.clubName, recipientClub);
+              const tariff = tariffRate(tariffs, user.clubName, recipientClub);
+              const totalRate = taxes.rate + tariff;
+              const totalPay = numericAmount * (1 + tariff);
               return (
                 <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Tax</span>
                     <span className="font-medium text-foreground">
-                      {(taxes.rate * 100).toFixed(2)}%
+                      {(totalRate * 100).toFixed(2)}%
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -619,6 +622,14 @@ const Transfer = () => {
                       {formatWithCurrency(taxes.credited, currencyForClub(recipientClub))}
                     </span>
                   </div>
+                  {tariff > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">You pay</span>
+                      <span className="font-semibold text-foreground">
+                        {formatWithCurrency(totalPay, currencyForClub(user.clubName))}
+                      </span>
+                    </div>
+                  )}
                 </div>
               );
             })()}
