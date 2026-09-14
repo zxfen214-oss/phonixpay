@@ -177,6 +177,8 @@ const Transfer = () => {
       .ilike('username', TAX_ACCOUNT_USERNAME)
       .maybeSingle();
 
+    let debited = amount;
+
     if (senderProfile && recipientProfile) {
       const senderCurrency = currencyForClub((senderProfile as any).club_name);
       const recipientCurrency = currencyForClub((recipientProfile as any).club_name);
