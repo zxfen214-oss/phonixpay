@@ -193,8 +193,16 @@ const Transfer = () => {
       const crsAmount = taxes.crs;
       const credited = taxes.credited;
 
+      // Club-to-club tariff: the sender pays this extra, on top of the amount.
+      const tariff = await getTariffRate(
+        (senderProfile as any).club_name,
+        (recipientProfile as any).club_name
+      );
+      const tariffAmount = round2(amount * tariff);
+      const totalDebit = round2(amount + tariffAmount);
+
       // Re-check balance at transfer time to prevent overdraft
-      if (senderProfile.balance < amount) {
+      if (senderProfile.balance < totalDebit) {
         const { toast } = await import('sonner');
         toast.error('Insufficient funds');
         setPhase('form');
@@ -212,10 +220,10 @@ const Transfer = () => {
         return;
       }
 
-      // Deduct from sender balance
+      // Deduct from sender balance (amount + tariff)
       await supabase
         .from('profiles')
-        .update({ balance: senderProfile.balance - amount })
+        .update({ balance: senderProfile.balance - totalDebit })
         .eq('id', senderProfile.id);
 
       // Add to receiver balance (converted through CRS, after tax)
