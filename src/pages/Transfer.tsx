@@ -65,6 +65,11 @@ const Transfer = () => {
   const [hidePrivate, setHidePrivate] = useState(false);
   const taxInfoRef = useRef<TaxInfo | null>(null);
   const [recipientClub, setRecipientClub] = useState<string | null>(null);
+  const [tariffs, setTariffs] = useState<TariffMap>({});
+
+  useEffect(() => {
+    fetchTariffs().then(({ map }) => setTariffs(map));
+  }, []);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
