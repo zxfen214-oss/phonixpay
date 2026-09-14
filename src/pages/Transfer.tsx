@@ -244,7 +244,7 @@ const Transfer = () => {
         transaction_id: transactionId,
       });
 
-      // Route the 1.5% transaction tax to the treasury account
+      // Route all fees to the treasury account
       if (taxProfile && taxAmount > 0 && taxProfile.id !== senderProfile.id) {
         const taxCurrency = currencyForClub((taxProfile as any).club_name);
         const taxCredit = round2(convertCurrency(taxAmount, senderCurrency, taxCurrency));
@@ -257,7 +257,7 @@ const Transfer = () => {
           type: 'received',
           amount: taxCredit,
           recipient_username: taxProfile.username,
-          sender_username: `${senderProfile.username} (1.5% tax)`,
+          sender_username: `${senderProfile.username} (${(taxes.rate * 100).toFixed(2)}% fees)`,
           transaction_id: `${transactionId}-TAX`,
         });
       }
@@ -591,29 +591,25 @@ const Transfer = () => {
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
               {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${currencyForClub(user.clubName).symbol}${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
             </p>
-            {numericAmount > 0 && (
-              <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tax (1.5%)</span>
-                  <span className="font-medium text-foreground">
-                    {formatWithCurrency(round2(numericAmount * TRANSACTION_TAX_RATE), currencyForClub(user.clubName))}
-                  </span>
+            {numericAmount > 0 && recipientStatus === 'found' && (() => {
+              const taxes = computeTransferTaxes(numericAmount, user.clubName, recipientClub);
+              return (
+                <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total Tax</span>
+                    <span className="font-medium text-foreground">
+                      {(taxes.rate * 100).toFixed(2)}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Recipient receives</span>
+                    <span className="font-semibold text-foreground">
+                      {formatWithCurrency(taxes.credited, currencyForClub(recipientClub))}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Sent as CRS</span>
-                  <span className="font-medium text-foreground">
-                    {formatWithCurrency(
-                      convertCurrency(
-                        round2(numericAmount * (1 - TRANSACTION_TAX_RATE)),
-                        currencyForClub(user.clubName),
-                        CRS_CURRENCY
-                      ),
-                      CRS_CURRENCY
-                    )}
-                  </span>
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           <HapticButton
