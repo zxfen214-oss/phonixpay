@@ -24,6 +24,7 @@ import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
 import { checkBalanceCap } from '@/lib/accounts';
+import { fetchTariffs, getTariffRate, tariffRate, type TariffMap } from '@/lib/tariffs';
 import {
   Dialog,
   DialogContent,
@@ -64,6 +65,11 @@ const Transfer = () => {
   const [hidePrivate, setHidePrivate] = useState(false);
   const taxInfoRef = useRef<TaxInfo | null>(null);
   const [recipientClub, setRecipientClub] = useState<string | null>(null);
+  const [tariffs, setTariffs] = useState<TariffMap>({});
+
+  useEffect(() => {
+    fetchTariffs().then(({ map }) => setTariffs(map));
+  }, []);
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -177,6 +183,8 @@ const Transfer = () => {
       .ilike('username', TAX_ACCOUNT_USERNAME)
       .maybeSingle();
 
+    let debited = amount;
+
     if (senderProfile && recipientProfile) {
       const senderCurrency = currencyForClub((senderProfile as any).club_name);
       const recipientCurrency = currencyForClub((recipientProfile as any).club_name);
@@ -193,8 +201,17 @@ const Transfer = () => {
       const crsAmount = taxes.crs;
       const credited = taxes.credited;
 
+      // Club-to-club tariff: the sender pays this extra, on top of the amount.
+      const tariff = await getTariffRate(
+        (senderProfile as any).club_name,
+        (recipientProfile as any).club_name
+      );
+      const tariffAmount = round2(amount * tariff);
+      const totalDebit = round2(amount + tariffAmount);
+      debited = totalDebit;
+
       // Re-check balance at transfer time to prevent overdraft
-      if (senderProfile.balance < amount) {
+      if (senderProfile.balance < totalDebit) {
         const { toast } = await import('sonner');
         toast.error('Insufficient funds');
         setPhase('form');
@@ -212,10 +229,10 @@ const Transfer = () => {
         return;
       }
 
-      // Deduct from sender balance
+      // Deduct from sender balance (amount + tariff)
       await supabase
         .from('profiles')
-        .update({ balance: senderProfile.balance - amount })
+        .update({ balance: senderProfile.balance - totalDebit })
         .eq('id', senderProfile.id);
 
       // Add to receiver balance (converted through CRS, after tax)
@@ -244,10 +261,11 @@ const Transfer = () => {
         transaction_id: transactionId,
       });
 
-      // Route all fees to the treasury account
-      if (taxProfile && taxAmount > 0 && taxProfile.id !== senderProfile.id) {
+      // Route all fees and tariffs to the treasury account
+      const treasuryAmount = round2(taxAmount + tariffAmount);
+      if (taxProfile && treasuryAmount > 0 && taxProfile.id !== senderProfile.id) {
         const taxCurrency = currencyForClub((taxProfile as any).club_name);
-        const taxCredit = round2(convertCurrency(taxAmount, senderCurrency, taxCurrency));
+        const taxCredit = round2(convertCurrency(treasuryAmount, senderCurrency, taxCurrency));
         await supabase
           .from('profiles')
           .update({ balance: Number(taxProfile.balance) + taxCredit })
@@ -257,7 +275,7 @@ const Transfer = () => {
           type: 'received',
           amount: taxCredit,
           recipient_username: taxProfile.username,
-          sender_username: `${senderProfile.username} (${(taxes.rate * 100).toFixed(2)}% fees)`,
+          sender_username: `${senderProfile.username} (fees${tariffAmount > 0 ? ` + ${(tariff * 100).toFixed(2)}% tariff` : ''})`,
           transaction_id: `${transactionId}-TAX`,
         });
       }
@@ -273,7 +291,7 @@ const Transfer = () => {
 
     const updatedUser = {
       ...user,
-      balance: (senderProfile?.balance ?? user.balance) - amount,
+      balance: (senderProfile?.balance ?? user.balance) - debited,
       transactions: [
         {
           id: Date.now(),
@@ -593,12 +611,15 @@ const Transfer = () => {
             </p>
             {numericAmount > 0 && recipientStatus === 'found' && (() => {
               const taxes = computeTransferTaxes(numericAmount, user.clubName, recipientClub);
+              const tariff = tariffRate(tariffs, user.clubName, recipientClub);
+              const totalRate = taxes.rate + tariff;
+              const totalPay = numericAmount * (1 + tariff);
               return (
                 <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Total Tax</span>
                     <span className="font-medium text-foreground">
-                      {(taxes.rate * 100).toFixed(2)}%
+                      {(totalRate * 100).toFixed(2)}%
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -607,6 +628,14 @@ const Transfer = () => {
                       {formatWithCurrency(taxes.credited, currencyForClub(recipientClub))}
                     </span>
                   </div>
+                  {tariff > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">You pay</span>
+                      <span className="font-semibold text-foreground">
+                        {formatWithCurrency(totalPay, currencyForClub(user.clubName))}
+                      </span>
+                    </div>
+                  )}
                 </div>
               );
             })()}

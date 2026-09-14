@@ -15,6 +15,7 @@ import { formatBalance } from '@/lib/balanceUtils';
 import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
+import { fetchTariffs, saveTariff, tariffRate, type TariffMap } from '@/lib/tariffs';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RLC City'];
 
@@ -108,6 +109,40 @@ const Admin = () => {
     balance_max: number;
   }
   const [regions, setRegions] = useState<Region[]>([]);
+
+  // Tariffs
+  const [tariffs, setTariffs] = useState<TariffMap>({});
+  const [tariffFrom, setTariffFrom] = useState<string>(CITIES[0]);
+  const [tariffDrafts, setTariffDrafts] = useState<Record<string, string>>({});
+  const [savingTariff, setSavingTariff] = useState<string | null>(null);
+
+  const loadTariffs = async () => {
+    const { map } = await fetchTariffs();
+    setTariffs(map);
+  };
+
+  useEffect(() => {
+    loadTariffs();
+  }, []);
+
+  const handleSaveTariff = async (toClub: string) => {
+    const raw = tariffDrafts[`${tariffFrom}->${toClub}`];
+    const percent = parseFloat(raw ?? '');
+    if (isNaN(percent) || percent < 0) {
+      toast.error('Enter a valid percentage');
+      return;
+    }
+    setSavingTariff(toClub);
+    const ok = await saveTariff(tariffFrom, toClub, percent / 100);
+    setSavingTariff(null);
+    if (ok) {
+      toast.success(`${tariffFrom} → ${toClub} tariff set to ${percent}%`);
+      await loadTariffs();
+    } else {
+      toast.error('Failed to save tariff');
+    }
+  };
+
   const [regionDialogOpen, setRegionDialogOpen] = useState(false);
   const [editingRegion, setEditingRegion] = useState<Region | null>(null);
   const [regionForm, setRegionForm] = useState({
@@ -440,6 +475,7 @@ const Admin = () => {
             <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
             <TabsTrigger value="regions" className="flex-1">Regions</TabsTrigger>
+            <TabsTrigger value="tariffs" className="flex-1">Tariffs</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
             <TabsTrigger value="transactions" className="flex-1">Transactions</TabsTrigger>
           </TabsList>
@@ -832,6 +868,70 @@ const Admin = () => {
                 ))}
               </div>
             )}
+          </TabsContent>
+
+          {/* Tariffs Tab */}
+          <TabsContent value="tariffs" className="space-y-4">
+            <div className="glass-card rounded-2xl p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <ArrowLeftRight className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold text-foreground">Club Tariffs</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A tariff is an extra percentage the sending club pays on top of the transfer, so the
+                recipient still gets the full amount.
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground">Sending club</p>
+                <Select value={tariffFrom} onValueChange={setTariffFrom}>
+                  <SelectTrigger className="h-11 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CITIES.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {CITIES.filter((c) => c !== tariffFrom).map((toClub) => {
+                const draftKey = `${tariffFrom}->${toClub}`;
+                const current = tariffRate(tariffs, tariffFrom, toClub) * 100;
+                const draft = tariffDrafts[draftKey] ?? String(current);
+                return (
+                  <div key={toClub} className="glass-card rounded-2xl p-4 flex items-center gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {tariffFrom} → {toClub}
+                      </p>
+                      <p className="text-xs text-muted-foreground">Current: {current}%</p>
+                    </div>
+                    <div className="relative w-24">
+                      <Input
+                        value={draft}
+                        inputMode="decimal"
+                        onChange={(e) =>
+                          setTariffDrafts((prev) => ({ ...prev, [draftKey]: e.target.value.replace(/[^\d.]/g, '') }))
+                        }
+                        className="h-10 rounded-xl pr-7 text-right"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                    </div>
+                    <HapticButton
+                      size="icon"
+                      className="h-10 w-10 rounded-xl"
+                      disabled={savingTariff === toClub}
+                      onClick={() => handleSaveTariff(toClub)}
+                    >
+                      <Save className="w-4 h-4" />
+                    </HapticButton>
+                  </div>
+                );
+              })}
+            </div>
           </TabsContent>
 
           {/* Promotions Tab */}
