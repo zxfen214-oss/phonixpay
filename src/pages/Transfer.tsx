@@ -591,7 +591,7 @@ const Transfer = () => {
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
               {`${insufficientFunds ? 'Insufficient funds — ' : ''}Available: ${currencyForClub(user.clubName).symbol}${formatCurrencyAmount(user.balance)} ${currencyForClub(user.clubName).code}`}
             </p>
-            {numericAmount > 0 && (() => {
+            {numericAmount > 0 && recipientStatus === 'found' && (() => {
               const taxes = computeTransferTaxes(numericAmount, user.clubName, recipientClub);
               return (
                 <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">
