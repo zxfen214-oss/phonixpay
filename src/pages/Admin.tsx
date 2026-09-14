@@ -109,6 +109,40 @@ const Admin = () => {
     balance_max: number;
   }
   const [regions, setRegions] = useState<Region[]>([]);
+
+  // Tariffs
+  const [tariffs, setTariffs] = useState<TariffMap>({});
+  const [tariffFrom, setTariffFrom] = useState<string>(CITIES[0]);
+  const [tariffDrafts, setTariffDrafts] = useState<Record<string, string>>({});
+  const [savingTariff, setSavingTariff] = useState<string | null>(null);
+
+  const loadTariffs = async () => {
+    const { map } = await fetchTariffs();
+    setTariffs(map);
+  };
+
+  useEffect(() => {
+    loadTariffs();
+  }, []);
+
+  const handleSaveTariff = async (toClub: string) => {
+    const raw = tariffDrafts[`${tariffFrom}->${toClub}`];
+    const percent = parseFloat(raw ?? '');
+    if (isNaN(percent) || percent < 0) {
+      toast.error('Enter a valid percentage');
+      return;
+    }
+    setSavingTariff(toClub);
+    const ok = await saveTariff(tariffFrom, toClub, percent / 100);
+    setSavingTariff(null);
+    if (ok) {
+      toast.success(`${tariffFrom} → ${toClub} tariff set to ${percent}%`);
+      await loadTariffs();
+    } else {
+      toast.error('Failed to save tariff');
+    }
+  };
+
   const [regionDialogOpen, setRegionDialogOpen] = useState(false);
   const [editingRegion, setEditingRegion] = useState<Region | null>(null);
   const [regionForm, setRegionForm] = useState({
