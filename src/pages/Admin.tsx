@@ -870,6 +870,70 @@ const Admin = () => {
             )}
           </TabsContent>
 
+          {/* Tariffs Tab */}
+          <TabsContent value="tariffs" className="space-y-4">
+            <div className="glass-card rounded-2xl p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <ArrowLeftRight className="w-5 h-5 text-primary" />
+                <h3 className="font-semibold text-foreground">Club Tariffs</h3>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A tariff is an extra percentage the sending club pays on top of the transfer, so the
+                recipient still gets the full amount.
+              </p>
+              <div className="space-y-2">
+                <p className="text-sm font-medium text-foreground">Sending club</p>
+                <Select value={tariffFrom} onValueChange={setTariffFrom}>
+                  <SelectTrigger className="h-11 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CITIES.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {CITIES.filter((c) => c !== tariffFrom).map((toClub) => {
+                const draftKey = `${tariffFrom}->${toClub}`;
+                const current = tariffRate(tariffs, tariffFrom, toClub) * 100;
+                const draft = tariffDrafts[draftKey] ?? String(current);
+                return (
+                  <div key={toClub} className="glass-card rounded-2xl p-4 flex items-center gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {tariffFrom} → {toClub}
+                      </p>
+                      <p className="text-xs text-muted-foreground">Current: {current}%</p>
+                    </div>
+                    <div className="relative w-24">
+                      <Input
+                        value={draft}
+                        inputMode="decimal"
+                        onChange={(e) =>
+                          setTariffDrafts((prev) => ({ ...prev, [draftKey]: e.target.value.replace(/[^\d.]/g, '') }))
+                        }
+                        className="h-10 rounded-xl pr-7 text-right"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                    </div>
+                    <HapticButton
+                      size="icon"
+                      className="h-10 w-10 rounded-xl"
+                      disabled={savingTariff === toClub}
+                      onClick={() => handleSaveTariff(toClub)}
+                    >
+                      <Save className="w-4 h-4" />
+                    </HapticButton>
+                  </div>
+                );
+              })}
+            </div>
+          </TabsContent>
+
           {/* Promotions Tab */}
           <TabsContent value="promotions" className="space-y-4">
             <div className="glass-card rounded-2xl p-4">
