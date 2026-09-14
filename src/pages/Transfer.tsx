@@ -24,6 +24,7 @@ import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
 import { checkBalanceCap } from '@/lib/accounts';
+import { fetchTariffs, getTariffRate, tariffRate, type TariffMap } from '@/lib/tariffs';
 import {
   Dialog,
   DialogContent,
