@@ -878,11 +878,12 @@ const Admin = () => {
                 <h3 className="font-semibold text-foreground">Club Tariffs</h3>
               </div>
               <p className="text-xs text-muted-foreground">
-                A tariff is an extra percentage the sending club pays on top of the transfer, so the
-                recipient still gets the full amount.
+                Pick the club that charges the tariff, then set how much each other club has to pay.
+                Example: ADB City → CC City at 25% means anyone in CC City pays 25% extra when
+                sending money into ADB City. The recipient still gets the full amount.
               </p>
               <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">Sending club</p>
+                <p className="text-sm font-medium text-foreground">Club charging the tariff</p>
                 <Select value={tariffFrom} onValueChange={setTariffFrom}>
                   <SelectTrigger className="h-11 rounded-xl">
                     <SelectValue />
@@ -905,7 +906,7 @@ const Admin = () => {
                   <div key={toClub} className="glass-card rounded-2xl p-4 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">
-                        {tariffFrom} → {toClub}
+                        {toClub} pays when sending to {tariffFrom}
                       </p>
                       <p className="text-xs text-muted-foreground">Current: {current}%</p>
                     </div>

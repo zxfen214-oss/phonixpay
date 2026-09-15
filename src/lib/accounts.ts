@@ -206,6 +206,42 @@ export async function withdrawFromCard(
   return { ok: true };
 }
 
+/** Move funds directly from one of your cards to another. */
+export async function moveBetweenCards(
+  profileId: string,
+  fromCardId: string,
+  toCardId: string,
+  amount: number
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than 0.' };
+  if (fromCardId === toCardId) return { ok: false, error: 'Pick two different cards.' };
+
+  const [{ data: profile }, { data: from }, { data: to }] = await Promise.all([
+    supabase.from('profiles').select('username, club_name').eq('id', profileId).maybeSingle(),
+    supabase.from('cards').select('id, balance, nickname, type, profile_id').eq('id', fromCardId).maybeSingle(),
+    supabase.from('cards').select('id, balance, nickname, type, profile_id, is_active').eq('id', toCardId).maybeSingle(),
+  ]);
+
+  if (!profile) return { ok: false, error: 'Profile not found.' };
+  if (!from || !to) return { ok: false, error: 'Card not found.' };
+  if ((from as any).profile_id !== profileId || (to as any).profile_id !== profileId) {
+    return { ok: false, error: 'You can only move funds between your own cards.' };
+  }
+  if (!(to as any).is_active) return { ok: false, error: 'The destination card is frozen. Unfreeze it first.' };
+  if (Number((from as any).balance) < amount) return { ok: false, error: 'Insufficient balance on that card.' };
+
+  const currency = currencyForClub((profile as any).club_name);
+  const cardCap = crsLimitForClub(CARD_MAX_BALANCE, (profile as any).club_name);
+  if (Number((to as any).balance) + amount > cardCap) {
+    return { ok: false, error: `Cards can hold a maximum of ${formatWithCurrency(cardCap, currency)}.` };
+  }
+
+  await supabase.from('cards').update({ balance: Number((from as any).balance) - amount } as any).eq('id', fromCardId);
+  await supabase.from('cards').update({ balance: Number((to as any).balance) + amount } as any).eq('id', toCardId);
+
+  return { ok: true };
+}
+
 /* -------------------------------- Employees ------------------------------- */
 
 export async function getEmployees(businessProfileId: string): Promise<Employee[]> {

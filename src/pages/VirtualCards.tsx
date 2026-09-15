@@ -16,8 +16,10 @@ import { PaymentMethodsSelector, hasValidPaymentMethod } from '@/components/Paym
 import { CardsLoadingSkeleton, BanksLoadingSkeleton, CheckoutsLoadingSkeleton } from '@/components/Skeleton';
 import { ProductImageUpload } from '@/components/ProductImageUpload';
 import { supabase } from '@/integrations/supabase/client';
-import { CARD_MAX_BALANCE, depositToCard, withdrawFromCard, useAccountType } from '@/lib/accounts';
+import { CARD_MAX_BALANCE, crsLimitForClub, depositToCard, withdrawFromCard, moveBetweenCards, useAccountType } from '@/lib/accounts';
+import { currencyForClub, formatWithCurrency, formatWithSymbol } from '@/lib/currency';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 import {
   AlertDialog,
@@ -60,6 +62,12 @@ const VirtualCards = () => {
   const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
   const [cardFundsAmount, setCardFundsAmount] = useState('');
   const [cardFundsBusy, setCardFundsBusy] = useState(false);
+  const [accountBalance, setAccountBalance] = useState(0);
+  const [moveModal, setMoveModal] = useState<Card | null>(null);
+  const [moveTargetId, setMoveTargetId] = useState('');
+  const [moveAmount, setMoveAmount] = useState('');
+  const [moveBusy, setMoveBusy] = useState(false);
+  const [freezingAll, setFreezingAll] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showCreateBankModal, setShowCreateBankModal] = useState(false);

@@ -32,15 +32,18 @@ export async function fetchTariffs(): Promise<{ rows: ClubTariff[]; map: TariffM
 }
 
 /** Tariff fraction for a route. Same club (or unknown route) = 0. */
+const sameClub = (a?: string | null, b?: string | null) =>
+  (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+
 export function tariffRate(map: TariffMap, from?: string | null, to?: string | null): number {
   if (!from || !to) return 0;
-  if (key(from, null) === key(to, null)) return 0;
+  if (sameClub(from, to)) return 0;
   return map[key(from, to)] ?? 0;
 }
 
 /** Read a single tariff straight from the database (used at transfer time). */
 export async function getTariffRate(from?: string | null, to?: string | null): Promise<number> {
-  if (!from || !to || key(from, null) === key(to, null)) return 0;
+  if (!from || !to || sameClub(from, to)) return 0;
   const { data } = await supabase
     .from('club_tariffs')
     .select('rate')

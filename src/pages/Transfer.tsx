@@ -201,10 +201,11 @@ const Transfer = () => {
       const crsAmount = taxes.crs;
       const credited = taxes.credited;
 
-      // Club-to-club tariff: the sender pays this extra, on top of the amount.
+      // Club-to-club tariff: the recipient's club charges the sender's club, so the
+      // sender pays this extra on top of the amount.
       const tariff = await getTariffRate(
-        (senderProfile as any).club_name,
-        (recipientProfile as any).club_name
+        (recipientProfile as any).club_name,
+        (senderProfile as any).club_name
       );
       const tariffAmount = round2(amount * tariff);
       const totalDebit = round2(amount + tariffAmount);
@@ -611,7 +612,9 @@ const Transfer = () => {
             </p>
             {numericAmount > 0 && recipientStatus === 'found' && (() => {
               const taxes = computeTransferTaxes(numericAmount, user.clubName, recipientClub);
-              const tariff = tariffRate(tariffs, user.clubName, recipientClub);
+              // A tariff set on "recipient club -> sender club" means the sender's
+              // club pays that much extra when sending into the recipient's club.
+              const tariff = tariffRate(tariffs, recipientClub, user.clubName);
               const totalRate = taxes.rate + tariff;
               const totalPay = numericAmount * (1 + tariff);
               return (
