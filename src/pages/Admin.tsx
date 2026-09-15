@@ -906,7 +906,7 @@ const Admin = () => {
                   <div key={toClub} className="glass-card rounded-2xl p-4 flex items-center gap-3">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-foreground truncate">
-                        {tariffFrom} → {toClub}
+                        {toClub} pays when sending to {tariffFrom}
                       </p>
                       <p className="text-xs text-muted-foreground">Current: {current}%</p>
                     </div>
