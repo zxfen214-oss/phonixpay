@@ -611,7 +611,9 @@ const Transfer = () => {
             </p>
             {numericAmount > 0 && recipientStatus === 'found' && (() => {
               const taxes = computeTransferTaxes(numericAmount, user.clubName, recipientClub);
-              const tariff = tariffRate(tariffs, user.clubName, recipientClub);
+              // A tariff set on "recipient club -> sender club" means the sender's
+              // club pays that much extra when sending into the recipient's club.
+              const tariff = tariffRate(tariffs, recipientClub, user.clubName);
               const totalRate = taxes.rate + tariff;
               const totalPay = numericAmount * (1 + tariff);
               return (
