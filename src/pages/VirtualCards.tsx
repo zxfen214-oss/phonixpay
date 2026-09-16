@@ -57,6 +57,7 @@ const VirtualCards = () => {
   const isMobile = useIsMobile();
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const stacked = isMobile && cards.length > 1;
+  const [clubNameState] = [null];
 
 
   const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
