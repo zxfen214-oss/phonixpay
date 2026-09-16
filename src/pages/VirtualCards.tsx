@@ -168,7 +168,49 @@ const VirtualCards = () => {
     setIsLoadingCards(true);
     const cardsData = await getCards(pId);
     setCards(cardsData);
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('balance, club_name')
+      .eq('id', pId)
+      .maybeSingle();
+    if (profile) {
+      setAccountBalance(Number((profile as any).balance) || 0);
+      if ((profile as any).club_name) setClubName((profile as any).club_name);
+    }
     setIsLoadingCards(false);
+  };
+
+  /** Freeze or unfreeze every card at once. */
+  const handleFreezeAll = async (freeze: boolean) => {
+    if (!profileId || cards.length === 0) return;
+    setFreezingAll(true);
+    triggerHaptic('medium');
+    await supabase.from('cards').update({ is_active: !freeze }).eq('profile_id', profileId);
+    await loadCards(profileId);
+    setFreezingAll(false);
+    toast.success(freeze ? 'All cards frozen' : 'All cards unfrozen');
+  };
+
+  const handleMoveSubmit = async () => {
+    if (!profileId || !moveModal) return;
+    const amount = getNumericValue(moveAmount);
+    if (!moveTargetId) {
+      toast.error('Choose a card to move funds to');
+      return;
+    }
+    setMoveBusy(true);
+    triggerHaptic('medium');
+    const result = await moveBetweenCards(profileId, moveModal.id, moveTargetId, amount);
+    setMoveBusy(false);
+    if (result.ok === false) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(`Moved ${formatWithSymbol(amount, cardCurrency)} between your cards`);
+    await loadCards(profileId);
+    setMoveModal(null);
+    setMoveAmount('');
+    setMoveTargetId('');
   };
 
   const loadBanks = async (pId: string) => {
