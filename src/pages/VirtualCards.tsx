@@ -145,6 +145,18 @@ const VirtualCards = () => {
   const [isLoadingBanks, setIsLoadingBanks] = useState(true);
   const [isLoadingCheckouts, setIsLoadingCheckouts] = useState(true);
 
+  // Money on cards is held in the same currency as the account balance.
+  const cardCurrency = currencyForClub(clubName);
+  const cardCap = crsLimitForClub(CARD_MAX_BALANCE, clubName);
+  const cardsTotal = cards.reduce((sum, c) => sum + Number(c.balance || 0), 0);
+  const banksTotal = banks.reduce(
+    (sum, b) => sum + Number((b as any).imported_balance || 0),
+    0
+  );
+  const walletTotal = accountBalance + cardsTotal + banksTotal;
+  const allFrozen = cards.length > 0 && cards.every((c) => !c.is_active);
+
+
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
     const storedUser = localStorage.getItem('phoenixpay_user');
