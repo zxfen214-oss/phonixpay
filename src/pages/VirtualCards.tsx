@@ -57,6 +57,7 @@ const VirtualCards = () => {
   const isMobile = useIsMobile();
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const stacked = isMobile && cards.length > 1;
+  
 
 
   const [cardFundsModal, setCardFundsModal] = useState<{ card: Card; mode: 'deposit' | 'withdraw' } | null>(null);
@@ -144,6 +145,18 @@ const VirtualCards = () => {
   const [isLoadingBanks, setIsLoadingBanks] = useState(true);
   const [isLoadingCheckouts, setIsLoadingCheckouts] = useState(true);
 
+  // Money on cards is held in the same currency as the account balance.
+  const cardCurrency = currencyForClub(clubName);
+  const cardCap = crsLimitForClub(CARD_MAX_BALANCE, clubName);
+  const cardsTotal = cards.reduce((sum, c) => sum + Number(c.balance || 0), 0);
+  const banksTotal = banks.reduce(
+    (sum, b) => sum + Number((b as any).imported_balance || 0),
+    0
+  );
+  const walletTotal = accountBalance + cardsTotal + banksTotal;
+  const allFrozen = cards.length > 0 && cards.every((c) => !c.is_active);
+
+
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('phoenixpay_logged_in');
     const storedUser = localStorage.getItem('phoenixpay_user');
@@ -168,7 +181,49 @@ const VirtualCards = () => {
     setIsLoadingCards(true);
     const cardsData = await getCards(pId);
     setCards(cardsData);
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('balance, club_name')
+      .eq('id', pId)
+      .maybeSingle();
+    if (profile) {
+      setAccountBalance(Number((profile as any).balance) || 0);
+      if ((profile as any).club_name) setClubName((profile as any).club_name);
+    }
     setIsLoadingCards(false);
+  };
+
+  /** Freeze or unfreeze every card at once. */
+  const handleFreezeAll = async (freeze: boolean) => {
+    if (!profileId || cards.length === 0) return;
+    setFreezingAll(true);
+    triggerHaptic('medium');
+    await supabase.from('cards').update({ is_active: !freeze }).eq('profile_id', profileId);
+    await loadCards(profileId);
+    setFreezingAll(false);
+    toast.success(freeze ? 'All cards frozen' : 'All cards unfrozen');
+  };
+
+  const handleMoveSubmit = async () => {
+    if (!profileId || !moveModal) return;
+    const amount = getNumericValue(moveAmount);
+    if (!moveTargetId) {
+      toast.error('Choose a card to move funds to');
+      return;
+    }
+    setMoveBusy(true);
+    triggerHaptic('medium');
+    const result = await moveBetweenCards(profileId, moveModal.id, moveTargetId, amount);
+    setMoveBusy(false);
+    if (result.ok === false) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(`Moved ${formatWithSymbol(amount, cardCurrency)} between your cards`);
+    await loadCards(profileId);
+    setMoveModal(null);
+    setMoveAmount('');
+    setMoveTargetId('');
   };
 
   const loadBanks = async (pId: string) => {
