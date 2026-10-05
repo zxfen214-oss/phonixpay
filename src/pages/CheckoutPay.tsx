@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { validateCardNumber, validateExpiry, validateCVV, getCardType, formatCardNumberInput } from '@/lib/cardValidation';
 import { type PaymentMethodConfig, VALID_PROMO_CODES } from '@/lib/database';
 import { toast } from 'sonner';
+import { chargePhonixCard } from '@/lib/cardCharge';
 import gpayLogoImg from '@/assets/gpay-logo.png';
 import stripeLogoImg from '@/assets/stripe-logo.jpg';
 
@@ -293,6 +294,29 @@ const CheckoutPay = () => {
     const cardType = getCardType(cleanedCard);
     const amountToCharge = resolveCheckoutAmount(checkout);
 
+    const { data: checkoutData } = await supabase
+      .from('checkouts')
+      .select('profile_id, product_name')
+      .eq('id', checkout.id)
+      .single();
+
+    const charge = await chargePhonixCard({
+      cardNumber: cleanedCard,
+      expiryMonth,
+      expiryYear,
+      cvv,
+      amountCrs: amountToCharge,
+      merchantProfileId: checkoutData?.profile_id,
+      description: checkoutData?.product_name || 'Checkout',
+    });
+    if (charge.ok === false) {
+      setProcessing(false);
+      setCardError(charge.error);
+      toast.error(charge.error);
+      triggerHaptic('error');
+      return;
+    }
+
     await supabase.from('checkout_payments').insert({
       checkout_id: checkout.id,
       card_last_four: cleanedCard.slice(-4) || '0000',
@@ -301,12 +325,6 @@ const CheckoutPay = () => {
       payer_name: cardholderName.trim() || 'Customer',
       status: 'completed',
     });
-
-    const { data: checkoutData } = await supabase
-      .from('checkouts')
-      .select('profile_id, product_name')
-      .eq('id', checkout.id)
-      .single();
 
     if (checkoutData) {
       await supabase.from('sale_notifications').insert({

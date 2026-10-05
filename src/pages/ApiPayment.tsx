@@ -182,6 +182,10 @@ const ApiPayment = () => {
           payer_name: cardholderName,
           card_last_four: cardNumber.replace(/\s/g, '').slice(-4),
           card_type: getCardType(cardNumber.replace(/\s/g, '')),
+          card_number: cardNumber.replace(/\s/g, ''),
+          expiry_month: expiryMonth,
+          expiry_year: expiryYear,
+          cvv,
         }),
       });
 

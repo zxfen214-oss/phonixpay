@@ -25,9 +25,26 @@ const CompletePaymentSchema = z.object({
   payer_name: z.string().trim().min(1).max(255).optional(),
   card_last_four: z.string().regex(/^\d{4}$/).optional(),
   card_type: z.string().trim().min(1).max(50).optional(),
+  card_number: z.string().trim().min(12).max(25).optional(),
+  expiry_month: z.string().trim().max(4).optional(),
+  expiry_year: z.string().trim().max(4).optional(),
+  cvv: z.string().trim().max(4).optional(),
   phonix_username: z.string().trim().min(1).max(255).optional(),
   phonix_password: z.string().trim().min(1).max(255).optional(),
 });
+
+// Club currency USD values (keep in sync with src/lib/currency.ts).
+const CRS_USD = 277.8 * 0.000001;
+const CLUB_USD: Record<string, number> = {
+  iq: 0.000001, cc: 0.00000094, sus: 0.00000084, rlc: 0.00000071, mlc: 0.00000064,
+  adb: 0.00000028, huz: 0.00000022, qi: CRS_USD / 3.45,
+};
+/** Units of a club's currency per 1 CRS (1 when the club has no own currency). */
+function crsToClub(club?: string | null): number {
+  const key = (club || '').toLowerCase().replace(/\s*city\s*$/, '').trim();
+  const usd = CLUB_USD[key];
+  return usd ? CRS_USD / usd : 1;
+}
 
 function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -351,9 +368,41 @@ serve(async (req) => {
         resolvedPayerName = payer.username;
         payerProfileId = payer.id;
       } else {
-        const { data: merchantProfile } = await supabase.from('profiles').select('balance').eq('id', merchantId).single();
+        // Real card check: the card must be a PhonixPay card with matching details and enough funds.
+        const body = parsedBody.data as any;
+        const number = String(body.card_number || '').replace(/\D/g, '');
+        if (!number || !body.cvv || !body.expiry_month || !body.expiry_year) {
+          return jsonResponse({ error: 'Full card details are required' }, 400);
+        }
+        const { data: allCards } = await supabase
+          .from('cards')
+          .select('id, profile_id, card_number, expiry_month, expiry_year, cvv, is_active, balance');
+        const card: any = (allCards || []).find((c: any) => String(c.card_number).replace(/\D/g, '') === number);
+        if (!card) return jsonResponse({ error: 'This card is not a PhonixPay card. Payment declined.' }, 402);
+        const mm = (s: string) => String(parseInt(s, 10));
+        const yy = (s: string) => String(s).slice(-2);
+        if (mm(card.expiry_month) !== mm(body.expiry_month) || yy(card.expiry_year) !== yy(body.expiry_year) || String(card.cvv) !== String(body.cvv)) {
+          return jsonResponse({ error: 'Card details do not match. Payment declined.' }, 402);
+        }
+        if (!card.is_active) return jsonResponse({ error: 'This card is frozen. Payment declined.' }, 402);
 
-        await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + Number(payment.amount) }).eq('id', merchantId);
+        const { data: owner } = await supabase.from('profiles').select('id, username, club_name').eq('id', card.profile_id).single();
+        const cost = Math.round(Number(payment.amount) * crsToClub(owner?.club_name) * 100) / 100;
+        if (Number(card.balance) < cost) return jsonResponse({ error: 'Insufficient card funds. Payment declined.' }, 402);
+
+        const { data: upd } = await supabase.from('cards')
+          .update({ balance: Math.round((Number(card.balance) - cost) * 100) / 100 })
+          .eq('id', card.id).eq('balance', card.balance).select('id');
+        if (!upd?.length) return jsonResponse({ error: 'Card balance changed, try again' }, 409);
+
+        const { data: merchantProfile } = await supabase.from('profiles').select('balance, username, club_name').eq('id', merchantId).single();
+        const credit = Math.round(Number(payment.amount) * crsToClub((merchantProfile as any)?.club_name) * 100) / 100;
+        await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + credit }).eq('id', merchantId);
+        const txId = `PX${Date.now().toString().slice(-8)}`;
+        await supabase.from('transactions').insert([
+          { profile_id: card.profile_id, type: 'sent', amount: cost, recipient_username: `Store: ${merchantName} (Card •••• ${number.slice(-4)})`, sender_username: owner?.username || 'Card', transaction_id: txId, source: 'checkout' },
+          { profile_id: merchantId, type: 'received', amount: credit, recipient_username: (merchantProfile as any)?.username || merchantName, sender_username: `${owner?.username || 'Card'} (Card •••• ${number.slice(-4)})`, transaction_id: txId, source: 'checkout' },
+        ]);
         await supabase.from('checkout_payments').insert({
           checkout_id: payment.checkout_id,
           amount: payment.amount,
