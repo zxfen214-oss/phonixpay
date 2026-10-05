@@ -1028,14 +1028,12 @@ const VirtualCards = () => {
                       </div>
 
                       {/* Card Balance */}
-                      <div className="mt-3 rounded-2xl glass-card p-4 flex items-center justify-between gap-3 flex-wrap">
-                        <div>
-                          <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Card balance</p>
+...
                           <p className="text-xl font-bold text-foreground tabular-nums">
-                            ₡{Number(card.balance || 0).toLocaleString()} CRS
+                            {formatWithCurrency(Number(card.balance || 0), cardCurrency)}
                           </p>
                           <p className="text-[10px] text-muted-foreground">
-                            Holds up to {CARD_MAX_BALANCE.toLocaleString()} CRS
+                            Holds up to {formatWithCurrency(cardCap, cardCurrency)}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
