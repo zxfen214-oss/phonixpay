@@ -470,8 +470,8 @@ const VirtualCards = () => {
 
     toast.success(
       cardFundsModal.mode === 'deposit'
-        ? `Moved ${amount.toLocaleString()} CRS onto your card`
-        : `Moved ${amount.toLocaleString()} CRS back to your account`
+        ? `Moved ${formatWithCurrency(amount, cardCurrency)} onto your card`
+        : `Moved ${formatWithCurrency(amount, cardCurrency)} back to your account`
     );
     await loadCards(profileId);
     setCardFundsModal(null);
@@ -1936,12 +1936,31 @@ const VirtualCards = () => {
                 {cardFundsModal.mode === 'deposit' ? 'Add funds to card' : 'Withdraw from card'}
               </h2>
               <p className="text-sm text-muted-foreground mt-1 tabular-nums">
-                Card balance: ₡{Number(cardFundsModal.card.balance || 0).toLocaleString()} CRS
+                Card balance: {formatWithCurrency(Number(cardFundsModal.card.balance || 0), cardCurrency)}
+              </p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                Account balance: {formatWithCurrency(accountBalance, cardCurrency)}
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="cardFundsAmount" className="text-sm font-medium">Amount</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="cardFundsAmount" className="text-sm font-medium">Amount ({cardCurrency.code})</Label>
+                <button
+                  type="button"
+                  className="text-xs font-semibold text-primary hover:underline"
+                  onClick={() => {
+                    const cardBal = Number(cardFundsModal.card.balance || 0);
+                    const max = cardFundsModal.mode === 'deposit'
+                      ? Math.max(0, Math.min(accountBalance, cardCap - cardBal))
+                      : Math.max(0, cardBal);
+                    const rounded = Math.floor(max * 100) / 100;
+                    setCardFundsAmount(formatNumberWithCommas(String(rounded)));
+                  }}
+                >
+                  Max
+                </button>
+              </div>
               <Input
                 id="cardFundsAmount"
                 inputMode="decimal"
@@ -1950,6 +1969,9 @@ const VirtualCards = () => {
                 onChange={(e) => setCardFundsAmount(formatNumberWithCommas(e.target.value))}
                 className="h-14 rounded-xl text-xl font-semibold tabular-nums"
               />
+              <p className="text-xs text-muted-foreground">
+                Cards hold up to {formatWithCurrency(cardCap, cardCurrency)}.
+              </p>
             </div>
 
             <div className="flex gap-3">
