@@ -33,6 +33,19 @@ const CompletePaymentSchema = z.object({
   phonix_password: z.string().trim().min(1).max(255).optional(),
 });
 
+// Club currency USD values (keep in sync with src/lib/currency.ts).
+const CRS_USD = 277.8 * 0.000001;
+const CLUB_USD: Record<string, number> = {
+  iq: 0.000001, cc: 0.00000094, sus: 0.00000084, rlc: 0.00000071, mlc: 0.00000064,
+  adb: 0.00000028, huz: 0.00000022, qi: CRS_USD / 3.45,
+};
+/** Units of a club's currency per 1 CRS (1 when the club has no own currency). */
+function crsToClub(club?: string | null): number {
+  const key = (club || '').toLowerCase().replace(/\s*city\s*$/, '').trim();
+  const usd = CLUB_USD[key];
+  return usd ? CRS_USD / usd : 1;
+}
+
 function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
