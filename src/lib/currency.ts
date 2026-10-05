@@ -15,12 +15,12 @@ export const CLUB_CURRENCIES: ClubCurrency[] = [
   { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      symbol: '₺',   gdp: 534_000, usd: 0.00000100 },
   { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    symbol: 'د.إ', gdp: 500_000, usd: 0.00000094 },
   { club: 'SUS City', code: 'SUS', name: 'SUS Pound',    symbol: '£',   gdp: 450_000, usd: 0.00000084 },
-  { club: 'RLC City', code: 'RLD', name: 'RLC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: 0.00000071 },
+  { club: 'RLC City', code: 'RSC', name: 'RSC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: 0.00000071 },
   { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: 0.00000064 },
   { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  symbol: '$',   gdp: 150_000, usd: 0.00000028 },
   { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', symbol: '₣',   gdp: 120_000, usd: 0.00000022 },
-  // 1 CCD = 182 QI Yen  ->  QI usd = CC usd / 182
-  { club: 'QI City',  code: 'QIY', name: 'QI Yen',       symbol: '¥',   gdp: 2_747,   usd: 0.00000094 / 182 },
+  // 1 CRS = 3.45 QI Yen  ->  QI usd = CRS usd / 3.45
+  { club: 'QI City',  code: 'QIY', name: 'QI Yen',       symbol: '¥',   gdp: 2_747,   usd: (277.8 * 0.00000100) / 3.45 },
 ];
 
 /* --------------------------------- Taxes --------------------------------- */

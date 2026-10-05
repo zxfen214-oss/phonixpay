@@ -1028,7 +1028,7 @@ const VirtualCards = () => {
                       </div>
 
                       {/* Card Balance */}
-                      <div className="mt-3 p-4 rounded-2xl glass-card flex items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
+                      <div className="mt-3 rounded-2xl glass-card p-4 flex items-center justify-between gap-3 flex-wrap" onClick={(e) => e.stopPropagation()}>
                         <div>
                           <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Card balance</p>
                           <p className="text-xl font-bold text-foreground tabular-nums">
