@@ -323,46 +323,46 @@ serve(async (req) => {
         return jsonResponse({ error: 'Payment is already being processed' }, 409);
       }
 
+      // Any failure after the lock must release it, otherwise retries get stuck on "already processing".
+      const fail = async (message: string, status: number) => {
+        await supabase.from('api_payments').update({ status: 'pending' }).eq('id', payment.id).eq('status', 'processing');
+        return jsonResponse({ error: message }, status);
+      };
+
       const merchantId = (payment as any).checkouts.profile_id;
       const merchantName = (payment as any).checkouts.store_name;
       const completedAt = new Date().toISOString();
       let resolvedPayerName: string | null = payer_name || null;
       let payerProfileId: string | null = null;
+      const amountCrs = Number(payment.amount);
 
+      try {
       if (payment_method === 'phonixpay') {
         const { data: payer } = await supabase
           .from('profiles')
-          .select('id, username, balance')
-          .eq('username', phonix_username!)
+          .select('id, username, balance, club_name')
+          .ilike('username', phonix_username!)
           .eq('password', phonix_password!)
           .maybeSingle();
 
-        if (!payer) return jsonResponse({ error: 'Invalid PhonixPay credentials' }, 401);
-        if (Number(payer.balance) < Number(payment.amount)) return jsonResponse({ error: 'Insufficient balance' }, 400);
+        if (!payer) return await fail('Invalid PhonixPay username or password', 401);
+        // Balances are held in the payer's club currency; checkout prices are CRS.
+        const cost = Math.round(amountCrs * crsToClub((payer as any).club_name) * 100) / 100;
+        if (Number(payer.balance) < cost) return await fail('Insufficient PhonixPay balance', 402);
 
-        const { data: merchantProfile } = await supabase.from('profiles').select('balance').eq('id', merchantId).single();
+        const { data: payerUpd } = await supabase.from('profiles')
+          .update({ balance: Math.round((Number(payer.balance) - cost) * 100) / 100 })
+          .eq('id', payer.id).eq('balance', payer.balance).select('id');
+        if (!payerUpd?.length) return await fail('Balance changed, please try again', 409);
 
-        await supabase.from('profiles').update({ balance: Number(payer.balance) - Number(payment.amount) }).eq('id', payer.id);
-        await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + Number(payment.amount) }).eq('id', merchantId);
+        const { data: merchantProfile } = await supabase.from('profiles').select('balance, username, club_name').eq('id', merchantId).single();
+        const credit = Math.round(amountCrs * crsToClub((merchantProfile as any)?.club_name) * 100) / 100;
+        await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + credit }).eq('id', merchantId);
 
         const transactionId = `PX${Date.now().toString().slice(-8)}`;
         await supabase.from('transactions').insert([
-          {
-            profile_id: payer.id,
-            type: 'sent',
-            amount: payment.amount,
-            recipient_username: `Store: ${merchantName}`,
-            sender_username: payer.username,
-            transaction_id: transactionId,
-          },
-          {
-            profile_id: merchantId,
-            type: 'received',
-            amount: payment.amount,
-            sender_username: payer.username,
-            recipient_username: merchantName,
-            transaction_id: transactionId,
-          },
+          { profile_id: payer.id, type: 'sent', amount: cost, recipient_username: `Store: ${merchantName}`, sender_username: payer.username, transaction_id: transactionId, source: 'checkout' },
+          { profile_id: merchantId, type: 'received', amount: credit, sender_username: payer.username, recipient_username: (merchantProfile as any)?.username || merchantName, transaction_id: transactionId, source: 'checkout' },
         ]);
 
         resolvedPayerName = payer.username;
@@ -372,31 +372,34 @@ serve(async (req) => {
         const body = parsedBody.data as any;
         const number = String(body.card_number || '').replace(/\D/g, '');
         if (!number || !body.cvv || !body.expiry_month || !body.expiry_year) {
-          return jsonResponse({ error: 'Full card details are required' }, 400);
+          return await fail('Full card details are required', 400);
         }
         const { data: allCards } = await supabase
           .from('cards')
           .select('id, profile_id, card_number, expiry_month, expiry_year, cvv, is_active, balance');
         const card: any = (allCards || []).find((c: any) => String(c.card_number).replace(/\D/g, '') === number);
-        if (!card) return jsonResponse({ error: 'This card is not a PhonixPay card. Payment declined.' }, 402);
-        const mm = (s: string) => String(parseInt(s, 10));
-        const yy = (s: string) => String(s).slice(-2);
-        if (mm(card.expiry_month) !== mm(body.expiry_month) || yy(card.expiry_year) !== yy(body.expiry_year) || String(card.cvv) !== String(body.cvv)) {
-          return jsonResponse({ error: 'Card details do not match. Payment declined.' }, 402);
+        if (!card) return await fail('This card is not a PhonixPay card. Payment declined.', 402);
+        const mm = (s: string) => String(parseInt(String(s), 10));
+        const yy = (s: string) => String(s).trim().slice(-2);
+        if (mm(card.expiry_month) !== mm(body.expiry_month) || yy(card.expiry_year) !== yy(body.expiry_year)) {
+          return await fail('Expiry date does not match this card.', 402);
         }
-        if (!card.is_active) return jsonResponse({ error: 'This card is frozen. Payment declined.' }, 402);
+        if (String(card.cvv).trim() !== String(body.cvv).trim()) {
+          return await fail('Security code (CVV) is incorrect.', 402);
+        }
+        if (!card.is_active) return await fail('This card is frozen. Payment declined.', 402);
 
         const { data: owner } = await supabase.from('profiles').select('id, username, club_name').eq('id', card.profile_id).single();
-        const cost = Math.round(Number(payment.amount) * crsToClub(owner?.club_name) * 100) / 100;
-        if (Number(card.balance) < cost) return jsonResponse({ error: 'Insufficient card funds. Payment declined.' }, 402);
+        const cost = Math.round(amountCrs * crsToClub(owner?.club_name) * 100) / 100;
+        if (Number(card.balance) < cost) return await fail('Insufficient card funds. Payment declined.', 402);
 
         const { data: upd } = await supabase.from('cards')
           .update({ balance: Math.round((Number(card.balance) - cost) * 100) / 100 })
           .eq('id', card.id).eq('balance', card.balance).select('id');
-        if (!upd?.length) return jsonResponse({ error: 'Card balance changed, try again' }, 409);
+        if (!upd?.length) return await fail('Card balance changed, please try again', 409);
 
         const { data: merchantProfile } = await supabase.from('profiles').select('balance, username, club_name').eq('id', merchantId).single();
-        const credit = Math.round(Number(payment.amount) * crsToClub((merchantProfile as any)?.club_name) * 100) / 100;
+        const credit = Math.round(amountCrs * crsToClub((merchantProfile as any)?.club_name) * 100) / 100;
         await supabase.from('profiles').update({ balance: Number(merchantProfile?.balance || 0) + credit }).eq('id', merchantId);
         const txId = `PX${Date.now().toString().slice(-8)}`;
         await supabase.from('transactions').insert([
@@ -406,11 +409,16 @@ serve(async (req) => {
         await supabase.from('checkout_payments').insert({
           checkout_id: payment.checkout_id,
           amount: payment.amount,
-          card_last_four: card_last_four!,
-          card_type: card_type!,
+          card_last_four: number.slice(-4),
+          card_type: card_type || 'card',
           payer_name: resolvedPayerName,
           status: 'completed',
         });
+        if (!resolvedPayerName) resolvedPayerName = owner?.username || null;
+      }
+      } catch (e) {
+        console.error('complete-payment failed', e);
+        return await fail('Payment could not be processed. Please try again.', 500);
       }
 
       await supabase.from('api_payments').update({
@@ -539,7 +547,8 @@ serve(async (req) => {
       const body = parsedBody.data;
       const ownerSubscription = await getOwnerSubscriptionConfig(supabase, checkout.profile_id);
       const amount = checkout.category === 'Subscriptions' && ownerSubscription.amount > 0 ? ownerSubscription.amount : body.amount || checkout.price;
-      const currency = body.currency || checkout.currency || 'USD';
+      // Every PhonixPay checkout is priced in CRS (global currency).
+      const currency = 'CRS';
       const webhookUrl = body.webhook_url || checkout.webhook_url;
       const metadata = body.metadata || {};
       const expiresInMinutes = body.expires_in_minutes || 30;
