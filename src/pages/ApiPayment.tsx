@@ -91,10 +91,18 @@ const ApiPayment = () => {
   const [cardError, setCardError] = useState('');
   const [expiryError, setExpiryError] = useState('');
   const [cvvError, setCvvError] = useState('');
+  const [payError, setPayError] = useState('');
+  const [, setTick] = useState(0);
 
   useEffect(() => {
     loadPayment();
   }, [ref]);
+
+  // Re-render every second so the expiry countdown stays live.
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const loadPayment = async () => {
     if (!ref) { setError('Invalid payment link - no reference provided'); setLoading(false); return; }
@@ -170,6 +178,7 @@ const ApiPayment = () => {
     if (hasError) return;
 
     setProcessing(true);
+    setPayError('');
 
     try {
       const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
@@ -206,7 +215,9 @@ const ApiPayment = () => {
       }
     } catch (err) {
       console.error('Payment error:', err);
-      toast.error('Payment failed. Please try again.');
+      const msg = err instanceof Error ? err.message : 'Payment failed. Please try again.';
+      setPayError(msg);
+      toast.error(msg);
     }
     setProcessing(false);
   };
@@ -214,6 +225,7 @@ const ApiPayment = () => {
   const handlePhonixPay = async () => {
     if (!payment || !phonixUsername.trim() || !phonixPassword.trim()) return;
     setProcessing(true);
+    setPayError('');
 
     try {
       const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
@@ -244,7 +256,9 @@ const ApiPayment = () => {
       }
     } catch (err) {
       console.error('Payment error:', err);
-      toast.error('Payment failed');
+      const msg = err instanceof Error ? err.message : 'Payment failed';
+      setPayError(msg);
+      toast.error(msg);
     }
     setProcessing(false);
   };
