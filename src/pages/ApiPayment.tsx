@@ -91,10 +91,18 @@ const ApiPayment = () => {
   const [cardError, setCardError] = useState('');
   const [expiryError, setExpiryError] = useState('');
   const [cvvError, setCvvError] = useState('');
+  const [payError, setPayError] = useState('');
+  const [, setTick] = useState(0);
 
   useEffect(() => {
     loadPayment();
   }, [ref]);
+
+  // Re-render every second so the expiry countdown stays live.
+  useEffect(() => {
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const loadPayment = async () => {
     if (!ref) { setError('Invalid payment link - no reference provided'); setLoading(false); return; }
@@ -170,6 +178,7 @@ const ApiPayment = () => {
     if (hasError) return;
 
     setProcessing(true);
+    setPayError('');
 
     try {
       const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
@@ -206,7 +215,9 @@ const ApiPayment = () => {
       }
     } catch (err) {
       console.error('Payment error:', err);
-      toast.error('Payment failed. Please try again.');
+      const msg = err instanceof Error ? err.message : 'Payment failed. Please try again.';
+      setPayError(msg);
+      toast.error(msg);
     }
     setProcessing(false);
   };
@@ -214,6 +225,7 @@ const ApiPayment = () => {
   const handlePhonixPay = async () => {
     if (!payment || !phonixUsername.trim() || !phonixPassword.trim()) return;
     setProcessing(true);
+    setPayError('');
 
     try {
       const baseUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/phonixpay-api`;
@@ -244,10 +256,15 @@ const ApiPayment = () => {
       }
     } catch (err) {
       console.error('Payment error:', err);
-      toast.error('Payment failed');
+      const msg = err instanceof Error ? err.message : 'Payment failed';
+      setPayError(msg);
+      toast.error(msg);
     }
     setProcessing(false);
   };
+
+  const fmtCrs = (n: number) =>
+    `₡${Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   if (loading) {
     return (
@@ -260,8 +277,10 @@ const ApiPayment = () => {
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="text-center space-y-4 max-w-md">
-          <AlertCircle className="w-16 h-16 text-destructive mx-auto" />
+        <div className="text-center space-y-4 max-w-md rounded-3xl border border-border bg-card p-10 shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-destructive/10 flex items-center justify-center mx-auto">
+            <AlertCircle className="w-8 h-8 text-destructive" />
+          </div>
           <h1 className="text-xl font-bold text-foreground">{error}</h1>
           <p className="text-muted-foreground text-sm">If you believe this is an error, please contact the merchant.</p>
         </div>
@@ -271,20 +290,24 @@ const ApiPayment = () => {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center p-4" style={{ backgroundColor: payment?.checkout.bg_color || '#f5f5f5' }}>
-        <div className="text-center space-y-6 max-w-md animate-fade-in">
+      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+        <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 sm:p-10 text-center space-y-6 shadow-sm animate-fade-in-up">
           <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-            <Check className="w-10 h-10 text-primary" />
+            <Check className="w-10 h-10 text-primary" strokeWidth={2.5} />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">Payment Successful!</h1>
-          <p className="text-muted-foreground">
-            Your payment of <strong>${payment?.amount.toFixed(2)} {payment?.currency}</strong> to <strong>{payment?.checkout.store_name}</strong> has been completed.
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Payment successful</h1>
+            <p className="text-muted-foreground text-sm">Paid to {payment?.checkout.store_name}</p>
+          </div>
+          <p className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
+            {fmtCrs(payment?.amount || 0)} <span className="text-base font-medium text-muted-foreground">CRS</span>
           </p>
-          <p className="text-sm text-muted-foreground">
-            Reference: <code className="bg-muted px-2 py-1 rounded">{payment?.payment_reference}</code>
-          </p>
+          <div className="rounded-2xl bg-muted/60 p-4 text-left text-sm space-y-2">
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Item</span><span className="font-medium text-foreground text-right">{payment?.checkout.product_name}</span></div>
+            <div className="flex justify-between gap-3"><span className="text-muted-foreground">Reference</span><span className="font-mono text-xs text-foreground break-all text-right">{payment?.payment_reference}</span></div>
+          </div>
           {payment?.checkout.redirect_url && (
-            <p className="text-sm text-muted-foreground">Redirecting you back...</p>
+            <p className="text-sm text-muted-foreground">Taking you back to the store…</p>
           )}
         </div>
       </div>
@@ -294,262 +317,222 @@ const ApiPayment = () => {
   if (!payment) return null;
 
   const timeRemaining = getTimeRemaining();
+  const digits = cardNumber.replace(/\s/g, '');
+  const brand = getCardType(digits);
+  const brandLabel = brand === 'unknown' ? 'PhonixPay' : brand.charAt(0).toUpperCase() + brand.slice(1);
+  const previewNumber = (digits + '•'.repeat(Math.max(0, 16 - digits.length))).replace(/(.{4})/g, '$1 ').trim();
+
+  const inputCls = 'h-14 text-base rounded-xl bg-muted/40 border-border focus-visible:bg-background transition-colors';
+  const payButtonStyle = { backgroundColor: payment.checkout.button_color, color: payment.checkout.button_text_color };
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: payment.checkout.bg_color || '#f5f5f5' }}>
-      {/* Top header */}
-      <div className="bg-white/80 backdrop-blur-md border-b border-border/60 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <img src={phonixLogo} alt="PhonixPay" className="w-9 h-9 rounded-xl object-contain" />
-            <span className="text-base font-bold text-foreground tracking-tight">PhonixPay</span>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="bg-background/80 backdrop-blur-xl border-b border-border sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <img src={phonixLogo} alt="PhonixPay" className="h-8 w-auto object-contain" />
+            <span className="h-5 w-px bg-border hidden sm:block" />
+            <span className="text-sm font-medium text-muted-foreground truncate hidden sm:block">{payment.checkout.store_name}</span>
           </div>
-          <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Lock className="w-3.5 h-3.5" />
-            Secure Checkout
+          <div className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <Lock className="w-3.5 h-3.5" /> Secure checkout
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 lg:py-14">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10">
-          {/* Order Summary - Right on desktop, top on mobile */}
-          <div className="md:order-2 space-y-5">
-            <div className="bg-card rounded-2xl p-6 sm:p-7 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-5 md:sticky md:top-24">
-              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-[0.15em]">Order Summary</h3>
-
-              {/* Store header */}
-              <div className="flex items-center gap-3">
-                {payment.checkout.store_logo_url ? (
-                  <img src={payment.checkout.store_logo_url} alt={payment.checkout.store_name} className="w-12 h-12 rounded-xl object-cover" />
-                ) : (
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                    <span className="text-primary font-bold text-base">{payment.checkout.store_name[0]}</span>
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_420px] gap-8 lg:gap-12">
+          {/* Order summary */}
+          <aside className="lg:order-2">
+            <div className="lg:sticky lg:top-24 space-y-4">
+              <div className="rounded-3xl border border-border bg-card shadow-sm overflow-hidden">
+                <div className="p-6 sm:p-7 space-y-6">
+                  <div className="flex items-center gap-3">
+                    {payment.checkout.store_logo_url ? (
+                      <img src={payment.checkout.store_logo_url} alt={payment.checkout.store_name} className="w-11 h-11 rounded-xl object-cover" />
+                    ) : (
+                      <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center">
+                        <span className="text-primary font-bold">{payment.checkout.store_name[0]}</span>
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Pay</p>
+                      <h2 className="font-semibold text-foreground truncate">{payment.checkout.store_name}</h2>
+                    </div>
                   </div>
-                )}
-                <div>
-                  <h2 className="font-bold text-foreground tracking-tight text-lg">{payment.checkout.store_name}</h2>
-                  <p className="text-xs text-muted-foreground">Powered by PhonixPay</p>
+
+                  <div>
+                    <p className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground tabular-nums break-all">
+                      {fmtCrs(payment.amount)}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">CRS · PhonixPay global currency</p>
+                  </div>
+
+                  <div className="flex items-center gap-4 rounded-2xl bg-muted/50 p-3">
+                    {payment.checkout.product_image_url ? (
+                      <img src={payment.checkout.product_image_url} alt={payment.checkout.product_name} className="w-16 h-16 rounded-xl object-cover bg-background" />
+                    ) : (
+                      <div className="w-16 h-16 rounded-xl bg-background flex items-center justify-center">
+                        <CreditCard className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-foreground leading-snug truncate">{payment.checkout.product_name}</p>
+                      <p className="text-xs text-muted-foreground mt-1 font-mono truncate">{payment.payment_reference}</p>
+                    </div>
+                    <p className="font-semibold text-foreground tabular-nums whitespace-nowrap">{fmtCrs(payment.amount)}</p>
+                  </div>
+                </div>
+
+                <div className="border-t border-border bg-muted/30 px-6 sm:px-7 py-5 space-y-3 text-sm">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="text-foreground tabular-nums">{fmtCrs(payment.amount)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Fees</span><span className="text-foreground">Included</span></div>
+                  <div className="flex justify-between items-baseline pt-3 border-t border-border">
+                    <span className="font-semibold text-foreground">Total due</span>
+                    <span className="text-xl font-bold text-foreground tabular-nums">{fmtCrs(payment.amount)} <span className="text-xs font-medium text-muted-foreground">CRS</span></span>
+                  </div>
                 </div>
               </div>
 
-              {/* Product */}
-              <div className="flex items-start gap-4 py-5 border-t border-border/60">
-                {payment.checkout.product_image_url ? (
-                  <img src={payment.checkout.product_image_url} alt={payment.checkout.product_name} className="w-20 h-20 rounded-xl object-cover" />
-                ) : (
-                  <div className="w-20 h-20 rounded-xl bg-muted flex items-center justify-center">
-                    <CreditCard className="w-7 h-7 text-muted-foreground" />
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-foreground text-base leading-snug">{payment.checkout.product_name}</p>
-                  <p className="text-xs text-muted-foreground mt-1.5 break-all">Ref: {payment.payment_reference}</p>
-                </div>
-                <p className="text-lg font-bold text-foreground whitespace-nowrap">${payment.amount.toFixed(2)}</p>
-              </div>
-
-              {/* Timer */}
               {timeRemaining && (
-                <div className="flex items-center gap-2.5 text-sm text-muted-foreground bg-muted/60 rounded-xl px-4 py-3">
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                   <Clock className="w-4 h-4" />
-                  <span>Expires in <strong className="text-foreground font-semibold">{timeRemaining}</strong></span>
+                  <span>Session expires in <strong className="text-foreground font-semibold tabular-nums">{timeRemaining}</strong></span>
                 </div>
               )}
+            </div>
+          </aside>
 
-              {/* Total */}
-              <div className="flex items-baseline justify-between pt-5 border-t border-border/60">
-                <span className="font-semibold text-foreground text-lg">Total</span>
-                <span className="text-3xl font-bold text-foreground tracking-tight">
-                  ${payment.amount.toFixed(2)} <span className="text-sm font-medium text-muted-foreground">{payment.currency}</span>
-                </span>
-              </div>
+          {/* Payment form */}
+          <section className="lg:order-1 space-y-6">
+            <div className="space-y-1.5">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">Checkout</h1>
+              <p className="text-muted-foreground">Pay with a PhonixPay card or straight from your PhonixPay balance.</p>
             </div>
 
-            {/* Security badge */}
-            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-              <Shield className="w-4 h-4" />
-              <span>Secured by PhonixPay • 256-bit encryption</span>
-            </div>
-          </div>
-
-          {/* Payment Form - Left on desktop, bottom on mobile */}
-          <div className="md:order-1 space-y-5 sm:space-y-6">
-            {/* Header text */}
-            <div className="space-y-1">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Complete your payment</h1>
-              <p className="text-sm text-muted-foreground">Choose your preferred method below.</p>
-            </div>
-
-            {/* Method toggle */}
-            <div className="bg-card rounded-2xl p-5 sm:p-6 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-4">
-              <h2 className="font-semibold text-foreground text-base">Payment Method</h2>
-              <div className="grid grid-cols-2 gap-3">
+            {/* Segmented method control */}
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
+              {(['card', 'phonixpay'] as const).map((m) => (
                 <button
-                  onClick={() => setPayMethod('card')}
-                  className={`p-4 rounded-2xl border-2 text-sm font-semibold transition-all active:scale-[0.98] ${
-                    payMethod === 'card'
-                      ? 'border-primary bg-primary/5 text-primary shadow-[0_2px_8px_rgba(0,0,0,0.05)]'
-                      : 'border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/40'
+                  key={m}
+                  type="button"
+                  onClick={() => { setPayMethod(m); setPayError(''); }}
+                  className={`h-12 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-all ${
+                    payMethod === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  <CreditCard className="w-6 h-6 mx-auto mb-1.5" />
-                  Card
+                  {m === 'card' ? <CreditCard className="w-4 h-4" /> : <img src={phonixLogo} alt="" className="h-4 w-auto object-contain" />}
+                  {m === 'card' ? 'Card' : 'PhonixPay balance'}
                 </button>
-                <button
-                  onClick={() => setPayMethod('phonixpay')}
-                  className={`p-4 rounded-2xl border-2 text-sm font-semibold transition-all active:scale-[0.98] ${
-                    payMethod === 'phonixpay'
-                      ? 'border-primary bg-primary/5 text-primary shadow-[0_2px_8px_rgba(0,0,0,0.05)]'
-                      : 'border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/40'
-                  }`}
-                >
-                  <img src={phonixLogo} alt="PhonixPay" className="w-9 h-9 mx-auto mb-1 rounded-lg object-contain" />
-                  PhonixPay
-                </button>
-              </div>
+              ))}
             </div>
 
-            {payMethod === 'card' ? (
-              <div className="bg-card rounded-2xl p-5 sm:p-7 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-5">
-                <h3 className="font-bold text-foreground flex items-center gap-2 text-lg tracking-tight">
-                  <Lock className="w-5 h-5 text-primary" /> Card Details
-                </h3>
-
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-foreground">Cardholder Name</Label>
-                    <Input
-                      value={cardholderName}
-                      onChange={(e) => setCardholderName(e.target.value)}
-                      placeholder="John Doe"
-                      className="h-14 text-base rounded-xl"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-foreground">Card Number</Label>
-                    <div className="relative">
-                      <Input
-                        value={cardNumber}
-                        onChange={(e) => setCardNumber(formatCardNumberInput(e.target.value))}
-                        placeholder="4242 4242 4242 4242"
-                        maxLength={19}
-                        className="h-14 text-base rounded-xl font-mono pl-12"
-                      />
-                      <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                    </div>
-                    {cardError && <p className="text-xs text-destructive">{cardError}</p>}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium text-foreground">Month</Label>
-                      <Input
-                        value={expiryMonth}
-                        onChange={(e) => setExpiryMonth(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                        placeholder="MM"
-                        maxLength={2}
-                        className="h-14 text-base rounded-xl text-center"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium text-foreground">Year</Label>
-                      <Input
-                        value={expiryYear}
-                        onChange={(e) => setExpiryYear(e.target.value.replace(/\D/g, '').slice(0, 2))}
-                        placeholder="YY"
-                        maxLength={2}
-                        className="h-14 text-base rounded-xl text-center"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-sm font-medium text-foreground">CVV</Label>
-                      <Input
-                        type="password"
-                        value={cvv}
-                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                        placeholder="•••"
-                        maxLength={4}
-                        className="h-14 text-base rounded-xl text-center"
-                      />
-                    </div>
-                  </div>
-                  {expiryError && <p className="text-xs text-destructive">{expiryError}</p>}
-                  {cvvError && <p className="text-xs text-destructive">{cvvError}</p>}
-                </div>
-
-                <HapticButton
-                  onClick={handleCardPay}
-                  disabled={processing}
-                  className="w-full h-16 text-lg font-bold rounded-2xl tracking-tight shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.14)] active:scale-[0.99] transition-all"
-                  style={{
-                    backgroundColor: payment.checkout.button_color,
-                    color: payment.checkout.button_text_color,
-                  }}
-                >
-                  {processing ? (
-                    <div className="animate-spin w-6 h-6 border-2 border-current border-t-transparent rounded-full" />
-                  ) : (
-                    `Pay $${payment.amount.toFixed(2)}`
-                  )}
-                </HapticButton>
-              </div>
-            ) : (
-              <div className="bg-card rounded-2xl p-5 sm:p-7 shadow-[0_2px_14px_rgba(0,0,0,0.05)] border border-border/70 space-y-5">
-                <h3 className="font-bold text-foreground flex items-center gap-2 text-lg tracking-tight">
-                  <img src={phonixLogo} alt="" className="w-7 h-7 rounded-lg object-contain" /> Pay with PhonixPay
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">Log in with your PhonixPay account to pay directly from your balance.</p>
-
-                <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-foreground">Username</Label>
-                    <Input
-                      value={phonixUsername}
-                      onChange={(e) => setPhonixUsername(e.target.value)}
-                      placeholder="Your PhonixPay username"
-                      className="h-14 text-base rounded-xl"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm font-medium text-foreground">Password</Label>
-                    <Input
-                      type="password"
-                      value={phonixPassword}
-                      onChange={(e) => setPhonixPassword(e.target.value)}
-                      placeholder="Your password"
-                      className="h-14 text-base rounded-xl"
-                    />
-                  </div>
-                </div>
-
-                <HapticButton
-                  onClick={handlePhonixPay}
-                  disabled={processing || !phonixUsername.trim() || !phonixPassword.trim()}
-                  className="w-full h-16 text-lg font-bold rounded-2xl tracking-tight shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.14)] active:scale-[0.99] transition-all"
-                  style={{
-                    backgroundColor: payment.checkout.button_color,
-                    color: payment.checkout.button_text_color,
-                  }}
-                >
-                  {processing ? (
-                    <div className="animate-spin w-6 h-6 border-2 border-current border-t-transparent rounded-full" />
-                  ) : (
-                    `Pay $${payment.amount.toFixed(2)} with PhonixPay`
-                  )}
-                </HapticButton>
+            {payError && (
+              <div className="flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+                <span className="font-medium">{payError}</span>
               </div>
             )}
 
-            {/* PhonixPay branding */}
-            <div className="flex items-center justify-center gap-2 py-2">
-              <img src={phonixLogo} alt="PhonixPay" className="w-7 h-7 rounded-lg object-contain" />
-              <span className="text-sm text-muted-foreground font-medium">PhonixPay Checkout</span>
+            <div className="rounded-3xl border border-border bg-card shadow-sm p-5 sm:p-8 space-y-6">
+              {payMethod === 'card' ? (
+                <>
+                  {/* Live card preview */}
+                  <div className="relative mx-auto w-full max-w-sm aspect-[1.586] rounded-2xl gradient-primary p-5 sm:p-6 flex flex-col justify-between text-primary-foreground shadow-lg overflow-hidden">
+                    <div className="flex items-start justify-between">
+                      <img src={phonixLogo} alt="" className="h-6 w-auto object-contain" />
+                      <span className="text-xs font-semibold uppercase tracking-widest opacity-90">{brandLabel}</span>
+                    </div>
+                    <p className="font-mono text-lg sm:text-xl tracking-[0.12em] tabular-nums">{previewNumber}</p>
+                    <div className="flex items-end justify-between text-xs">
+                      <div className="min-w-0">
+                        <p className="opacity-70 uppercase tracking-wider text-[10px]">Cardholder</p>
+                        <p className="font-semibold uppercase truncate">{cardholderName || 'Your name'}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="opacity-70 uppercase tracking-wider text-[10px]">Expires</p>
+                        <p className="font-semibold tabular-nums">{(expiryMonth || 'MM')}/{(expiryYear || 'YY')}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-foreground">Cardholder name</Label>
+                      <Input value={cardholderName} onChange={(e) => setCardholderName(e.target.value)} placeholder="Name on card" autoComplete="cc-name" className={inputCls} />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-foreground">Card number</Label>
+                      <div className="relative">
+                        <Input
+                          value={cardNumber}
+                          onChange={(e) => setCardNumber(formatCardNumberInput(e.target.value))}
+                          placeholder="1234 5678 9012 3456"
+                          inputMode="numeric"
+                          autoComplete="cc-number"
+                          maxLength={19}
+                          className={`${inputCls} font-mono tracking-wider pl-12`}
+                        />
+                        <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                      </div>
+                      {cardError && <p className="text-xs text-destructive">{cardError}</p>}
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium text-foreground">Month</Label>
+                        <Input value={expiryMonth} onChange={(e) => setExpiryMonth(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="MM" inputMode="numeric" autoComplete="cc-exp-month" maxLength={2} className={`${inputCls} text-center`} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium text-foreground">Year</Label>
+                        <Input value={expiryYear} onChange={(e) => setExpiryYear(e.target.value.replace(/\D/g, '').slice(0, 2))} placeholder="YY" inputMode="numeric" autoComplete="cc-exp-year" maxLength={2} className={`${inputCls} text-center`} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm font-medium text-foreground">CVV</Label>
+                        <Input type="password" value={cvv} onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="•••" inputMode="numeric" autoComplete="cc-csc" maxLength={4} className={`${inputCls} text-center`} />
+                      </div>
+                    </div>
+                    {expiryError && <p className="text-xs text-destructive">{expiryError}</p>}
+                    {cvvError && <p className="text-xs text-destructive">{cvvError}</p>}
+                    <p className="text-xs text-muted-foreground">Only PhonixPay cards with enough funds are accepted. The amount is taken from the card in its owner's city currency.</p>
+                  </div>
+
+                  <HapticButton onClick={handleCardPay} disabled={processing} className="w-full h-14 text-base font-semibold rounded-2xl shadow-md transition-all active:scale-[0.99]" style={payButtonStyle}>
+                    {processing ? <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" /> : <><Lock className="w-4 h-4 mr-2" />Pay {fmtCrs(payment.amount)} CRS</>}
+                  </HapticButton>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-1">
+                    <h3 className="font-semibold text-foreground text-lg">Sign in to PhonixPay</h3>
+                    <p className="text-sm text-muted-foreground">The amount is paid from your account balance, converted from CRS to your city currency.</p>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-foreground">Username</Label>
+                      <Input value={phonixUsername} onChange={(e) => setPhonixUsername(e.target.value)} placeholder="Your PhonixPay username" autoComplete="username" className={inputCls} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-foreground">Password</Label>
+                      <Input type="password" value={phonixPassword} onChange={(e) => setPhonixPassword(e.target.value)} placeholder="Your password" autoComplete="current-password" className={inputCls} />
+                    </div>
+                  </div>
+                  <HapticButton onClick={handlePhonixPay} disabled={processing || !phonixUsername.trim() || !phonixPassword.trim()} className="w-full h-14 text-base font-semibold rounded-2xl shadow-md transition-all active:scale-[0.99]" style={payButtonStyle}>
+                    {processing ? <div className="animate-spin w-5 h-5 border-2 border-current border-t-transparent rounded-full" /> : `Pay ${fmtCrs(payment.amount)} CRS`}
+                  </HapticButton>
+                </>
+              )}
             </div>
-          </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" /> Encrypted payment</span>
+              <span className="flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" /> Verified by PhonixPay</span>
+            </div>
+          </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

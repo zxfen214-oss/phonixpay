@@ -346,9 +346,9 @@ const CheckoutPay = () => {
     }
   };
 
-  const formatPrice = (price: number, currency: string) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(price);
-  };
+  // All checkouts are priced in CRS (global currency).
+  const formatPrice = (price: number, _currency?: string) =>
+    `₡${Number(price || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   if (loading) {
     return (
@@ -373,7 +373,7 @@ const CheckoutPay = () => {
   }
 
   const price = resolveCheckoutAmount(checkout);
-  const currency = checkout ? checkout.currency : 'USD';
+  const currency = 'CRS';
   const billingInterval = checkout?.category === 'Subscriptions'
     ? getSubscriptionIntervalLabel(checkout?.billing_frequency)
     : null;
