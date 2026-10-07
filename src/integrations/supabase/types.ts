@@ -186,56 +186,117 @@ export type Database = {
           },
         ]
       }
+      card_products: {
+        Row: {
+          benefits: string
+          cashback_percent: number
+          discount_percent: number
+          id: string
+          is_active: boolean
+          name: string
+          network: string
+          price_usd: number
+          region: string
+        }
+        Insert: {
+          benefits?: string
+          cashback_percent?: number
+          discount_percent?: number
+          id: string
+          is_active?: boolean
+          name: string
+          network?: string
+          price_usd?: number
+          region: string
+        }
+        Update: {
+          benefits?: string
+          cashback_percent?: number
+          discount_percent?: number
+          id?: string
+          is_active?: boolean
+          name?: string
+          network?: string
+          price_usd?: number
+          region?: string
+        }
+        Relationships: []
+      }
       cards: {
         Row: {
           balance: number
           card_number: string
           cardholder_name: string
+          cashback_crs: number
           color: string
           created_at: string
           cvv: string
+          discounted_crs: number
           expiry_month: string
           expiry_year: string
           id: string
           is_active: boolean
           is_imported: boolean
+          last_spent_at: string | null
           nickname: string | null
+          payments_count: number
+          product_id: string | null
           profile_id: string
+          spent_crs: number
           type: string
         }
         Insert: {
           balance?: number
           card_number: string
           cardholder_name: string
+          cashback_crs?: number
           color: string
           created_at?: string
           cvv: string
+          discounted_crs?: number
           expiry_month: string
           expiry_year: string
           id?: string
           is_active?: boolean
           is_imported?: boolean
+          last_spent_at?: string | null
           nickname?: string | null
+          payments_count?: number
+          product_id?: string | null
           profile_id: string
+          spent_crs?: number
           type: string
         }
         Update: {
           balance?: number
           card_number?: string
           cardholder_name?: string
+          cashback_crs?: number
           color?: string
           created_at?: string
           cvv?: string
+          discounted_crs?: number
           expiry_month?: string
           expiry_year?: string
           id?: string
           is_active?: boolean
           is_imported?: boolean
+          last_spent_at?: string | null
           nickname?: string | null
+          payments_count?: number
+          product_id?: string | null
           profile_id?: string
+          spent_crs?: number
           type?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cards_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "card_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cards_profile_id_fkey"
             columns: ["profile_id"]
@@ -945,12 +1006,69 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      card_currency_rate: { Args: { club: string }; Returns: number }
+      charge_card_atomic: {
+        Args: {
+          p_amount_crs: number
+          p_card_number: string
+          p_cvv: string
+          p_description: string
+          p_merchant_id: string
+          p_month: string
+          p_reference: string
+          p_year: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      purchase_regional_card: {
+        Args: { p_password: string; p_product_id: string; p_profile_id: string }
+        Returns: {
+          balance: number
+          card_number: string
+          cardholder_name: string
+          cashback_crs: number
+          color: string
+          created_at: string
+          cvv: string
+          discounted_crs: number
+          expiry_month: string
+          expiry_year: string
+          id: string
+          is_active: boolean
+          is_imported: boolean
+          last_spent_at: string | null
+          nickname: string | null
+          payments_count: number
+          product_id: string | null
+          profile_id: string
+          spent_crs: number
+          type: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "cards"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      update_card_product: {
+        Args: {
+          p_active: boolean
+          p_benefits: string
+          p_cashback: number
+          p_discount: number
+          p_id: string
+          p_password: string
+          p_profile_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

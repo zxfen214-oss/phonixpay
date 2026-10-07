@@ -126,6 +126,12 @@ export function parseBankApiKey(rawKey: string): ParsedBankKey | null {
 }
 
 export interface Card {
+  product_id?: string | null;
+  spent_crs?: number;
+  cashback_crs?: number;
+  discounted_crs?: number;
+  payments_count?: number;
+  last_spent_at?: string | null;
   id: string;
   profile_id: string;
   type: string;

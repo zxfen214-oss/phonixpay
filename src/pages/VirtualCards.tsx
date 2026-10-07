@@ -1,4 +1,8 @@
 import { useState, useEffect } from 'react';
+import { RegionalCardPicker } from '@/components/RegionalCardPicker';
+import { WalletCardFace } from '@/components/WalletCardFace';
+import { CardSpendingStats } from '@/components/CardSpendingStats';
+import { fetchCardProducts, type CardProduct } from '@/lib/regionalCards';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Plus, CreditCard, Eye, EyeOff, Copy, Trash2, Check, Download, Pencil, Palette, Building2, Key, ShoppingBag, Link, ExternalLink, AlertCircle, Snowflake, QrCode, ArrowDownToLine, ArrowUpFromLine, Wallet, Calendar } from 'lucide-react';
 import { CheckoutDesignEditor, blocksToHtml, htmlToBlocks, type DesignBlock } from '@/components/CheckoutDesignEditor';
@@ -70,6 +74,9 @@ const VirtualCards = () => {
   const [moveBusy, setMoveBusy] = useState(false);
   const [freezingAll, setFreezingAll] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showRegionalPicker, setShowRegionalPicker] = useState(false);
+  const [cardProducts, setCardProducts] = useState<CardProduct[]>([]);
+  useEffect(() => { fetchCardProducts().then(setCardProducts).catch(() => toast.error('Could not load card benefits')); }, []);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showCreateBankModal, setShowCreateBankModal] = useState(false);
   const [showCreateCheckoutModal, setShowCreateCheckoutModal] = useState(false);
@@ -736,7 +743,7 @@ const VirtualCards = () => {
                 <HapticButton 
                   variant="ghost" 
                   size="icon" 
-                  onClick={() => setShowCreateModal(true)} 
+                  onClick={() => setShowRegionalPicker(true)} 
                   className="rounded-full"
                 >
                   <Plus className="w-5 h-5" />
@@ -815,7 +822,7 @@ const VirtualCards = () => {
                 <div className="flex flex-col gap-3 max-w-xs mx-auto">
                   <HapticButton 
                     className="gradient-primary rounded-xl px-6 h-12"
-                    onClick={() => setShowCreateModal(true)}
+                    onClick={() => setShowRegionalPicker(true)}
                   >
                     <Plus className="w-5 h-5 mr-2" />
                     Create Card
@@ -832,11 +839,7 @@ const VirtualCards = () => {
               </div>
             ) : (
               <div className={stacked ? 'pb-2' : 'space-y-6'}>
-                {stacked && (
-                  <p className="text-xs text-muted-foreground text-center mb-3">
-                    Tap a card to open it
-                  </p>
-                )}
+
                 {cards.map((card, index) => {
                   const isRevealed = revealedCards.has(card.id);
                   const isAmex = card.type === 'amex';
@@ -859,146 +862,11 @@ const VirtualCards = () => {
                       }}
                     >
 
-                      {/* Card Visual */}
-                      <div className={`relative rounded-2xl p-6 bg-gradient-to-br ${card.color} text-white shadow-xl overflow-hidden ${!card.is_active ? 'opacity-60 grayscale' : ''}`}>
-                        {/* Frozen overlay */}
-                        {!card.is_active && (
-                          <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/20 backdrop-blur-[1px] rounded-2xl">
-                            <div className="flex items-center gap-2 bg-black/40 px-4 py-2 rounded-full">
-                              <Snowflake className="w-5 h-5 text-blue-200" />
-                              <span className="text-sm font-semibold text-white">Frozen</span>
-                            </div>
-                          </div>
-                        )}
-                        {/* Background Pattern */}
-                        <div className="absolute inset-0 opacity-10">
-                          <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full border-4 border-white" />
-                          <div className="absolute -right-4 -top-4 w-24 h-24 rounded-full border-4 border-white" />
-                        </div>
-                        
-                        <div className="relative space-y-6">
-                          {/* Card Header */}
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <p className="text-xs opacity-75 uppercase tracking-wider">
-                                {isAmex ? 'American Express' : 'PhonixPay'}
-                              </p>
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-medium">
-                                  {card.nickname || getCardTypeLabel(card.type)}
-                                </p>
-                                <HapticButton 
-                                  variant="ghost" 
-                                  size="icon"
-                                  className="text-white hover:bg-white/20 rounded-full h-6 w-6"
-                                  onClick={() => openNicknameModal(card)}
-                                >
-                                  <Pencil className="w-3 h-3" />
-                                </HapticButton>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              {!isAmex && (
-                                <HapticButton 
-                                  variant="ghost" 
-                                  size="icon"
-                                  className="text-white hover:bg-white/20 rounded-full h-8 w-8"
-                                  onClick={() => setShowColorModal(card.id)}
-                                >
-                                  <Palette className="w-4 h-4" />
-                                </HapticButton>
-                              )}
-                              <HapticButton 
-                                variant="ghost" 
-                                size="icon"
-                                className="text-white hover:bg-white/20 rounded-full h-8 w-8"
-                                onClick={() => toggleReveal(card.id)}
-                              >
-                                {isRevealed ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                              </HapticButton>
-                              <HapticButton 
-                                variant="ghost" 
-                                size="icon"
-                                className="text-white hover:bg-white/20 rounded-full h-8 w-8"
-                                onClick={() => setDeleteCardId(card.id)}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </HapticButton>
-                            </div>
-                          </div>
-
-                          {/* Card Number */}
-                          <div 
-                            className="flex items-center gap-2 cursor-pointer group"
-                            onClick={() => isRevealed && copyToClipboard(card.card_number, `num_${card.id}`)}
-                          >
-                            <p className="text-xl font-mono tracking-wider">
-                              {formatCardNumber(card.card_number, isRevealed, isAmex)}
-                            </p>
-                            {isRevealed && (
-                              copiedField === `num_${card.id}` ? (
-                                <Check className="w-4 h-4 text-green-300" />
-                              ) : (
-                                <Copy className="w-4 h-4 opacity-0 group-hover:opacity-75 transition-opacity" />
-                              )
-                            )}
-                          </div>
-
-                          {/* Card Footer */}
-                          <div className="flex items-end justify-between">
-                            <div>
-                              <p className="text-xs opacity-75 uppercase">Card Holder</p>
-                              <p className="font-medium">{card.cardholder_name}</p>
-                            </div>
-                            <div className="flex gap-6 items-end">
-                              <div>
-                                <p className="text-xs opacity-75 uppercase">Expires</p>
-                                <p className="font-medium font-mono">{card.expiry_month}/{card.expiry_year}</p>
-                              </div>
-                              <div 
-                                className="cursor-pointer group"
-                                onClick={() => isRevealed && copyToClipboard(card.cvv, `cvv_${card.id}`)}
-                              >
-                                <p className="text-xs opacity-75 uppercase">{isAmex ? 'CID' : 'CVV'}</p>
-                                <div className="flex items-center gap-1">
-                                  <p className="font-medium font-mono">
-                                    {isRevealed ? card.cvv : (isAmex ? '••••' : '•••')}
-                                  </p>
-                                  {isRevealed && (
-                                    copiedField === `cvv_${card.id}` ? (
-                                      <Check className="w-3 h-3 text-green-300" />
-                                    ) : (
-                                      <Copy className="w-3 h-3 opacity-50 group-hover:opacity-100 transition-opacity" />
-                                    )
-                                  )}
-                                </div>
-                              </div>
-                              {/* Card Network Logo */}
-                              {isAmex ? (
-                                <div className="text-right">
-                                  <span className="text-xs font-bold tracking-widest opacity-90">AMEX</span>
-                                </div>
-                              ) : (card.type.includes('visa') || card.type === 'credit') ? (
-                                <div className="flex flex-col items-end">
-                                  <span className="text-[10px] opacity-60 uppercase">Visa</span>
-                                  <span className="text-lg font-bold italic tracking-tight leading-none">VISA</span>
-                                </div>
-                              ) : (
-                                <div className="flex flex-col items-end">
-                                  <span className="text-[10px] opacity-60 uppercase">Mastercard</span>
-                                  <div className="flex -space-x-1.5">
-                                    <div className="w-5 h-5 rounded-full bg-red-500 opacity-90" />
-                                    <div className="w-5 h-5 rounded-full bg-yellow-400 opacity-80" />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      <WalletCardFace card={card} revealed={isRevealed} onReveal={() => toggleReveal(card.id)} onEdit={() => openNicknameModal(card)} onDelete={() => setDeleteCardId(card.id)} onCopy={(value) => copyToClipboard(value, `num_${card.id}`)} />
 
                       {isOpen && (
                       <>
+                      {card.product_id && (() => { const product = cardProducts.find(p => p.id === card.product_id); return product ? <div className="mt-4 space-y-1"><h3 className="font-semibold">{card.nickname || product.name}</h3><p className="text-xs text-muted-foreground">{product.cashback_percent}% cashback · {product.discount_percent}% per payment off</p>{product.benefits && <p className="text-xs text-muted-foreground whitespace-pre-line">{product.benefits}</p>}</div> : null; })()}
                       {/* Card Details & Freeze Toggle */}
                       <div className="mt-3 px-2 flex items-center justify-between animate-fade-in">
 
@@ -1055,6 +923,7 @@ const VirtualCards = () => {
                           </HapticButton>
                         </div>
                       </div>
+                      <CardSpendingStats card={card} />
                       </>
                       )}
                     </div>
@@ -1067,7 +936,7 @@ const VirtualCards = () => {
                   <HapticButton 
                     variant="outline"
                     className="flex-1 h-14 rounded-2xl glass-card border-dashed"
-                    onClick={() => setShowCreateModal(true)}
+                    onClick={() => setShowRegionalPicker(true)}
                   >
                     <Plus className="w-5 h-5 mr-2" />
                     Create
@@ -1532,6 +1401,7 @@ const VirtualCards = () => {
         </div>
       )}
 
+      <RegionalCardPicker open={showRegionalPicker} onClose={() => setShowRegionalPicker(false)} onPurchased={() => { if (profileId) loadCards(profileId); }} onDefault={() => { setShowRegionalPicker(false); setShowCreateModal(true); }} profileId={profileId} clubName={clubName} balance={accountBalance} />
       {/* Create Card Modal */}
       {showCreateModal && (
         <div 

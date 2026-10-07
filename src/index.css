@@ -566,3 +566,10 @@
   #qr-reader__scan_region { background: transparent !important; }
   #qr-reader__dashboard { display: none !important; }
 }
+
+/* Wallet artwork and reveal surfaces share semantic tokens. */
+:root { --wallet-ink: 0 0% 100%; --wallet-surface: 0 0% 8%; }
+.wallet-card-face { position: relative; width: 100%; aspect-ratio: 1557 / 1010; border-radius: 1rem; overflow: hidden; background: hsl(var(--muted)); box-shadow: 0 12px 32px hsl(var(--glass-shadow)); }
+.wallet-card-default { color: hsl(var(--wallet-ink)); background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent-h) 65% 16%)); }
+.wallet-card-default::after { content: ''; position: absolute; inset: 30% -15% -35% 20%; border: 28px solid hsl(var(--wallet-ink) / .08); border-radius: 45%; transform: rotate(-20deg); }
+.wallet-card-controls, .wallet-card-details { background: hsl(var(--background) / .95); color: hsl(var(--foreground)); backdrop-filter: blur(16px); border: 1px solid hsl(var(--border)); }

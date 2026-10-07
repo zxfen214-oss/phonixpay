@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { AdminCardProducts } from '@/components/AdminCardProducts';
 import { useNavigate } from 'react-router-dom';
 import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, Ticket, BarChart3, Plus, Trash2, Clock, Edit, Calendar, Building2, Wallet, Globe, CreditCard, ArrowLeftRight } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
@@ -473,6 +474,7 @@ const Admin = () => {
           <TabsList className="w-full flex-wrap h-auto">
             <TabsTrigger value="users" className="flex-1">Users</TabsTrigger>
             <TabsTrigger value="banks" className="flex-1">Banks</TabsTrigger>
+            <TabsTrigger value="card-products" className="flex-1">Cards</TabsTrigger>
             <TabsTrigger value="stocks" className="flex-1">Stocks</TabsTrigger>
             <TabsTrigger value="regions" className="flex-1">Regions</TabsTrigger>
             <TabsTrigger value="tariffs" className="flex-1">Tariffs</TabsTrigger>
@@ -480,6 +482,7 @@ const Admin = () => {
             <TabsTrigger value="transactions" className="flex-1">Transactions</TabsTrigger>
           </TabsList>
 
+          <TabsContent value="card-products"><AdminCardProducts /></TabsContent>
           {/* Users Tab */}
           <TabsContent value="users" className="space-y-4">
             <div className="relative animate-fade-in-up" style={{ animationDelay: '0.15s' }}>

@@ -301,6 +301,7 @@ const CheckoutPay = () => {
       .single();
 
     const charge = await chargePhonixCard({
+      checkoutId: checkout.id,
       cardNumber: cleanedCard,
       expiryMonth,
       expiryYear,
