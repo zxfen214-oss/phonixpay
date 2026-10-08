@@ -171,8 +171,34 @@ const Home = () => {
     return 'bg-success/10';
   };
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+  const thisMonth = items.filter((i) => new Date(i.created_at) >= monthStart);
+  const moneyIn = thisMonth.filter((i) => i.type !== 'sent').reduce((s, i) => s + Number(i.amount), 0);
+  const moneyOut = thisMonth.filter((i) => i.type === 'sent').reduce((s, i) => s + Number(i.amount), 0);
+  const cur = currencyForClub(user.clubName);
+  const copyUsername = async () => {
+    try { await navigator.clipboard.writeText(`@${user.username}`); toast.success('Username copied'); } catch { toast.error('Could not copy'); }
+  };
+  const quickLinks = [
+    { label: 'Cards', to: '/virtual-cards' },
+    { label: 'Exchange', to: '/exchange' },
+    { label: 'Stocks', to: '/stocks' },
+    { label: 'Bills', to: '/bills' },
+  ];
+
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-5">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-muted-foreground">{greeting},</p>
+          <h1 className="text-2xl font-bold text-foreground">{user.username}</h1>
+        </div>
+        <button onClick={copyUsername} className="text-xs font-semibold rounded-full border border-border bg-card px-3 py-1.5 text-foreground hover:bg-muted transition-colors">
+          Copy @{user.username}
+        </button>
+      </div>
       {/* Balance Card */}
       <div className="relative overflow-hidden gradient-primary text-white rounded-2xl p-5 md:p-6 animate-balance-in shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.55),0_0_0_1px_hsl(var(--primary)/0.25)]">
         <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-transparent pointer-events-none" />
@@ -234,6 +260,25 @@ const Home = () => {
             <ArrowDownLeft className="w-4 h-4" />
             Receive
           </HapticButton>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2">
+        {quickLinks.map((q) => (
+          <button key={q.to} onClick={() => navigate(q.to)} className="rounded-2xl border border-border bg-card py-3 text-sm font-semibold text-foreground hover:bg-muted transition-colors">
+            {q.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <p className="text-xs text-muted-foreground">Money in this month</p>
+          <p className="text-lg font-bold text-success tabular-nums break-all">{hideBalance ? '••••' : `${cur.symbol}${formatCurrencyAmount(moneyIn)}`}</p>
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <p className="text-xs text-muted-foreground">Money out this month</p>
+          <p className="text-lg font-bold text-destructive tabular-nums break-all">{hideBalance ? '••••' : `${cur.symbol}${formatCurrencyAmount(moneyOut)}`}</p>
         </div>
       </div>
 
