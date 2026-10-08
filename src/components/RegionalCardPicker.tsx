@@ -15,6 +15,7 @@ export function RegionalCardPicker({ open, onClose, onPurchased, onDefault, prof
   const [selected, setSelected] = useState<CardProduct | null>(null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [affordable, setAffordable] = useState(false);
   useEffect(() => { if (open) { fetchCardProducts().then(setProducts).catch(() => toast.error('Could not load cards')); setSelected(null); setPassword(''); } }, [open]);
   const currency = currencyForClub(clubName);
   const price = (p: CardProduct) => Math.round(convertCurrency(p.price_usd, CRS_CURRENCY, currency) * 100) / 100;
@@ -28,9 +29,10 @@ export function RegionalCardPicker({ open, onClose, onPurchased, onDefault, prof
   }
   return <Dialog open={open} onOpenChange={(v) => { if (!busy && !v) onClose(); }}><DialogContent className="max-w-3xl">
     <DialogHeader><DialogTitle className="text-2xl">Choose your card</DialogTitle><DialogDescription>{formatWithCurrency(balance, currency)} available</DialogDescription></DialogHeader>
-    <Select value={region} onValueChange={setRegion}><SelectTrigger aria-label="Card region"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All regions</SelectItem>{products.map(p => <SelectItem key={p.id} value={p.region}>{p.region}</SelectItem>)}</SelectContent></Select>
+    <Select value={region} onValueChange={setRegion}><SelectTrigger aria-label="Card region"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All regions</SelectItem>{[...new Set(products.map(p => p.region))].map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent></Select>
+    <label className="flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Only show cards I can afford</label>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-      {products.filter(p => p.is_active && (region === 'all' || p.region === region)).map(p => <div key={p.id} className={`rounded-2xl border p-3 space-y-3 ${selected?.id === p.id ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
+      {products.filter(p => p.is_active && (region === 'all' || p.region === region) && (!affordable || balance >= price(p))).map(p => <div key={p.id} className={`rounded-2xl border p-3 space-y-3 ${selected?.id === p.id ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
         <img src={CARD_ART[p.id]} alt={p.name} className="w-full aspect-[1557/1010] object-contain rounded-xl bg-muted" />
         <div><p className="text-xs text-muted-foreground">{p.region} · {p.network.toUpperCase()}</p><h3 className="font-semibold">{p.name}</h3></div>
         <div className="flex gap-4 text-xs"><span>{p.cashback_percent}% cashback</span><span>{p.discount_percent}% per payment off</span></div>
