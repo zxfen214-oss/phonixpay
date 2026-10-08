@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CARD_ART, fetchCardProducts, type CardProduct } from '@/lib/regionalCards';
 import { supabase } from '@/integrations/supabase/client';
-import { currencyForClub, CRS_USD, CRS_CURRENCY, convertCurrency, formatWithCurrency } from '@/lib/currency';
+import { currencyForClub, CRS_CURRENCY, convertCurrency, formatWithCurrency } from '@/lib/currency';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
@@ -17,7 +17,7 @@ export function RegionalCardPicker({ open, onClose, onPurchased, onDefault, prof
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (open) { fetchCardProducts().then(setProducts).catch(() => toast.error('Could not load cards')); setSelected(null); setPassword(''); } }, [open]);
   const currency = currencyForClub(clubName);
-  const price = (p: CardProduct) => Math.round(convertCurrency(p.price_usd / CRS_USD, CRS_CURRENCY, currency) * 100) / 100;
+  const price = (p: CardProduct) => Math.round(convertCurrency(p.price_usd, CRS_CURRENCY, currency) * 100) / 100;
   async function purchase() {
     if (!profileId || !selected || busy) return;
     setBusy(true);
@@ -35,7 +35,7 @@ export function RegionalCardPicker({ open, onClose, onPurchased, onDefault, prof
         <div><p className="text-xs text-muted-foreground">{p.region} · {p.network.toUpperCase()}</p><h3 className="font-semibold">{p.name}</h3></div>
         <div className="flex gap-4 text-xs"><span>{p.cashback_percent}% cashback</span><span>{p.discount_percent}% per payment off</span></div>
         {p.benefits && <p className="text-xs text-muted-foreground whitespace-pre-line">{p.benefits}</p>}
-        <div><p className="font-bold">${p.price_usd} USD</p><p className="text-xs text-muted-foreground break-words">{formatWithCurrency(price(p), currency)}</p></div>
+        <div><p className="font-bold">₡{p.price_usd} CRS</p><p className="text-xs text-muted-foreground break-words">{formatWithCurrency(price(p), currency)}</p></div>
         <HapticButton className="w-full" variant={selected?.id === p.id ? 'default' : 'outline'} onClick={() => { setSelected(p); setPassword(''); }}>{selected?.id === p.id ? 'Selected' : 'Select card'}</HapticButton>
       </div>)}
     </div>

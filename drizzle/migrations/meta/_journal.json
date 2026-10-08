@@ -15,6 +15,13 @@
       "when": 1791381237074,
       "tag": "0001_regional_card_catalog_and_atomic_spending",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791480001853,
+      "tag": "0002_card_prices_in_crs",
+      "breakpoints": true
     }
   ]
 }
