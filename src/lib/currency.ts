@@ -82,6 +82,16 @@ export const findCurrency = (code: string): ClubCurrency =>
 
 export const ALL_CURRENCIES: ClubCurrency[] = [...CLUB_CURRENCIES, CRS_CURRENCY];
 
+/** Preference value meaning "use my club's currency (CRS if the club has none)". */
+export const AUTO_CURRENCY = 'AUTO';
+
+/** Effective currency for a profile: an explicit preference wins, otherwise AUTO. */
+export const currencyForProfile = (
+  club?: string | null,
+  preferred?: string | null
+): ClubCurrency =>
+  preferred && preferred !== AUTO_CURRENCY ? findCurrency(preferred) : currencyForClub(club);
+
 /** Nicely formatted number with commas and sensible decimals. */
 export const formatCurrencyAmount = (value: number): string => {
   if (!isFinite(value)) return '0';
@@ -132,9 +142,12 @@ const sameRegion = (a?: string | null, b?: string | null) =>
 export const computeTransferTaxes = (
   amount: number,
   senderClub?: string | null,
-  recipientClub?: string | null
+  recipientClub?: string | null,
+  senderCurrencyCode?: string | null
 ): TransferTaxes => {
-  const senderCurrency = currencyForClub(senderClub);
+  const senderCurrency = senderCurrencyCode
+    ? findCurrency(senderCurrencyCode)
+    : currencyForClub(senderClub);
   const recipientCurrency = currencyForClub(recipientClub);
   const domestic = sameRegion(senderClub, recipientClub);
 

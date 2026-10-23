@@ -22,6 +22,13 @@
       "when": 1791480001853,
       "tag": "0002_card_prices_in_crs",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792775827083,
+      "tag": "0003_loans_credit_preferred_currency_uncapped_balances",
+      "breakpoints": true
     }
   ]
 }

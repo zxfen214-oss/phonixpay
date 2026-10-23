@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.1"
   }
   public: {
     Tables: {
@@ -557,6 +557,50 @@ export type Database = {
           },
         ]
       }
+      loans: {
+        Row: {
+          amount_crs: number
+          amount_local: number
+          created_at: string
+          credit_score_at_issue: number
+          id: string
+          profile_id: string
+          repaid_at: string | null
+          repaid_crs: number
+          status: string
+        }
+        Insert: {
+          amount_crs: number
+          amount_local: number
+          created_at?: string
+          credit_score_at_issue?: number
+          id?: string
+          profile_id: string
+          repaid_at?: string | null
+          repaid_crs?: number
+          status?: string
+        }
+        Update: {
+          amount_crs?: number
+          amount_local?: number
+          created_at?: string
+          credit_score_at_issue?: number
+          id?: string
+          profile_id?: string
+          repaid_at?: string | null
+          repaid_crs?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "loans_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_type: string
@@ -568,6 +612,7 @@ export type Database = {
           id: string
           passcode: string | null
           password: string | null
+          preferred_currency: string
           roblox_user_id: number | null
           roblox_username: string | null
           salary_amount: number
@@ -587,6 +632,7 @@ export type Database = {
           id?: string
           passcode?: string | null
           password?: string | null
+          preferred_currency?: string
           roblox_user_id?: number | null
           roblox_username?: string | null
           salary_amount?: number
@@ -606,6 +652,7 @@ export type Database = {
           id?: string
           passcode?: string | null
           password?: string | null
+          preferred_currency?: string
           roblox_user_id?: number | null
           roblox_username?: string | null
           salary_amount?: number
@@ -1020,6 +1067,7 @@ export type Database = {
         }
         Returns: Json
       }
+      credit_snapshot: { Args: { p_profile_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1057,6 +1105,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      repay_loan: {
+        Args: { p_amount_crs: number; p_loan_id: string; p_profile_id: string }
+        Returns: Json
+      }
+      request_loan: {
+        Args: { p_amount_crs: number; p_profile_id: string }
+        Returns: Json
       }
       update_card_product: {
         Args: {
