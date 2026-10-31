@@ -9,10 +9,16 @@ import { HapticButton } from '@/components/HapticButton';
 import { formatBalance } from '@/lib/balanceUtils';
 import {
   currencyForClub,
+  currencyForProfile,
   formatCurrencyAmount,
   formatWithCurrency,
+  formatWithSymbol,
   convertCurrency,
   computeTransferTaxes,
+  exchangeRate,
+  findCurrency,
+  ALL_CURRENCIES,
+  AUTO_CURRENCY,
   CRS_CURRENCY,
   TAX_ACCOUNT_USERNAME,
   type ClubCurrency,
@@ -23,8 +29,8 @@ import VerificationSelector from '@/components/VerificationSelector';
 import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
-import { checkBalanceCap } from '@/lib/accounts';
 import { fetchTariffs, getTariffRate, tariffRate, type TariffMap } from '@/lib/tariffs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -65,7 +71,11 @@ const Transfer = () => {
   const [hidePrivate, setHidePrivate] = useState(false);
   const taxInfoRef = useRef<TaxInfo | null>(null);
   const [recipientClub, setRecipientClub] = useState<string | null>(null);
+  const [recipientPreferred, setRecipientPreferred] = useState<string | null>(null);
+  const [sendCurrencyCode, setSendCurrencyCode] = useState<string>(CRS_CURRENCY.code);
   const [tariffs, setTariffs] = useState<TariffMap>({});
+
+  const sendCurrency = findCurrency(sendCurrencyCode);
 
   useEffect(() => {
     fetchTariffs().then(({ map }) => setTariffs(map));
@@ -84,14 +94,17 @@ const Transfer = () => {
       if (userData.profileId) {
         const { data } = await supabase
           .from('profiles')
-          .select('balance')
+          .select('balance, preferred_currency')
           .eq('id', userData.profileId)
           .maybeSingle();
         if (data) {
           userData.balance = data.balance;
+          userData.preferredCurrency = (data as any).preferred_currency ?? 'AUTO';
         }
       }
       setUser(userData);
+      // Default to the sender's preferred currency (their club currency when AUTO).
+      setSendCurrencyCode(currencyForProfile(userData.clubName, userData.preferredCurrency).code);
     };
     loadBalance();
 
@@ -122,10 +135,11 @@ const Transfer = () => {
     setRecipientStatus('checking');
     const { data } = await supabase
       .from('profiles')
-      .select('username, club_name')
+      .select('username, club_name, preferred_currency')
       .ilike('username', username.trim())
       .maybeSingle();
     setRecipientClub((data as any)?.club_name ?? null);
+    setRecipientPreferred((data as any)?.preferred_currency ?? 'AUTO');
     setRecipientStatus(data ? 'found' : 'not_found');
   };
 
@@ -146,7 +160,10 @@ const Transfer = () => {
   };
 
   const numericAmount = getNumericValue(formData.amount);
-  const insufficientFunds = numericAmount > 0 && user && numericAmount > (user.balance ?? 0);
+  const availableInSendCurrency = user
+    ? Number(user.balance ?? 0) * exchangeRate(currencyForProfile(user.clubName, user.preferredCurrency), sendCurrency)
+    : 0;
+  const insufficientFunds = numericAmount > 0 && user && numericAmount > availableInSendCurrency;
   const isFormValid = formData.recipient && numericAmount > 0 && recipientStatus === 'found' && !insufficientFunds;
 
   const handleSubmit = () => {
@@ -167,13 +184,13 @@ const Transfer = () => {
     // Look up both sender and recipient profiles
     const { data: senderProfile } = await supabase
       .from('profiles')
-      .select('id, username, balance, club_name')
+      .select('id, username, balance, club_name, preferred_currency')
       .ilike('username', user.username)
       .maybeSingle();
 
     const { data: recipientProfile } = await supabase
       .from('profiles')
-      .select('id, username, balance, club_name')
+      .select('id, username, balance, club_name, preferred_currency')
       .ilike('username', formData.recipient.trim())
       .maybeSingle();
 
@@ -183,23 +200,33 @@ const Transfer = () => {
       .ilike('username', TAX_ACCOUNT_USERNAME)
       .maybeSingle();
 
-    let debited = amount;
+    let debited = 0;
 
     if (senderProfile && recipientProfile) {
-      const senderCurrency = currencyForClub((senderProfile as any).club_name);
-      const recipientCurrency = currencyForClub((recipientProfile as any).club_name);
+      // The stored balance is always in the sender's club currency; the amount
+      // typed is in whichever currency the sender picked.
+      const senderClubCurrency = currencyForProfile(
+        (senderProfile as any).club_name,
+        (senderProfile as any).preferred_currency ?? 'AUTO'
+      );
+      // What the recipient actually receives: their preferred currency.
+      const recipientCurrency = currencyForProfile(
+        (recipientProfile as any).club_name,
+        (recipientProfile as any).preferred_currency ?? 'AUTO'
+      );
 
       // All fees (PhonixPay tax + conversion fee + service fee) come off the
       // amount, the rest routes through CRS to the recipient.
       const taxes = computeTransferTaxes(
         amount,
         (senderProfile as any).club_name,
-        (recipientProfile as any).club_name
+        (recipientProfile as any).club_name,
+        sendCurrency.code
       );
       const taxAmount = taxes.total;
       const netAmount = taxes.net;
       const crsAmount = taxes.crs;
-      const credited = taxes.credited;
+      const credited = round2(convertCurrency(crsAmount, CRS_CURRENCY, recipientCurrency));
 
       // Club-to-club tariff: the recipient's club charges the sender's club, so the
       // sender pays this extra on top of the amount.
@@ -209,10 +236,12 @@ const Transfer = () => {
       );
       const tariffAmount = round2(amount * tariff);
       const totalDebit = round2(amount + tariffAmount);
-      debited = totalDebit;
+      // Convert the full debit (amount + tariff) into the balance currency.
+      const debitedLocal = round2(convertCurrency(totalDebit, sendCurrency, senderClubCurrency));
+      debited = debitedLocal;
 
       // Re-check balance at transfer time to prevent overdraft
-      if (senderProfile.balance < totalDebit) {
+      if (Number(senderProfile.balance) < debitedLocal) {
         const { toast } = await import('sonner');
         toast.error('Insufficient funds');
         setPhase('form');
@@ -221,32 +250,23 @@ const Transfer = () => {
         return;
       }
 
-      // Enforce the recipient's CRS-based account cap in their domestic currency.
-      const capCheck = await checkBalanceCap(recipientProfile.id, credited);
-      if (capCheck.ok === false) {
-        const { toast } = await import('sonner');
-        toast.error(`Recipient cannot receive this amount. ${capCheck.error}`);
-        setPhase('form');
-        return;
-      }
-
-      // Deduct from sender balance (amount + tariff)
+      // Deduct from sender balance (amount + tariff, in the balance currency)
       await supabase
         .from('profiles')
-        .update({ balance: senderProfile.balance - totalDebit })
+        .update({ balance: Number(senderProfile.balance) - debitedLocal })
         .eq('id', senderProfile.id);
 
-      // Add to receiver balance (converted through CRS, after tax)
+      // Add to receiver balance (converted through CRS, after tax, in their preferred currency)
       await supabase
         .from('profiles')
         .update({ balance: Number(recipientProfile.balance) + credited })
         .eq('id', recipientProfile.id);
 
-      // Record sent transaction for sender
+      // Record sent transaction for sender (in their balance currency)
       await supabase.from('transactions').insert({
         profile_id: senderProfile.id,
         type: 'sent',
-        amount,
+        amount: debitedLocal,
         recipient_username: recipientProfile.username,
         sender_username: senderProfile.username,
         transaction_id: transactionId,
@@ -266,7 +286,7 @@ const Transfer = () => {
       const treasuryAmount = round2(taxAmount + tariffAmount);
       if (taxProfile && treasuryAmount > 0 && taxProfile.id !== senderProfile.id) {
         const taxCurrency = currencyForClub((taxProfile as any).club_name);
-        const taxCredit = round2(convertCurrency(treasuryAmount, senderCurrency, taxCurrency));
+        const taxCredit = round2(convertCurrency(treasuryAmount, sendCurrency, taxCurrency));
         await supabase
           .from('profiles')
           .update({ balance: Number(taxProfile.balance) + taxCredit })
