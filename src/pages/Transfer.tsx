@@ -9,10 +9,16 @@ import { HapticButton } from '@/components/HapticButton';
 import { formatBalance } from '@/lib/balanceUtils';
 import {
   currencyForClub,
+  currencyForProfile,
   formatCurrencyAmount,
   formatWithCurrency,
+  formatWithSymbol,
   convertCurrency,
   computeTransferTaxes,
+  exchangeRate,
+  findCurrency,
+  ALL_CURRENCIES,
+  AUTO_CURRENCY,
   CRS_CURRENCY,
   TAX_ACCOUNT_USERNAME,
   type ClubCurrency,
@@ -23,8 +29,8 @@ import VerificationSelector from '@/components/VerificationSelector';
 import QRScanner from '@/components/QRScanner';
 import html2canvas from 'html2canvas';
 import { supabase } from '@/integrations/supabase/client';
-import { checkBalanceCap } from '@/lib/accounts';
 import { fetchTariffs, getTariffRate, tariffRate, type TariffMap } from '@/lib/tariffs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -65,7 +71,11 @@ const Transfer = () => {
   const [hidePrivate, setHidePrivate] = useState(false);
   const taxInfoRef = useRef<TaxInfo | null>(null);
   const [recipientClub, setRecipientClub] = useState<string | null>(null);
+  const [recipientPreferred, setRecipientPreferred] = useState<string | null>(null);
+  const [sendCurrencyCode, setSendCurrencyCode] = useState<string>(CRS_CURRENCY.code);
   const [tariffs, setTariffs] = useState<TariffMap>({});
+
+  const sendCurrency = findCurrency(sendCurrencyCode);
 
   useEffect(() => {
     fetchTariffs().then(({ map }) => setTariffs(map));
