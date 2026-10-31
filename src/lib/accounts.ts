@@ -5,9 +5,7 @@ import { CRS_CURRENCY, currencyForClub, exchangeRate, formatWithCurrency } from 
 export type AccountType = 'checking' | 'business';
 export type PayFrequency = 'daily' | 'weekly' | 'monthly';
 
-/** Maximum CRS a Business Account may hold in its main balance. */
-export const BUSINESS_MAX_BALANCE = 1_000_000;
-/** Maximum CRS a single card may hold. */
+/** Maximum CRS a single card may hold (account balances are uncapped). */
 export const CARD_MAX_BALANCE = 10_000_000;
 
 /** Convert a CRS-denominated limit into the balance currency used by a club. */
@@ -89,37 +87,6 @@ export function useAccountType() {
   }, []);
 
   return { accountType, isBusiness: accountType === 'business', loaded };
-}
-
-/** Max balance for a given account type (checking accounts are uncapped). */
-export function maxBalanceFor(type?: string | null): number {
-  return isBusinessAccount(type) ? BUSINESS_MAX_BALANCE : Number.POSITIVE_INFINITY;
-}
-
-/**
- * Check whether crediting `amount` to a profile would exceed its balance cap.
- */
-export async function checkBalanceCap(
-  profileId: string,
-  amount: number
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { data } = await supabase
-    .from('profiles')
-    .select('balance, account_type, club_name')
-    .eq('id', profileId)
-    .maybeSingle();
-  if (!data) return { ok: true };
-  const currency = currencyForClub((data as any).club_name);
-  const cap = isBusinessAccount((data as any).account_type)
-    ? crsLimitForClub(BUSINESS_MAX_BALANCE, (data as any).club_name)
-    : Number.POSITIVE_INFINITY;
-  if (Number(data.balance) + amount > cap) {
-    return {
-      ok: false,
-      error: `Business Accounts can hold a maximum of ${formatWithCurrency(cap, currency)}. Store extra funds on a card instead.`,
-    };
-  }
-  return { ok: true };
 }
 
 /* ---------------------------------- Cards --------------------------------- */
