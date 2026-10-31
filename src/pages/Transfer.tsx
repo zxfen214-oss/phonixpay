@@ -94,14 +94,17 @@ const Transfer = () => {
       if (userData.profileId) {
         const { data } = await supabase
           .from('profiles')
-          .select('balance')
+          .select('balance, preferred_currency')
           .eq('id', userData.profileId)
           .maybeSingle();
         if (data) {
           userData.balance = data.balance;
+          userData.preferredCurrency = (data as any).preferred_currency ?? 'AUTO';
         }
       }
       setUser(userData);
+      // Default to the sender's preferred currency (their club currency when AUTO).
+      setSendCurrencyCode(currencyForProfile(userData.clubName, userData.preferredCurrency).code);
     };
     loadBalance();
 
@@ -132,10 +135,11 @@ const Transfer = () => {
     setRecipientStatus('checking');
     const { data } = await supabase
       .from('profiles')
-      .select('username, club_name')
+      .select('username, club_name, preferred_currency')
       .ilike('username', username.trim())
       .maybeSingle();
     setRecipientClub((data as any)?.club_name ?? null);
+    setRecipientPreferred((data as any)?.preferred_currency ?? 'AUTO');
     setRecipientStatus(data ? 'found' : 'not_found');
   };
 
