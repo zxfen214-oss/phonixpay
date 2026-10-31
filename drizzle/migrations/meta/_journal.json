@@ -29,6 +29,13 @@
       "when": 1792775827083,
       "tag": "0003_loans_credit_preferred_currency_uncapped_balances",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793452772626,
+      "tag": "0004_loans_access_for_app_session",
+      "breakpoints": true
     }
   ]
 }
