@@ -139,7 +139,7 @@ export async function withdrawFromCard(
   if (!(amount > 0)) return { ok: false, error: 'Enter an amount greater than 0.' };
 
   const [{ data: profile }, { data: card }] = await Promise.all([
-    supabase.from('profiles').select('balance, username, account_type, club_name').eq('id', profileId).maybeSingle(),
+    supabase.from('profiles').select('balance, username, club_name').eq('id', profileId).maybeSingle(),
     supabase.from('cards').select('id, balance, nickname, type').eq('id', cardId).maybeSingle(),
   ]);
 
@@ -147,16 +147,7 @@ export async function withdrawFromCard(
   if (!card) return { ok: false, error: 'Card not found.' };
   if (Number((card as any).balance) < amount) return { ok: false, error: 'Insufficient card balance.' };
 
-  const currency = currencyForClub((profile as any).club_name);
-  const cap = isBusinessAccount((profile as any).account_type)
-    ? crsLimitForClub(BUSINESS_MAX_BALANCE, (profile as any).club_name)
-    : Number.POSITIVE_INFINITY;
-  if (Number(profile.balance) + amount > cap) {
-    return {
-      ok: false,
-      error: `That would push your account over the ${formatWithCurrency(cap, currency)} Business Account limit.`,
-    };
-  }
+
 
   await supabase.from('cards').update({ balance: Number((card as any).balance) - amount } as any).eq('id', cardId);
   await supabase.from('profiles').update({ balance: Number(profile.balance) + amount }).eq('id', profileId);
