@@ -26,6 +26,7 @@ import ApiDocs from "./pages/ApiDocs";
 import ApiPayment from "./pages/ApiPayment";
 import Connect from "./pages/Connect";
 import Exchange from "./pages/Exchange";
+import Loans from "./pages/Loans";
 import AppLayout from "./components/AppLayout";
 import PageTransition from "./components/PageTransition";
 import SplashScreen from "./components/SplashScreen";
@@ -66,6 +67,7 @@ const AnimatedRoutes = () => {
         <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
         <Route path="/stocks" element={<WithLayout><StockMarket /></WithLayout>} />
         <Route path="/exchange" element={<WithLayout><Exchange /></WithLayout>} />
+        <Route path="/loans" element={<WithLayout><Loans /></WithLayout>} />
         <Route path="/api-docs" element={<WithLayout><ApiDocs /></WithLayout>} />
 
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />

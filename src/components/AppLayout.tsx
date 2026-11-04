@@ -18,6 +18,7 @@ import {
   Code,
   Users,
   ArrowLeftRight,
+  HandCoins,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
