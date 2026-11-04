@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check, Link2, Trash2, Building2, Wallet } from 'lucide-react';
-import { BUSINESS_MAX_BALANCE, normalizeAccountType, type AccountType } from '@/lib/accounts';
+import { normalizeAccountType, type AccountType } from '@/lib/accounts';
 
 import {
   ACCENT_OPTIONS,
@@ -505,8 +505,7 @@ const Settings = () => {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Business Accounts can hold up to {BUSINESS_MAX_BALANCE.toLocaleString()} CRS in the main balance —
-              store anything above that on a card.
+              There is no cap on your main balance — keep as much CRS as you like.
             </p>
           </div>
         </div>
