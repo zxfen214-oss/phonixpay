@@ -8,6 +8,7 @@ import { getStoredUser } from '@/lib/accounts';
 import {
   CRS_CURRENCY,
   currencyForProfile,
+  exchangeRate,
   formatWithCurrency,
   formatWithSymbol,
 } from '@/lib/currency';
@@ -260,10 +261,10 @@ const Loans = () => {
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <Info className="w-4 h-4 shrink-0" />
             You'll receive about{' '}
-            <span className="font-semibold text-foreground">
-              {formatWithCurrency(Math.floor(requested * (Number(snapshot ? 1 : 1)) * 0 + requested * (currency.code === 'CRS' ? 1 : 1) * 0 + requested * (1)) * 100) / 100 === 0 ? '' : ''}
+            <span className="font-semibold text-foreground tabular-nums">
+              {formatWithCurrency(requested * exchangeRate(CRS_CURRENCY, currency), currency)}
             </span>{' '}
-            {formatWithCurrency(loanLocalEstimate(requested, currency.code), currency)} in your currency.
+            in your currency.
           </p>
         )}
         <p className="text-xs text-muted-foreground">
