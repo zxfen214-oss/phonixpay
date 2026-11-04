@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { HapticButton } from '@/components/HapticButton';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  BUSINESS_MAX_BALANCE,
   Employee,
   PayFrequency,
   addEmployee,
@@ -135,7 +134,7 @@ const Business = () => {
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Business balance</p>
             <p className="text-2xl font-bold text-foreground tabular-nums mt-1">{formatNumber(balance)} CRS</p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Limit {formatNumber(BUSINESS_MAX_BALANCE)} CRS
+              No balance cap
             </p>
           </div>
           <div className="glass-card rounded-2xl p-5">
@@ -229,8 +228,8 @@ const Business = () => {
         <div className="glass-card rounded-2xl p-5 flex items-start gap-3">
           <Wallet className="w-5 h-5 text-primary shrink-0 mt-0.5" />
           <p className="text-sm text-muted-foreground">
-            Business Accounts can hold up to {formatNumber(BUSINESS_MAX_BALANCE)} CRS. If you hit the limit, move
-            extra funds onto a card from the Cards page — each card holds up to 10,000,000 CRS.
+            Business balances are uncapped — hold as much CRS as you need, and keep extra funds
+            on a card too from the Cards page — each card holds up to 10,000,000 CRS.
           </p>
         </div>
       </div>

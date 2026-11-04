@@ -18,6 +18,7 @@ import {
   Code,
   Users,
   ArrowLeftRight,
+  HandCoins,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -34,6 +35,7 @@ const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boole
   { label: 'Receive', icon: ArrowDownLeft, route: '/receive' },
   { label: 'Bills', icon: Receipt, route: '/bills' },
   { label: 'Cards', icon: CreditCard, route: '/virtual-cards' },
+  { label: 'Loans', icon: HandCoins, route: '/loans' },
   { label: 'History', icon: History, route: '/transactions' },
   { label: 'Business', icon: Users, route: '/business', businessOnly: true },
   { label: 'Sales', icon: ShoppingBag, route: '/sales-history', businessOnly: true },

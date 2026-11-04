@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Fingerprint, KeyRound, Bell, BellOff, ChevronRight, Shield, LogOut, MapPin, IdCard, Gamepad2, Copy, Unlink, Sun, Moon, Palette, Check, Link2, Trash2, Building2, Wallet } from 'lucide-react';
-import { BUSINESS_MAX_BALANCE, normalizeAccountType, type AccountType } from '@/lib/accounts';
+import { normalizeAccountType, type AccountType } from '@/lib/accounts';
 
 import {
   ACCENT_OPTIONS,
@@ -21,6 +21,8 @@ import AppIconUpload from '@/components/AppIconUpload';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ALL_CURRENCIES, AUTO_CURRENCY, currencyForProfile, formatWithCurrency } from '@/lib/currency';
 import { 
   isNotificationSupported, 
   getNotificationPermission, 
@@ -86,6 +88,24 @@ const Settings = () => {
   const [connections, setConnections] = useState<any[]>([]);
   const [accountType, setAccountType] = useState<AccountType>('checking');
   const [switchingType, setSwitchingType] = useState(false);
+  const [preferredCurrency, setPreferredCurrency] = useState<string>(AUTO_CURRENCY);
+  const [savingCurrency, setSavingCurrency] = useState(false);
+
+  const handleCurrencyChange = async (code: string) => {
+    const stored = JSON.parse(localStorage.getItem('phoenixpay_user') || '{}');
+    if (!stored?.profileId) return;
+    setSavingCurrency(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ preferred_currency: code } as any)
+      .eq('id', stored.profileId);
+    setSavingCurrency(false);
+    if (error) return toast.error('Could not update currency');
+    setPreferredCurrency(code);
+    localStorage.setItem('phoenixpay_user', JSON.stringify({ ...stored, preferredCurrency: code }));
+    triggerHaptic('success');
+    toast.success('Preferred currency updated');
+  };
 
   const switchAccountType = async (type: AccountType) => {
     if (type === accountType || switchingType) return;
@@ -189,10 +209,13 @@ const Settings = () => {
       loadConnections(parsed.profileId);
       supabase
         .from('profiles')
-        .select('account_type')
+        .select('account_type, preferred_currency')
         .eq('id', parsed.profileId)
         .maybeSingle()
-        .then(({ data }) => setAccountType(normalizeAccountType((data as any)?.account_type)));
+        .then(({ data }) => {
+          setAccountType(normalizeAccountType((data as any)?.account_type));
+          setPreferredCurrency((data as any)?.preferred_currency ?? AUTO_CURRENCY);
+        });
     }
 
 
@@ -454,6 +477,39 @@ const Settings = () => {
               <ChevronRight className="w-5 h-5 text-muted-foreground" />
             </div>
           </HapticButton>
+
+          <div className="glass-card rounded-2xl p-4 flex items-center justify-between gap-4 animate-fade-in-up" style={{ animationDelay: '0.14s' }}>
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <Wallet className="w-5 h-5 text-primary" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">Preferred Currency</p>
+                <p className="text-sm text-muted-foreground truncate">
+                  {preferredCurrency === AUTO_CURRENCY
+                    ? `Auto — ${currencyForProfile(user.clubName).name}`
+                    : `${currencyForProfile(user.clubName, preferredCurrency).name} · ${formatWithCurrency(1000, currencyForProfile(user.clubName, preferredCurrency))} per 1,000 CRS`}
+                </p>
+              </div>
+            </div>
+            <Select
+              value={preferredCurrency}
+              onValueChange={handleCurrencyChange}
+              disabled={savingCurrency}
+            >
+              <SelectTrigger className="h-10 w-[130px] rounded-xl shrink-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={AUTO_CURRENCY}>Auto</SelectItem>
+                {ALL_CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.symbol} {c.code} — {c.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* Account Type Section */}
@@ -505,8 +561,7 @@ const Settings = () => {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Business Accounts can hold up to {BUSINESS_MAX_BALANCE.toLocaleString()} CRS in the main balance —
-              store anything above that on a card.
+              There is no cap on your main balance — keep as much CRS as you like.
             </p>
           </div>
         </div>
