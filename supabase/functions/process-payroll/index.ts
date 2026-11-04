@@ -92,15 +92,6 @@ serve(async (req) => {
         continue;
       }
 
-      const employeeCap = employee.account_type === 'business'
-        ? crsLimitForClub(BUSINESS_MAX_BALANCE, employee.club_name)
-        : Infinity;
-      if (Number(employee.balance) + amount > employeeCap) {
-        skipped++;
-        results.push({ employee: emp.employee_username, status: 'employee_balance_cap_reached' });
-        continue;
-      }
-
       await supabase.from('profiles').update({ balance: Number(business.balance) - amount }).eq('id', business.id);
       await supabase.from('profiles').update({ balance: Number(employee.balance) + amount }).eq('id', employee.id);
 
