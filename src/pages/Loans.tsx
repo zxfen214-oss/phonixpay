@@ -381,15 +381,6 @@ const Loans = () => {
   );
 };
 
-/** Rough preview of the local amount a CRS loan would disburse at. */
-const loanLocalEstimate = (crs: number, code: string) => {
-  // The server converts with the club rate; CRS loans stay in CRS.
-  return code === 'CRS' ? crs : crs * localRateHint(code);
-};
-
-// Local-rate hint is approximate in the UI; the server applies the exact rate.
-const localRateHint = (_code: string) => 1;
-
 const eliableSafe = (n: number) => (isFinite(n) ? Math.max(0, n) : 0);
 
 export default Loans;
