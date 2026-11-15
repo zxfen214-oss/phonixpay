@@ -11,16 +11,20 @@ export interface ClubCurrency {
   usd: number;       // value of 1 unit in USD
 }
 
+// Global currency anchored to the requested 1 CRS = 277.8 IQ Lira rate.
+export const CRS_USD = 277.8 * 0.00000100;
+export const CRS_PKR = CRS_USD * 278;
+
 export const CLUB_CURRENCIES: ClubCurrency[] = [
   { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      symbol: '₺',   gdp: 534_000, usd: 0.00000100 },
   { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    symbol: 'د.إ', gdp: 500_000, usd: 0.00000094 },
   { club: 'SUS City', code: 'SUS', name: 'SUS Pound',    symbol: '£',   gdp: 450_000, usd: 0.00000084 },
-  { club: 'RLC City', code: 'RSC', name: 'RSC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: 0.00000071 },
-  { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: 0.00000064 },
+  { club: 'RLC City', code: 'RSC', name: 'RSC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: CRS_USD / 782 },
+  { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: CRS_USD / 270 },
   { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  symbol: '$',   gdp: 150_000, usd: 0.00000028 },
   { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', symbol: '₣',   gdp: 120_000, usd: 0.00000022 },
-  // 1 CRS = 3.45 QI Yen  ->  QI usd = CRS usd / 3.45
-  { club: 'QI City',  code: 'QIY', name: 'QI Yen',       symbol: '¥',   gdp: 2_747,   usd: (277.8 * 0.00000100) / 3.45 },
+  // CRS conversion rates for these clubs are fixed by the current club economy.
+  { club: 'QI City',  code: 'QIY', name: 'QI Yen',       symbol: '¥',   gdp: 2_747,   usd: CRS_USD / 456 },
 ];
 
 /* --------------------------------- Taxes --------------------------------- */
@@ -39,11 +43,6 @@ export const TAX_ACCOUNT_USERNAME = 'PhonixPayTax';
 export const TRANSACTION_TAX_RATE = PHONIXPAY_TAX_RATE;
 
 
-// Global currency
-// Anchored so that 1 CRS = 277.8 IQ Lira (IQ Lira = $0.00000100 USD).
-export const CRS_USD = 277.8 * 0.00000100; // 0.0002778 USD
-export const CRS_PKR = CRS_USD * 278; // approx PKR value
-
 export const CRS_CURRENCY: ClubCurrency = {
   club: 'Global',
   code: 'CRS',
@@ -58,7 +57,8 @@ const normalize = (club?: string | null) =>
 
 /** Currency for a club, or null when the club has no domestic currency yet. */
 export const getClubCurrency = (club?: string | null): ClubCurrency | null => {
-  const key = normalize(club);
+  const normalized = normalize(club);
+  const key = normalized === 'rsc' ? 'rlc' : normalized;
   if (!key) return null;
   return CLUB_CURRENCIES.find((c) => normalize(c.club) === key) || null;
 };
@@ -110,6 +110,13 @@ export const formatWithCurrency = (value: number, currency: ClubCurrency): strin
 /** e.g. "₺192,850.25" — symbol only, no code. */
 export const formatWithSymbol = (value: number, currency: ClubCurrency): string =>
   `${currency.symbol}${formatCurrencyAmount(value)}`;
+
+/** Convert an account-currency ledger amount to CRS, honoring captured values when present. */
+export const transactionAmountInCrs = (
+  amount: number,
+  amountCrs: number | null | undefined,
+  club?: string | null
+): number => amountCrs ?? convertCurrency(amount, currencyForClub(club), CRS_CURRENCY);
 
 /* ---------------------------- Transfer tax math --------------------------- */
 

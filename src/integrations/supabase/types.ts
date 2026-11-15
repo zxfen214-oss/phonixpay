@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_payouts: {
+        Row: {
+          admin_profile_id: string
+          amount_crs: number
+          amount_local: number
+          created_at: string
+          id: string
+          profile_id: string
+          reason: string
+          refund_transaction_id: string | null
+          refunded_at: string | null
+          transaction_id: string
+        }
+        Insert: {
+          admin_profile_id: string
+          amount_crs: number
+          amount_local: number
+          created_at?: string
+          id?: string
+          profile_id: string
+          reason: string
+          refund_transaction_id?: string | null
+          refunded_at?: string | null
+          transaction_id: string
+        }
+        Update: {
+          admin_profile_id?: string
+          amount_crs?: number
+          amount_local?: number
+          created_at?: string
+          id?: string
+          profile_id?: string
+          reason?: string
+          refund_transaction_id?: string | null
+          refunded_at?: string | null
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_payouts_admin_profile_id_fkey"
+            columns: ["admin_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_payouts_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       api_payments: {
         Row: {
           amount: number
@@ -900,6 +954,7 @@ export type Database = {
       transactions: {
         Row: {
           amount: number
+          amount_crs: number | null
           created_at: string
           id: string
           profile_id: string
@@ -911,6 +966,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          amount_crs?: number | null
           created_at?: string
           id?: string
           profile_id: string
@@ -922,6 +978,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          amount_crs?: number | null
           created_at?: string
           id?: string
           profile_id?: string
@@ -1053,6 +1110,45 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_issue_payout: {
+        Args: {
+          p_admin_profile_id: string
+          p_amount_crs: number
+          p_password: string
+          p_profile_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      admin_list_payouts: {
+        Args: { p_admin_profile_id: string; p_password: string }
+        Returns: {
+          admin_profile_id: string
+          amount_crs: number
+          amount_local: number
+          created_at: string
+          id: string
+          profile_id: string
+          reason: string
+          refund_transaction_id: string | null
+          refunded_at: string | null
+          transaction_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "admin_payouts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      admin_refund_payout: {
+        Args: {
+          p_admin_profile_id: string
+          p_password: string
+          p_payout_id: string
+        }
+        Returns: Json
+      }
       card_currency_rate: { Args: { club: string }; Returns: number }
       charge_card_atomic: {
         Args: {

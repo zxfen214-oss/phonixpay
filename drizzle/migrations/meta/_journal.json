@@ -36,6 +36,13 @@
       "when": 1793452772626,
       "tag": "0004_loans_access_for_app_session",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794727349304,
+      "tag": "0005_crs_payouts_and_transaction_amounts",
+      "breakpoints": true
     }
   ]
 }
