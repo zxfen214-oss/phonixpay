@@ -27,6 +27,7 @@ export type Database = {
           refunded_at: string | null
           transaction_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_profile_id: string
           amount_crs: number
@@ -86,6 +87,7 @@ export type Database = {
           webhook_sent: boolean
           webhook_url: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           checkout_id: string
@@ -145,6 +147,7 @@ export type Database = {
           profile_id: string
           secret_key: string | null
         }
+        ComputedFields: never
         Insert: {
           api_key: string
           bank_name: string
@@ -197,6 +200,7 @@ export type Database = {
           role_title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           business_profile_id: string
@@ -252,6 +256,7 @@ export type Database = {
           price_usd: number
           region: string
         }
+        ComputedFields: never
         Insert: {
           benefits?: string
           cashback_percent?: number
@@ -299,6 +304,7 @@ export type Database = {
           spent_crs: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           card_number: string
@@ -374,6 +380,7 @@ export type Database = {
           swift_code: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -421,6 +428,7 @@ export type Database = {
           payer_name: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           card_last_four: string
@@ -467,7 +475,7 @@ export type Database = {
           gpay_checkout_url: string | null
           id: string
           is_active: boolean
-          payment_methods: Json
+          payment_methods: NonNullable<Json>
           price: number
           product_image_url: string | null
           product_name: string
@@ -478,6 +486,7 @@ export type Database = {
           stripe_checkout_url: string | null
           webhook_url: string | null
         }
+        ComputedFields: never
         Insert: {
           bg_color?: string
           billing_frequency?: string | null
@@ -493,7 +502,7 @@ export type Database = {
           gpay_checkout_url?: string | null
           id?: string
           is_active?: boolean
-          payment_methods?: Json
+          payment_methods?: NonNullable<Json>
           price: number
           product_image_url?: string | null
           product_name: string
@@ -519,7 +528,7 @@ export type Database = {
           gpay_checkout_url?: string | null
           id?: string
           is_active?: boolean
-          payment_methods?: Json
+          payment_methods?: NonNullable<Json>
           price?: number
           product_image_url?: string | null
           product_name?: string
@@ -549,6 +558,7 @@ export type Database = {
           to_club: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_club: string
@@ -579,6 +589,7 @@ export type Database = {
           revoked_at: string | null
           scopes: string[]
         }
+        ComputedFields: never
         Insert: {
           app_name: string
           app_url?: string | null
@@ -623,6 +634,7 @@ export type Database = {
           repaid_crs: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount_crs: number
           amount_local: number
@@ -676,6 +688,7 @@ export type Database = {
           username: string
           verification_method: string | null
         }
+        ComputedFields: never
         Insert: {
           account_type?: string
           api_key?: string | null
@@ -728,6 +741,7 @@ export type Database = {
           redeemed_at: string
           redeemer_name: string | null
         }
+        ComputedFields: never
         Insert: {
           bonus_amount: number
           checkout_id?: string | null
@@ -770,6 +784,7 @@ export type Database = {
           name: string
           stripe_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           amex_enabled?: boolean
           balance_max?: number
@@ -809,6 +824,7 @@ export type Database = {
           id: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           claimed?: boolean
           claimed_roblox_user_id?: number | null
@@ -839,6 +855,7 @@ export type Database = {
           product_name: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -866,6 +883,7 @@ export type Database = {
           total_amount: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -919,6 +937,7 @@ export type Database = {
           ticker: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           created_at?: string
@@ -964,6 +983,7 @@ export type Database = {
           transaction_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           amount_crs?: number | null
@@ -1004,6 +1024,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
@@ -1026,6 +1047,7 @@ export type Database = {
           stock_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avg_buy_price?: number
           created_at?: string
@@ -1073,6 +1095,7 @@ export type Database = {
           success: boolean
           webhook_url: string
         }
+        ComputedFields: never
         Insert: {
           api_payment_id: string
           attempt_number?: number
