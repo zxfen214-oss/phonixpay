@@ -19,7 +19,7 @@ export const CLUB_CURRENCIES: ClubCurrency[] = [
   { club: 'IQ City',  code: 'IQL', name: 'IQ Lira',      symbol: '₺',   gdp: 534_000, usd: 0.00000100 },
   { club: 'CC City',  code: 'CCD', name: 'CC Dirham',    symbol: 'د.إ', gdp: 500_000, usd: 0.00000094 },
   { club: 'SUS City', code: 'SUS', name: 'SUS Pound',    symbol: '£',   gdp: 450_000, usd: 0.00000084 },
-  { club: 'RLC City', code: 'RSC', name: 'RSC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: CRS_USD / 782 },
+  { club: 'RSC City', code: 'RSC', name: 'RSC Dinaar',   symbol: 'د.ع', gdp: 380_000, usd: CRS_USD / 782 },
   { club: 'MLC City', code: 'MLE', name: 'MLC Euros',    symbol: '€',   gdp: 343_000, usd: CRS_USD / 270 },
   { club: 'ADB City', code: 'ADB', name: 'ADB Dollars',  symbol: '$',   gdp: 150_000, usd: 0.00000028 },
   { club: 'HUZ City', code: 'HUZ', name: 'HUZ Currency', symbol: '₣',   gdp: 120_000, usd: 0.00000022 },
