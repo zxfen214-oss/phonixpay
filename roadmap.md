@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Fix send/receive money so balances and linked transaction records update atomically.
 - [ ] Make user transfers update both account balances and linked transaction records atomically.
 - [ ] Make stock buys and sells atomically update cash balance, holdings, and transaction history.
 - [ ] Verify the money-moving paths without leaving test changes in live accounts.
