@@ -10,6 +10,7 @@ const corsHeaders = {
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const appUrl = 'https://phonixpay.lovable.app';
+type ServiceClient = ReturnType<typeof createClient<any>>;
 
 const CreatePaymentSchema = z.object({
   amount: z.number().positive().max(1_000_000_000).optional(),
@@ -101,7 +102,7 @@ function getEffectivePaymentStatus(payment: { status: string; expires_at?: strin
   return payment.status;
 }
 
-async function authenticateMerchant(supabase: ReturnType<typeof createClient>, apiKey: string) {
+async function authenticateMerchant(supabase: ServiceClient, apiKey: string) {
   const { data, error } = await supabase
     .from('profiles')
     .select('id, username, api_key')
@@ -111,7 +112,7 @@ async function authenticateMerchant(supabase: ReturnType<typeof createClient>, a
   return data;
 }
 
-async function getOwnerSubscriptionConfig(supabase: ReturnType<typeof createClient>, profileId: string) {
+async function getOwnerSubscriptionConfig(supabase: ServiceClient, profileId: string) {
   const { data } = await supabase
     .from('profiles')
     .select('salary_amount, salary_frequency')
@@ -138,7 +139,7 @@ async function signPayload(payload: string, secret: string): Promise<string> {
 }
 
 async function sendPaymentWebhook(
-  supabase: ReturnType<typeof createClient>,
+  supabase: ServiceClient,
   payment: any,
   checkout: any,
   payerName: string | null,
