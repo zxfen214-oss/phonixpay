@@ -43,6 +43,13 @@
       "when": 1794727349304,
       "tag": "0005_crs_payouts_and_transaction_amounts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796662962009,
+      "tag": "0006_crs_currency_management",
+      "breakpoints": true
     }
   ]
 }

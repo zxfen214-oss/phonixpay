@@ -8,4 +8,5 @@
 - [ ] Display all transfer and money-in/out amounts consistently in CRS.
 - [ ] Update MLC, RSC, and QI conversion rates to the requested CRS values.
 - [ ] Add auditable admin payouts with reversible refunds.
-- [ ] Set CRS to $0.0003778 USD and recalculate all club-currency conversions from that anchor.
+- [ ] Set CRS to $0.0002778 USD and recalculate all club-currency conversions from that anchor.
+- [ ] Build CRS currency management with restricted manager assignment, audited issuance, and a 10,000,000 CRS rolling three-hour funding cap.

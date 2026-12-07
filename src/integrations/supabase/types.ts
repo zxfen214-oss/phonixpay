@@ -622,6 +622,128 @@ export type Database = {
           },
         ]
       }
+      crs_currency_managers: {
+        Row: {
+          assigned_at: string
+          assigned_by: string
+          is_active: boolean
+          profile_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          assigned_by: string
+          is_active?: boolean
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string
+          is_active?: boolean
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crs_currency_managers_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crs_currency_managers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crs_currency_operations: {
+        Row: {
+          amount_crs: number
+          amount_local: number
+          created_at: string
+          id: string
+          manager_profile_id: string
+          operation_type: string
+          reason: string
+          target_profile_id: string | null
+          transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_crs?: number
+          amount_local?: number
+          created_at?: string
+          id?: string
+          manager_profile_id: string
+          operation_type: string
+          reason: string
+          target_profile_id?: string | null
+          transaction_id?: string | null
+        }
+        Update: {
+          amount_crs?: number
+          amount_local?: number
+          created_at?: string
+          id?: string
+          manager_profile_id?: string
+          operation_type?: string
+          reason?: string
+          target_profile_id?: string | null
+          transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crs_currency_operations_manager_profile_id_fkey"
+            columns: ["manager_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crs_currency_operations_target_profile_id_fkey"
+            columns: ["target_profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crs_currency_treasury: {
+        Row: {
+          available_crs: number
+          id: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          available_crs?: number
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          available_crs?: number
+          id?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crs_currency_treasury_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loans: {
         Row: {
           amount_crs: number
@@ -1187,6 +1309,51 @@ export type Database = {
         Returns: Json
       }
       credit_snapshot: { Args: { p_profile_id: string }; Returns: Json }
+      crs_admin_list_managers: {
+        Args: { p_admin_profile_id: string; p_password: string }
+        Returns: {
+          assigned_at: string
+          club_name: string
+          profile_id: string
+          username: string
+        }[]
+      }
+      crs_currency_manager_access: {
+        Args: { p_profile_id: string }
+        Returns: boolean
+      }
+      crs_fund_account: {
+        Args: {
+          p_amount_crs: number
+          p_password: string
+          p_profile_id: string
+          p_reason: string
+          p_recipient_username: string
+        }
+        Returns: Json
+      }
+      crs_manager_dashboard: {
+        Args: { p_password: string; p_profile_id: string }
+        Returns: Json
+      }
+      crs_print_money: {
+        Args: {
+          p_amount_crs: number
+          p_password: string
+          p_profile_id: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      crs_set_manager: {
+        Args: {
+          p_active: boolean
+          p_admin_profile_id: string
+          p_password: string
+          p_target_profile_id: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
