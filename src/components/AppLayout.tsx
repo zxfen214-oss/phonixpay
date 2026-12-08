@@ -19,6 +19,7 @@ import {
   Users,
   ArrowLeftRight,
   HandCoins,
+  Coins,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -29,7 +30,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boolean }[] = [
+const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boolean; crsManagerOnly?: boolean }[] = [
   { label: 'Home', icon: Home, route: '/home' },
   { label: 'Send', icon: ArrowUpRight, route: '/transfer' },
   { label: 'Receive', icon: ArrowDownLeft, route: '/receive' },
@@ -42,6 +43,7 @@ const NAV_ITEMS: { label: string; icon: any; route: string; businessOnly?: boole
   { label: 'Stocks', icon: BarChart3, route: '/stocks' },
   { label: 'Exchange', icon: ArrowLeftRight, route: '/exchange' },
   { label: 'API', icon: Code, route: '/api-docs', businessOnly: true },
+  { label: 'CRS Treasury', icon: Coins, route: '/crs-management', crsManagerOnly: true },
   { label: 'Settings', icon: Settings, route: '/settings' },
 ];
 
@@ -50,14 +52,18 @@ const AppLayout = ({ children }: AppLayoutProps) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isCrsManager, setIsCrsManager] = useState(false);
   const { isBusiness } = useAccountType();
-  const navItems = NAV_ITEMS.filter((item) => !item.businessOnly || isBusiness);
+  const navItems = NAV_ITEMS.filter((item) => (!item.businessOnly || isBusiness) && (!item.crsManagerOnly || isCrsManager));
 
   useEffect(() => {
     const storedUser = localStorage.getItem('phoenixpay_user');
     if (storedUser) {
       const userData = JSON.parse(storedUser);
       if (userData.profileId) {
+        supabase.rpc('crs_currency_manager_access', { p_profile_id: userData.profileId }).then(({ data, error }) => {
+          if (!error) setIsCrsManager(Boolean(data));
+        });
         supabase
           .from('user_roles')
           .select('role')

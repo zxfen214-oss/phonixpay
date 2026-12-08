@@ -17,6 +17,7 @@ import { currencyForClub, formatCurrencyAmount } from '@/lib/currency';
 import { parseSmartBalance, formatSmartBalance } from '@/lib/smartBalance';
 import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/database';
 import { fetchTariffs, saveTariff, tariffRate, type TariffMap } from '@/lib/tariffs';
+import { CRSManagerAdmin } from '@/components/CRSManagerAdmin';
 
 const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RLC City'];
 
@@ -63,6 +64,7 @@ const Admin = () => {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminProfileId, setAdminProfileId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRegion, setEditRegion] = useState('');
@@ -182,6 +184,7 @@ const Admin = () => {
       return;
     }
     setIsAdmin(true);
+    setAdminProfileId(profileId);
     fetchData();
   };
 
@@ -480,9 +483,16 @@ const Admin = () => {
             <TabsTrigger value="tariffs" className="flex-1">Tariffs</TabsTrigger>
             <TabsTrigger value="promotions" className="flex-1">Promos</TabsTrigger>
             <TabsTrigger value="transactions" className="flex-1">Transactions</TabsTrigger>
+            <TabsTrigger value="crs-management" className="flex-1">CRS Treasury</TabsTrigger>
           </TabsList>
 
           <TabsContent value="card-products"><AdminCardProducts /></TabsContent>
+          <TabsContent value="crs-management" className="space-y-4">
+            <CRSManagerAdmin
+              adminProfileId={adminProfileId}
+              profiles={profiles.map(({ id, username, club_name }) => ({ id, username, club_name }))}
+            />
+          </TabsContent>
           {/* Users Tab */}
           <TabsContent value="users" className="space-y-4">
             <div className="relative animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
