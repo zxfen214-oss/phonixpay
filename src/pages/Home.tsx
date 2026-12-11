@@ -134,7 +134,11 @@ const Home = () => {
     const txItems: UnifiedItem[] = (txRes.data || []).map((tx: Transaction) => ({
       id: tx.id,
       type: tx.type === 'sent' ? 'sent' : 'received',
-      title: tx.type === 'sent' ? `Sent to ${tx.recipient_username}` : `Received from ${tx.sender_username}`,
+      title: tx.type === 'sent'
+        ? `Sent to ${tx.recipient_username}`
+        : tx.sender_username?.trim().toLowerCase() === 'con treasury'
+          ? 'PhonixPay Payouts'
+          : `Received from ${tx.sender_username}`,
       amount: tx.amount,
       created_at: tx.created_at,
       status: 'Completed',

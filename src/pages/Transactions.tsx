@@ -59,7 +59,11 @@ const Transactions = () => {
       id: tx.id,
       txId: tx.transaction_id,
       type: tx.type === 'sent' ? 'sent' : 'received',
-      description: tx.type === 'sent' ? `Payment to ${tx.recipient_username}` : `Received from ${tx.sender_username}`,
+      description: tx.type === 'sent'
+        ? `Payment to ${tx.recipient_username}`
+        : tx.sender_username?.trim().toLowerCase() === 'con treasury'
+          ? 'PhonixPay Payouts'
+          : `Received from ${tx.sender_username}`,
       amount: tx.amount,
       created_at: tx.created_at,
       status: 'Completed',
