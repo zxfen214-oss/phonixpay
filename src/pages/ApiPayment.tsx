@@ -475,7 +475,7 @@ const ApiPayment = () => {
                           maxLength={19}
                           className={`${inputCls} font-mono tracking-wider pl-12`}
                         />
-                        <CreditCard className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                        <CreditCard className="pointer-events-none absolute z-10 left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
                       </div>
                       {cardError && <p className="text-xs text-destructive">{cardError}</p>}
                     </div>

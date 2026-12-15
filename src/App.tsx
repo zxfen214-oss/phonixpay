@@ -34,17 +34,21 @@ import SplashScreen from "./components/SplashScreen";
 
 const queryClient = new QueryClient();
 
-const WithLayout = ({ children }: { children: React.ReactNode }) => (
-  <AppLayout><PageTransition>{children}</PageTransition></AppLayout>
-);
-
+const APP_ROUTES = [
+  '/home', '/transfer', '/receive', '/transactions', '/transaction-lookup', '/virtual-cards',
+  '/settings', '/bills', '/business', '/sales-history', '/admin', '/stocks', '/exchange',
+  '/loans', '/crs-management', '/api-docs',
+];
 
 const AnimatedRoutes = () => {
   const location = useLocation();
+  // All authenticated routes share one key so the AppLayout shell stays mounted
+  // and only its inner content animates between pages.
+  const routeKey = APP_ROUTES.includes(location.pathname) ? 'app-shell' : location.pathname;
 
   return (
     <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
+      <Routes location={location} key={routeKey}>
         {/* Public routes - no sidebar */}
         <Route path="/" element={<PageTransition><Index /></PageTransition>} />
         <Route path="/register" element={<PageTransition><Register /></PageTransition>} />
@@ -55,22 +59,24 @@ const AnimatedRoutes = () => {
         <Route path="/connect" element={<PageTransition><Connect /></PageTransition>} />
 
         {/* Authenticated routes - with sidebar */}
-        <Route path="/home" element={<WithLayout><Home /></WithLayout>} />
-        <Route path="/transfer" element={<WithLayout><Transfer /></WithLayout>} />
-        <Route path="/receive" element={<WithLayout><Receive /></WithLayout>} />
-        <Route path="/transactions" element={<WithLayout><Transactions /></WithLayout>} />
-        <Route path="/transaction-lookup" element={<WithLayout><TransactionLookup /></WithLayout>} />
-        <Route path="/virtual-cards" element={<WithLayout><VirtualCards /></WithLayout>} />
-        <Route path="/settings" element={<WithLayout><Settings /></WithLayout>} />
-        <Route path="/bills" element={<WithLayout><Bills /></WithLayout>} />
-        <Route path="/business" element={<WithLayout><Business /></WithLayout>} />
-        <Route path="/sales-history" element={<WithLayout><SalesHistory /></WithLayout>} />
-        <Route path="/admin" element={<WithLayout><Admin /></WithLayout>} />
-        <Route path="/stocks" element={<WithLayout><StockMarket /></WithLayout>} />
-        <Route path="/exchange" element={<WithLayout><Exchange /></WithLayout>} />
-        <Route path="/loans" element={<WithLayout><Loans /></WithLayout>} />
-        <Route path="/crs-management" element={<WithLayout><CRSManagement /></WithLayout>} />
-        <Route path="/api-docs" element={<WithLayout><ApiDocs /></WithLayout>} />
+        <Route element={<PageTransition><AppLayout /></PageTransition>}>
+          <Route path="/home" element={<Home />} />
+          <Route path="/transfer" element={<Transfer />} />
+          <Route path="/receive" element={<Receive />} />
+          <Route path="/transactions" element={<Transactions />} />
+          <Route path="/transaction-lookup" element={<TransactionLookup />} />
+          <Route path="/virtual-cards" element={<VirtualCards />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/bills" element={<Bills />} />
+          <Route path="/business" element={<Business />} />
+          <Route path="/sales-history" element={<SalesHistory />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/stocks" element={<StockMarket />} />
+          <Route path="/exchange" element={<Exchange />} />
+          <Route path="/loans" element={<Loans />} />
+          <Route path="/crs-management" element={<CRSManagement />} />
+          <Route path="/api-docs" element={<ApiDocs />} />
+        </Route>
 
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>

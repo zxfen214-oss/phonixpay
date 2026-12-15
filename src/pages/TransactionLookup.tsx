@@ -71,7 +71,7 @@ const TransactionLookup = () => {
         {/* Search Box */}
         <div className="space-y-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            <Search className="pointer-events-none absolute z-10 left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
             <Input
               value={searchId}
               onChange={(e) => setSearchId(e.target.value)}
