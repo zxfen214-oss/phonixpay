@@ -602,7 +602,7 @@ const CheckoutPay = () => {
                         className={`h-14 text-base rounded-xl border-[#dcdcdc] pl-12 focus:border-blue-500 ${cardError ? 'border-destructive' : ''}`}
                         maxLength={19}
                       />
-                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999]" />
+                      <Lock className="pointer-events-none absolute z-10 left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#999]" />
                     </div>
                     {cardError && <p className="text-xs text-destructive">{cardError}</p>}
                   </div>

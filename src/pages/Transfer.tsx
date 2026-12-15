@@ -615,7 +615,7 @@ const Transfer = () => {
           <div className="space-y-2">
             <Label htmlFor="amount" className="text-sm font-medium">Amount</Label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
+              <span className="pointer-events-none absolute z-10 left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-medium">$</span>
               <Input
                 id="amount"
                 name="amount"

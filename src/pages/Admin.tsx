@@ -496,7 +496,7 @@ const Admin = () => {
           {/* Users Tab */}
           <TabsContent value="users" className="space-y-4">
             <div className="relative animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search users..."
                 value={searchQuery}
@@ -703,7 +703,7 @@ const Admin = () => {
           {/* Banks Tab */}
           <TabsContent value="banks" className="space-y-4">
             <div className="relative animate-fade-in-up">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Search className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search by bank name or owner..."
                 value={bankSearch}
@@ -995,7 +995,7 @@ const Admin = () => {
               </div>
 
               <div className="relative mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Search className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   value={txSearch}
                   onChange={(e) => setTxSearch(e.target.value)}

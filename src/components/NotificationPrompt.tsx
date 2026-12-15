@@ -37,7 +37,7 @@ const NotificationPrompt = () => {
   if (!showPrompt || !isNotificationSupported()) return null;
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50 animate-fade-in">
+    <div className="fixed bottom-24 lg:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-80 z-50 animate-fade-in">
       <div className="glass-card rounded-2xl p-4 shadow-xl border border-primary/20">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">

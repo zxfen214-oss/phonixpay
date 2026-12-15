@@ -68,9 +68,9 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Work Sans", "Segoe UI", "Roboto", "system-ui", "sans-serif"],
-        display: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Segoe UI", "Roboto", "system-ui", "sans-serif"],
-        serif: ["-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Helvetica Neue", "system-ui", "sans-serif"],
+        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Segoe UI", "Roboto", "system-ui", "sans-serif"],
+        display: ["Inter Tight", "Inter", "-apple-system", "BlinkMacSystemFont", "SF Pro Display", "Segoe UI", "Roboto", "system-ui", "sans-serif"],
+        serif: ["Inter Tight", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
       },
       transitionTimingFunction: {
         smooth: "cubic-bezier(0.16, 1, 0.3, 1)",
@@ -95,8 +95,8 @@ export default {
           "100%": { transform: "rotateX(360deg) rotateY(360deg)", opacity: "0" },
         },
         "pulse-glow": {
-          "0%, 100%": { boxShadow: "0 0 20px 0 hsl(199 89% 48% / 0.3)" },
-          "50%": { boxShadow: "0 0 35px 8px hsl(199 89% 48% / 0.5)" },
+          "0%, 100%": { boxShadow: "0 0 20px 0 hsl(var(--primary) / 0.3)" },
+          "50%": { boxShadow: "0 0 35px 8px hsl(var(--primary) / 0.5)" },
         },
         "fade-in": {
           "0%": { opacity: "0", transform: "translateY(14px)", filter: "blur(6px)" },
