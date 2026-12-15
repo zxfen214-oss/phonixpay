@@ -14,3 +14,10 @@ The platform features a collection of financial services, including:
 PhonixPay aims to deliver a streamlined, modern financial experience through an intuitive interface, accessible payment solutions, and a connected digital economy.
 
 *Note: This description draws on the available PhonixPay project context; I couldn't retrieve the website's readable page content to verify every feature.*
+
+## Development & deployment
+
+- Frontend: Vite + React + TypeScript (Bun). Hosted on Vercel; see [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md).
+- Backend: existing Lovable Cloud (database, storage, Realtime, Edge Functions), unchanged.
+- Local setup: `cp .env.example .env`, then `bun install` and `bun run dev`.
+- Security follow-up: [docs/DISCORD_WEBHOOK_ROTATION.md](docs/DISCORD_WEBHOOK_ROTATION.md).

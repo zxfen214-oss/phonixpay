@@ -107,7 +107,7 @@ const updateAppleTouchIcon = (iconDataUrl: string | null) => {
  * Updates the favicon
  */
 const updateFavicon = (iconDataUrl: string | null) => {
-  const defaultFavicon = 'https://storage.googleapis.com/gpt-engineer-file-uploads/25vI6hN5MTPUMSExmWui8YXSEQI3/uploads/1766521384009-image-removebg-preview (7).png';
+  const defaultFavicon = '/favicon.png';
   const iconUrl = iconDataUrl || defaultFavicon;
 
   let favicon = document.querySelector('link[rel="icon"]') as HTMLLinkElement;
