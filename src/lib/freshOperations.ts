@@ -6,6 +6,7 @@ export function pendingOperation(uid:string):Pending|null{try{const p=JSON.parse
 export async function runOperation(uid:string,fn:string,args:Record<string,string|number>,label:string,retry=false){
  if(!allowed.includes(fn)||locks.has(uid))throw new Error("Operation already processing");
  const existing=pendingOperation(uid);
+ if(retry&&!existing)throw new Error('No pending request to retry.');
  if(existing&&!retry)throw new Error("Resolve the pending request first.");
  const p=existing??{fn,args:{...args,p_request:crypto.randomUUID()},label};
  const key="phonix_pending_v2_"+uid;locks.add(uid);
