@@ -11,7 +11,7 @@ import { HapticButton } from '@/components/HapticButton';
 import { getOrCreateProfile, getProfileByUsername } from '@/lib/database';
 import type { AccountType } from '@/lib/accounts';
 
-const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'HUZ City', 'NEX City', 'MLC City', 'SUS City', 'RSC City'];
+const CLUBS = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'HUZ City', 'NEX City', 'MLC City', 'SUS City', 'RCC City'];
 
 const Register = () => {
   const navigate = useNavigate();

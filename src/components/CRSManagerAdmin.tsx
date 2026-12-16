@@ -12,7 +12,10 @@ interface ManagerProfileOption {
   club_name: string;
 }
 
-interface CRSManagerRecord extends ManagerProfileOption {
+interface CRSManagerRecord {
+  profile_id: string;
+  username: string;
+  club_name: string;
   assigned_at: string;
 }
 

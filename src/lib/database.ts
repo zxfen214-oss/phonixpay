@@ -61,7 +61,7 @@ const PREFIX_TO_BANK_NAME: Record<string, string> = {
   nmc_live: 'NMC Bank',
   cr_live: 'CR Bank',
   sus_live: 'SUS Bank',
-  rlc_live: 'RLC Bank',
+  rlc_live: 'RCC Bank',
 };
 
 // Human-readable club/region for each supported prefix (shown in the UI)
@@ -77,7 +77,7 @@ export const SUPPORTED_BANK_CLUBS: { prefix: string; club: string }[] = [
   { prefix: 'nmc_live', club: 'NMC City' },
   { prefix: 'cr_live',  club: 'CR City' },
   { prefix: 'sus_live', club: 'SUS City' },
-  { prefix: 'rlc_live', club: 'RLC City' },
+  { prefix: 'rlc_live', club: 'RCC City' },
 ];
 
 export interface ParsedBankKey {

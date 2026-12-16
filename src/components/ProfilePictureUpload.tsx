@@ -7,10 +7,11 @@ import { triggerHaptic } from '@/lib/haptics';
 interface ProfilePictureUploadProps {
   currentAvatarUrl?: string;
   username: string;
+  userId?: string;
   onUploadComplete: (url: string) => void;
 }
 
-const ProfilePictureUpload = ({ currentAvatarUrl, username, onUploadComplete }: ProfilePictureUploadProps) => {
+const ProfilePictureUpload = ({ currentAvatarUrl, username, userId, onUploadComplete }: ProfilePictureUploadProps) => {
   const [isUploading, setIsUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentAvatarUrl || null);
   const [showModal, setShowModal] = useState(false);
@@ -21,7 +22,7 @@ const ProfilePictureUpload = ({ currentAvatarUrl, username, onUploadComplete }: 
     if (!file) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
       alert('Please select an image file');
       return;
     }
@@ -44,15 +45,17 @@ const ProfilePictureUpload = ({ currentAvatarUrl, username, onUploadComplete }: 
       reader.readAsDataURL(file);
 
       // Generate unique filename
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${username}-${Date.now()}.${fileExt}`;
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user || (userId && userId !== user.id)) throw new Error('Sign in again to upload your picture.');
+      const fileExt = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+      const fileName = `${user.id}/${crypto.randomUUID()}.${fileExt}`;
 
       // Upload to Supabase Storage
       const { data, error } = await supabase.storage
         .from('avatars')
         .upload(fileName, file, {
           cacheControl: '3600',
-          upsert: true
+          upsert: false
         });
 
       if (error) throw error;
@@ -64,14 +67,6 @@ const ProfilePictureUpload = ({ currentAvatarUrl, username, onUploadComplete }: 
 
       const publicUrl = urlData.publicUrl;
       
-      // Update local storage
-      const storedUser = localStorage.getItem('phoenixpay_user');
-      if (storedUser) {
-        const user = JSON.parse(storedUser);
-        user.avatarUrl = publicUrl;
-        localStorage.setItem('phoenixpay_user', JSON.stringify(user));
-      }
-
       onUploadComplete(publicUrl);
       triggerHaptic('success');
       setShowModal(false);

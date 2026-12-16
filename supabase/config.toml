@@ -1,1 +1,19 @@
-project_id = "atetinneypazxfvqnosd"
+# Independent project only. Do not deploy all legacy functions.
+project_id = "fmodxlwlybwqnptaizkg"
+
+[functions.username-login]
+verify_jwt = false
+
+# These endpoints authenticate their merchant key, PKCE code/token, or Roblox server key.
+[functions.phonixpay-api]
+verify_jwt = false
+
+[functions.phonix-connect-v2]
+verify_jwt = false
+
+[functions.roblox-link-v2]
+verify_jwt = false
+
+# Dispatcher requires its own server-side secret on every invocation.
+[functions.stock-discord-webhook]
+verify_jwt = false

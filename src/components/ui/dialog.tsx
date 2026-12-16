@@ -32,13 +32,12 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay />
-    {/* Full-viewport flex wrapper guarantees perfect centering everywhere */}
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto pointer-events-none">
+    {/* Radix's scrollable-overlay pattern keeps touch hit testing inside the modal. */}
+    <DialogOverlay className="flex items-center justify-center p-4 overflow-y-auto overscroll-contain">
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "pointer-events-auto relative my-auto grid w-full max-w-lg max-h-[88vh] overflow-y-auto gap-4 rounded-2xl border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "pointer-events-auto relative my-auto grid w-full max-w-lg max-h-[88vh] max-h-[88dvh] overflow-y-auto overscroll-contain gap-4 rounded-2xl border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           className,
         )}
         {...props}
@@ -49,7 +48,7 @@ const DialogContent = React.forwardRef<
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
       </DialogPrimitive.Content>
-    </div>
+    </DialogOverlay>
   </DialogPortal>
 ));
 

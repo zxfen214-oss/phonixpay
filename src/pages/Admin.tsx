@@ -19,7 +19,7 @@ import { getAllImportedBanks, updateBank, deleteBank, type Bank } from '@/lib/da
 import { fetchTariffs, saveTariff, tariffRate, type TariffMap } from '@/lib/tariffs';
 import { CRSManagerAdmin } from '@/components/CRSManagerAdmin';
 
-const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RLC City'];
+const CITIES = ['CC City', 'ADB City', 'IQ City', 'QI City', 'BCC City', 'Huz City', 'CV City', 'MLC City', 'CR City', 'SUS City', 'RCC City'];
 
 const SALARY_FREQUENCIES = ['daily', 'weekly', 'bi-weekly', 'monthly', 'yearly'];
 
