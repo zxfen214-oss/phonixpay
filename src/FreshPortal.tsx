@@ -15,6 +15,7 @@ import AdminRestorePanel from "./AdminRestorePanel";
 const regions = ["CC","ADB","IQ","QI","NEX","MLC","HUZ","SUS"];
 const field = "w-full h-12 rounded-xl border border-border bg-background px-3";
 const primary = "w-full h-12 rounded-xl bg-primary text-primary-foreground font-semibold disabled:opacity-50";
+type Activity = { credits_crs:string; debits_crs:string; items:{id:string;kind:string;delta_crs:string;balance_crs:string;created_at:string}[] };
 type Account = { username:string; email:string; region:string; balance:string; role:"admin"|"user" };
 
 const featureNames:Record<string,string>={"/transfer":"Send Money","/virtual-cards":"Cards","/bills":"Bills","/loans":"Loans","/stocks":"Stocks","/admin":"Admin","/exchange":"Unavailable"};
@@ -29,6 +30,8 @@ function Portal(){
   const [session,setSession] = useState<Session|null>(null);
   const [ready,setReady] = useState(false);
   const [account,setAccount] = useState<Account|null>(null);
+  const [activity,setActivity] = useState<Activity|null>(null);
+  const [syncError,setSyncError] = useState(false);
   const [loading,setLoading] = useState(true);
   const [reload,setReload] = useState(0);
   const [username,setUsername] = useState("");
@@ -43,7 +46,7 @@ function Portal(){
     localStorage.removeItem("phoenixpay_user");
     localStorage.removeItem("phoenixpay_logged_in");
     const {data} = supabase.auth.onAuthStateChange((_event,next) => {
-      if(lastUser.current!==next?.user.id){setAccount(null);setLoading(true);lastUser.current=next?.user.id;}
+      if(lastUser.current!==next?.user.id){setAccount(null);setActivity(null);setSyncError(false);setLoading(true);lastUser.current=next?.user.id;}
       setSession(next);
       setReady(true);
     });
@@ -51,23 +54,34 @@ function Portal(){
   },[]);
   useEffect(() => {
     if(!session) return;
-    let active=true;
-    setLoading(true);
-    (async()=>{
+    let active=true, inFlight=false;
+    async function refresh() {
+      if(!active||inFlight)return;
+      inFlight=true;
       try {
-        const result=await (supabase as any).rpc("phonix_my_account");
-        if(!active) return;
-        if(result.error) throw result.error;
+        const [result,history]=await Promise.all([
+          (supabase as any).rpc("phonix_my_account"),
+          (supabase as any).rpc("phonix_my_activity")
+        ]);
+        if(!active)return;
+        if(result.error)throw result.error;
         setAccount(result.data??null);
+        setActivity(history.error?null:history.data??null);
+        setSyncError(false);
         if(!result.data) {
-          const m=session.user.user_metadata;
+          const m=session!.user.user_metadata;
           setUsername(typeof m?.phonix_username==="string"?m.phonix_username:"");
           setRegion(regions.includes(m?.phonix_region)?m.phonix_region:"");
         }
-      } catch { if(active) setNotice("Could not load your account. Please retry."); }
-      finally { if(active) setLoading(false); }
-    })();
-    return ()=>{active=false;};
+      } catch { if(active)setSyncError(true); }
+      finally {inFlight=false;if(active)setLoading(false);}
+    }
+    void refresh();
+    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},10000);
+    const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};
+    window.addEventListener("focus",onVisible);
+    document.addEventListener("visibilitychange",onVisible);
+    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",onVisible);document.removeEventListener("visibilitychange",onVisible);};
   },[session?.user.id,reload]);
 
   useEffect(()=>{if(session&&account&&["/","/login","/register"].includes(location.pathname))navigate("/home",{replace:true});},[session,account,location.pathname,navigate]);
@@ -112,7 +126,7 @@ function Portal(){
   if(!ready)return <main className="p-8 text-center">Loading PhonixPay…</main>;
   if(session && account && !loading) return <FreshAppLayout isAdmin={account.role==="admin"} onLogout={logout}>
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-5">
-      {location.pathname==="/admin" && account.role==="admin"?<AdminRestorePanel onRestored={()=>setReload(x=>x+1)}/>:location.pathname==="/settings"?<><h1 className="text-2xl font-bold">Settings</h1><div className="glass-card rounded-2xl p-5 space-y-3"><p className="font-semibold">{account.username}</p><p>{account.email}</p><p>{account.region} City · CRS</p><p>{account.role==="admin"?"Administrator":"Member"}</p><HapticButton onClick={logout} variant="outline">Log Out</HapticButton></div></>:location.pathname==="/receive"?<><h1 className="text-2xl font-bold">Receive Money</h1><div className="glass-card rounded-2xl p-5 space-y-3"><p>Share your PhonixPay username</p><p className="text-2xl font-bold">@{account.username}</p><HapticButton className="gradient-primary" onClick={copyUsername}>Copy username</HapticButton><p className="text-sm text-muted-foreground">Transfers are not enabled yet.</p></div></>:location.pathname==="/transactions"?<><h1 className="text-2xl font-bold">Transaction History</h1><div className="glass-card rounded-2xl p-8 text-center"><p>Transaction history will be available when the payment ledger is relaunched.</p></div></>:!["/","/home","/login","/register"].includes(location.pathname)?<div className="glass-card rounded-2xl p-8 space-y-4"><h1 className="text-xl font-bold">{featureNames[location.pathname]||"Feature unavailable"}</h1><p className="text-muted-foreground">This feature is not enabled in the fresh account release. No money can be moved here yet.</p><HapticButton onClick={()=>navigate("/home")}>Back to Home</HapticButton></div>:<>
+      {location.pathname==="/admin" && account.role==="admin"?<AdminRestorePanel onRestored={()=>setReload(x=>x+1)}/>:location.pathname==="/settings"?<><h1 className="text-2xl font-bold">Settings</h1><div className="glass-card rounded-2xl p-5 space-y-3"><p className="font-semibold">{account.username}</p><p>{account.email}</p><p>{account.region} City · CRS</p><p>{account.role==="admin"?"Administrator":"Member"}</p><HapticButton onClick={logout} variant="outline">Log Out</HapticButton></div></>:location.pathname==="/receive"?<><h1 className="text-2xl font-bold">Receive Money</h1><div className="glass-card rounded-2xl p-5 space-y-3"><p>Share your PhonixPay username</p><p className="text-2xl font-bold">@{account.username}</p><HapticButton className="gradient-primary" onClick={copyUsername}>Copy username</HapticButton><p className="text-sm text-muted-foreground">Transfers are not enabled yet.</p></div></>:location.pathname==="/transactions"?<><h1 className="text-2xl font-bold">Transaction History</h1><div className="glass-card rounded-2xl p-8 text-center">{activity?.items.length?activity.items.map(item=><div key={item.id} className="flex justify-between gap-3 border-b border-border py-3 text-left"><div><p className="font-semibold capitalize">{item.kind.replace(/_/g," ")}</p><p className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p></div><p className="font-semibold tabular-nums">{formatBalance(item.delta_crs)} CRS</p></div>):<p>{activity?"No committed balance activity yet":"Activity unavailable"}</p>}</div></>:!["/","/home","/login","/register"].includes(location.pathname)?<div className="glass-card rounded-2xl p-8 space-y-4"><h1 className="text-xl font-bold">{featureNames[location.pathname]||"Feature unavailable"}</h1><p className="text-muted-foreground">This feature is not enabled in the fresh account release. No money can be moved here yet.</p><HapticButton onClick={()=>navigate("/home")}>Back to Home</HapticButton></div>:<>
         <div className="flex items-end justify-between gap-3"><div><p className="text-sm text-muted-foreground">{new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening"},</p><h1 className="text-2xl font-bold text-foreground">{account.username}</h1></div><button onClick={copyUsername} className="text-xs font-semibold rounded-full border border-border bg-card px-3 py-1.5">Copy @{account.username}</button></div>
         <div className="relative overflow-hidden gradient-primary text-white rounded-2xl p-5 md:p-6 animate-balance-in shadow-[0_20px_60px_-20px_hsl(var(--primary)/0.55),0_0_0_1px_hsl(var(--primary)/0.25)]">
           <div className="absolute inset-0 bg-gradient-to-br from-white/15 to-transparent pointer-events-none"/><div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none"/>
@@ -121,11 +135,12 @@ function Portal(){
           <div className="relative z-10 grid grid-cols-2 gap-2.5 mt-5"><HapticButton className="h-11 rounded-xl bg-white text-primary hover:bg-white/95 font-semibold gap-2 shadow-md" onClick={()=>navigate("/transfer")}><ArrowUpRight className="w-4 h-4"/>Send Money</HapticButton><HapticButton className="h-11 rounded-xl bg-white/15 text-white border border-white/30 font-semibold gap-2" onClick={()=>navigate("/receive")}><ArrowDownLeft className="w-4 h-4"/>Receive</HapticButton></div>
         </div>
         <div className="grid grid-cols-3 gap-2">{[["Cards","/virtual-cards"],["Stocks","/stocks"],["Bills","/bills"]].map(([label,to])=><button key={to} onClick={()=>navigate(to)} className="rounded-2xl border border-border bg-card py-3 text-sm font-semibold">{label}</button>)}</div>
-        <div className="grid grid-cols-2 gap-3">{["Money in this month","Money out this month"].map((t,i)=><div key={t} className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{t}</p><p className={"text-lg font-bold "+(i?"text-destructive":"text-success")}>{hideBalance?"••••":"—"}</p></div>)}</div>
+        <div className="grid grid-cols-2 gap-3">{["Account credits this month","Account debits this month"].map((t,i)=><div key={t} className="rounded-2xl border border-border bg-card p-4"><p className="text-xs text-muted-foreground">{t}</p><p className={"text-lg font-bold "+(i?"text-destructive":"text-success")}>{hideBalance?"••••":activity?formatBalance(i?activity.debits_crs:activity.credits_crs)+" CRS":"—"}</p></div>)}</div>
         <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Recent Activity</h2><HapticButton variant="link" onClick={()=>navigate("/transactions")}>View All</HapticButton></div>
-        <div className="text-center py-12 glass-card rounded-2xl"><p className="text-muted-foreground font-medium">Activity history not yet enabled</p><p className="text-sm text-muted-foreground mt-1">Your activity will appear here when the ledger is relaunched.</p></div>
+        <div className="text-center py-12 glass-card rounded-2xl">{activity?.items.length?activity.items.slice(0,10).map(item=><div key={item.id} className="flex justify-between gap-2 border-b border-border/50 px-4 py-3 text-left"><div><p className="font-semibold capitalize">{item.kind.replace(/_/g," ")}</p><p className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p></div><p className="font-semibold tabular-nums">{hideBalance?"••••":formatBalance(item.delta_crs)+" CRS"}</p></div>):<><p className="text-muted-foreground font-medium">{activity?"No transactions yet":"Activity unavailable"}</p><p className="text-sm text-muted-foreground mt-1">Committed balance changes appear here.</p></>}</div>
         <HapticButton variant="outline" className="w-full rounded-xl" onClick={()=>setReload(x=>x+1)}>Refresh balance</HapticButton>
       </>}
+      {syncError&&<p role="status" className="text-sm text-center text-amber-600">Could not refresh. Displayed balance may be out of date.</p>}
       {notice&&<p role="status" className="text-sm text-center">{notice}</p>}
     </div>
   </FreshAppLayout>;
@@ -141,6 +156,7 @@ function Portal(){
       {mode==="login"&&<div className="text-center pt-1"><button type="button" onClick={()=>setNotice("Contact the administrator for account recovery. Email ownership has not been verified.")} className="text-sm text-primary hover:underline font-medium">Forgot Password?</button></div>}
     </form>}
     {!session&&<p className="text-center text-sm text-muted-foreground animate-fade-in">{mode==="login"?"Don't have an account? ":"Already have an account? "}<Link to={mode==="login"?"/register":"/login"} className="text-primary hover:underline font-medium">{mode==="login"?"Register":"Log in"}</Link></p>}
+    {session&&syncError&&<p role="status" className="text-sm text-center">Could not load your account. <button type="button" className="underline" onClick={()=>setReload(x=>x+1)}>Retry</button></p>}
     {session&&notice&&<p role="status" className="text-sm text-center">{notice}</p>}
     {!session&&<Link to="/" className="block text-center text-sm text-muted-foreground">Back</Link>}
   </div></div>;
