@@ -3,7 +3,13 @@ import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-const allowedOrigins = new Set((Deno.env.get("PHONIX_WEB_ORIGINS") || "").split(",").map(x => x.trim()).filter(Boolean));
+// Exact, verified Vercel recovery-preview origins only. No wildcard subdomains.
+// CORS is a browser control, not authentication; the DB-backed throttle remains mandatory.
+const allowedOrigins = new Set([
+  "https://phonixpay-git-recovery-preview-zxfen214-oss-projects.vercel.app",
+  "https://phonixpay-8qcyriejy-zxfen214-oss-projects.vercel.app",
+  ...(Deno.env.get("PHONIX_WEB_ORIGINS") || "").split(",").map(x => x.trim()).filter(Boolean),
+]);
 const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") || "";
