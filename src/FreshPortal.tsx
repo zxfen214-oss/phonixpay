@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import PhonixLogo from "@/components/PhonixLogo";
+import AdminRestorePanel from "./AdminRestorePanel";
 
 const regions = ["CC","ADB","IQ","QI","NEX","MLC","HUZ","SUS"];
 const field = "w-full h-12 rounded-xl border border-border bg-background px-3";
@@ -102,6 +103,7 @@ export default function FreshPortal() {
       <p className="text-sm text-muted-foreground">{account.region} · {account.email}</p><p className="text-muted-foreground">Balance (CRS)</p><p className="text-4xl font-bold">{account.balance}</p>
       <p className="text-sm">New account. Payments, cards and other financial features are not yet enabled in this fresh release.</p>
       <button onClick={()=>setReload(x=>x+1)} className={primary}>Refresh account</button>
+    {account.role==="admin" && <AdminRestorePanel onRestored={()=>setReload(x=>x+1)}/>}
     </div> : <form onSubmit={finishProfile} className="rounded-2xl border p-5 space-y-4"><h2 className="font-bold">Complete account setup</h2>{usernameField}{regionField}<button className={primary} disabled={busy}>Create profile</button></form>
     : <form onSubmit={submit} className="rounded-2xl border border-border bg-card p-5 space-y-4">
       <h2 className="text-xl font-bold">{mode==="register"?"Create an account":"Sign in"}</h2>
@@ -112,6 +114,6 @@ export default function FreshPortal() {
     </form>}
     {notice&&<p role="status" className="text-sm text-center">{notice}</p>}
     {session&&<button className="w-full underline" onClick={logout}>Sign out</button>}
-    <p className="text-xs text-muted-foreground text-center">Fictional currency platform. New registrations start with a zero balance.</p>
+    <p className="text-xs text-muted-foreground text-center">Fictional currency platform. CRS is the only active currency. New registrations start with a zero balance.</p>
   </section></main>;
 }
