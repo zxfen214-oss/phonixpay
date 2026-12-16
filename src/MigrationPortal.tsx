@@ -28,10 +28,11 @@ export default function MigrationPortal() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
-  const [mode, setMode] = useState<"login" | "reset" | "password" | "email">(initialRecovery ? "password" : "login");
+  const [mode, setMode] = useState<"login" | "reset" | "password" | "email" | "verify">(initialRecovery ? "password" : "login");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [claimCode, setClaimCode] = useState("");
+  const [requestStatus, setRequestStatus] = useState<{username:string; submitted_at:string} | null>(null);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -45,6 +46,7 @@ export default function MigrationPortal() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
       if (current.current?.user.id !== next?.user.id) {
         setDashboard(null);
+        setRequestStatus(null);
         setLoaded(false);
       }
       current.current = next;
@@ -57,7 +59,7 @@ export default function MigrationPortal() {
   }, []);
 
   useEffect(() => {
-    if (!session || mode === "password") return;
+    if (!session || mode === "password" || !session.user.email_confirmed_at) return;
     let active = true;
     setLoaded(false);
     // Generated database types do not yet include migration-only RPCs.
@@ -67,6 +69,10 @@ export default function MigrationPortal() {
         if (!active) return;
         setDashboard(error ? null : data as Dashboard | null);
         setNotice(error ? "Account data is temporarily unavailable." : "");
+        if (!error && !data) {
+          const status = await (supabase as any).rpc("migration_recovery_status");
+          if (active && !status.error) setRequestStatus(status.data ?? null);
+        }
       } catch {
         if (active) { setDashboard(null); setNotice("Unable to load account data."); }
       } finally { if (active) setLoaded(true); }
@@ -90,6 +96,14 @@ export default function MigrationPortal() {
         window.history.replaceState(null, "", "/");
         setMode("login");
         setNotice("Password updated.");
+      } else if (mode === "verify") {
+        if (password.length < 12) throw new Error("invalid");
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin + "/" } });
+        if (error) throw error;
+        if (data.session) {
+          await supabase.auth.signOut();
+          setNotice("Email confirmation is not correctly configured. Contact your administrator.");
+        } else setNotice("Check your inbox for the verification link, then sign in with your verified email.");
       } else if (mode === "email") {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
@@ -106,6 +120,22 @@ export default function MigrationPortal() {
       setPassword("");
       setBusy(false);
     }
+  }
+
+  async function requestRecovery(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !session?.user.email_confirmed_at) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      const { data, error } = await (supabase as any).rpc("migration_request_recovery", { p_username: username.trim() });
+      if (error || data !== true) throw new Error("invalid");
+      const status = await (supabase as any).rpc("migration_recovery_status");
+      if (status.error || !status.data) throw new Error("invalid");
+      setRequestStatus(status.data);
+      setNotice("Recovery request received. Your original account remains locked until ownership is approved.");
+    } catch { setNotice("Unable to submit recovery request. Contact your administrator."); }
+    finally { setBusy(false); }
   }
 
   async function claim(e: React.FormEvent) {
@@ -137,22 +167,25 @@ export default function MigrationPortal() {
 
   if (!ready) return <main className="p-8 text-center">Loading PhonixPay…</main>;
 
+  if (session && !session.user.email_confirmed_at) return <main className="min-h-screen flex items-center justify-center p-5"><section className="max-w-sm space-y-4"><h1 className="text-2xl font-bold">Email verification required</h1><p>Confirm your email before accessing any original account data. This step cannot be skipped.</p><button className={buttonClass} onClick={logout}>Sign out</button></section></main>;
+
   if (!session || mode === "password") return (
     <main className="min-h-screen bg-background flex items-center justify-center p-5">
       <section className="w-full max-w-sm space-y-5">
         <PhonixLogo size="lg" className="mx-auto" />
         <h1 className="text-2xl font-bold text-center">PhonixPay account recovery preview</h1>
-        <p className="text-sm text-muted-foreground text-center">Payments are disabled during the migration. Old passwords no longer work. Ask your administrator for an email invitation and recovery code, then set a new password and link your original account.</p>
+        <p className="text-sm text-muted-foreground text-center">Email verification is mandatory. If your old account has not been recovered, select Recover existing account, verify your email and submit your original username. Payments remain disabled.</p>
         {mode === "password" && !session ? <p>Your recovery link is invalid or expired. Request a new link.</p> : (
           <form className={panelClass} onSubmit={submit}>
             {mode === "login" && <label className="block">Username<input className={inputClass} autoComplete="username" required maxLength={100} value={username} onChange={e => setUsername(e.target.value)} /></label>}
-            {(mode === "reset" || mode === "email") && <label className="block">Verified email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>}
-            {mode !== "reset" && <label className="block">{mode === "password" ? "New password" : "Password"}<input className={inputClass} type="password" autoComplete={mode === "password" ? "new-password" : "current-password"} minLength={mode === "password" ? 12 : 1} maxLength={1024} required value={password} onChange={e => setPassword(e.target.value)} /></label>}
-            <button className={buttonClass} disabled={busy}>{busy ? "Please wait…" : mode === "login" || mode === "email" ? "Sign in" : mode === "reset" ? "Request recovery link" : "Set password"}</button>
+            {(mode === "reset" || mode === "email" || mode === "verify") && <label className="block">Email<input className={inputClass} type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>}
+            {mode !== "reset" && <label className="block">{mode === "password" || mode === "verify" ? "New password" : "Password"}<input className={inputClass} type="password" autoComplete={mode === "password" || mode === "verify" ? "new-password" : "current-password"} minLength={mode === "password" || mode === "verify" ? 12 : 1} maxLength={1024} required value={password} onChange={e => setPassword(e.target.value)} /></label>}
+            <button className={buttonClass} disabled={busy}>{busy ? "Please wait…" : mode === "login" || mode === "email" ? "Sign in" : mode === "reset" ? "Request recovery link" : mode === "verify" ? "Send verification email" : "Set password"}</button>
           </form>
         )}
         {notice && <p role="status" className="text-sm text-center">{notice}</p>}
-        {!session && mode === "login" && <button className="text-primary w-full underline" onClick={() => { setNotice(""); setPassword(""); setMode("email"); }}>First-time recovery: sign in with invited email</button>}
+        {!session && mode === "login" && <button className={buttonClass} onClick={() => { setNotice(""); setPassword(""); setMode("verify"); }}>Recover existing account — verify email</button>}
+        {!session && (mode === "login" || mode === "verify") && <button className="text-primary w-full underline" onClick={() => { setNotice(""); setPassword(""); setMode("email"); }}>Already verified? Sign in with email</button>}
         {!session && <button className="text-primary w-full underline" onClick={() => { setNotice(""); setPassword(""); window.history.replaceState(null, "", "/"); setMode(mode === "login" ? "reset" : "login"); }}>{mode === "login" ? "Forgot new password?" : "Back to username sign in"}</button>}
         {session && <button className="w-full underline" onClick={logout} disabled={busy}>Sign out</button>}
       </section>
@@ -163,7 +196,9 @@ export default function MigrationPortal() {
     <header className="flex items-center justify-between gap-4"><PhonixLogo size="md" /><button onClick={logout} disabled={busy} className="underline">Sign out</button></header>
     <p className="rounded-xl border border-border p-3 text-sm">Private recovery preview · read-only · no payments or balance changes</p>
     {notice && <p role="status">{notice}</p>}
-    {!loaded ? <p>Loading account…</p> : !dashboard ? <section className={panelClass}><h1 className="font-bold">Recover your existing account</h1><p>Enter the one-time recovery code issued for your verified, invited email. This links your original username and financial records, without creating a replacement profile.</p>
+    {!loaded ? <p>Loading account…</p> : !dashboard ? <section className={panelClass}><h1 className="font-bold">Recover your existing account</h1><p>Your email is verified. Original account access is locked until ownership is approved.</p>
+      {requestStatus ? <div className="rounded-xl border p-3"><p className="font-semibold">Recovery request pending</p><p>Username: {requestStatus.username}</p><p>Contact the administrator for ownership review. Do not send your old password.</p></div> : <form onSubmit={requestRecovery} className="space-y-3"><label className="block">Original PhonixPay username<input className={inputClass} required maxLength={100} value={username} onChange={e=>setUsername(e.target.value)} autoComplete="username" /></label><button className={buttonClass} disabled={busy}>Request account recovery</button></form>}
+      <p>If you have an administrator-issued recovery code, enter it below.</p>
       <form onSubmit={claim} className="space-y-3"><label className="block">Recovery code<input className={inputClass} type="password" autoComplete="off" value={claimCode} onChange={e => setClaimCode(e.target.value)} required minLength={64} maxLength={64} /></label><button className={buttonClass} disabled={busy || claimCode.trim().length !== 64}>{busy ? "Linking…" : "Link existing PhonixPay account"}</button></form></section> : <>
       <section className={panelClass}><h1 className="text-2xl font-bold">{dashboard.profile.username}</h1><p>{dashboard.profile.club_name} · {dashboard.profile.account_type}</p><p className="text-muted-foreground">Stored ledger balance (original units)</p><p className="text-3xl font-bold break-all">{amount(dashboard.profile.balance)}</p><p className="text-sm">Currency preference: {dashboard.profile.preferred_currency}. No currency conversion applied.</p></section>
       <section className={panelClass}><h2 className="text-xl font-bold">Virtual cards</h2>{dashboard.cards.length === 0 && <p>No cards.</p>}<div className="grid gap-3 sm:grid-cols-2">{dashboard.cards.map(c => <article key={c.id} className="rounded-2xl bg-slate-800 text-white p-5 space-y-3"><p className="font-bold">{c.product_name || c.nickname || c.type}</p><p>{c.region || dashboard.profile.club_name}</p><p>•••• {c.last_four}</p><p>{c.cardholder_name}</p><p>{amount(c.balance)} · original units</p><p>{c.is_active ? "Active in original records" : "Frozen"}</p></article>)}</div><p className="text-xs text-muted-foreground">Original artwork and card reissuance are pending.</p></section>
