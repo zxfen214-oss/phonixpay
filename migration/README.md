@@ -26,3 +26,19 @@ supabase secrets set PHONIX_WEB_ORIGINS=https://YOUR-PROTECTED-PREVIEW.vercel.ap
 ```
 
 No production credentials are required in this repository.
+
+## Recovery preview operational note
+
+A separate Vercel recovery-preview branch is protected by Vercel Authentication. The public production build remains maintenance-only. Do not set VITE_ENABLE_RECOVERY_PREVIEW=true in production.
+
+The independent project's Data API was initially disabled. After the permission audit passed, the PostgREST authenticator role was explicitly configured with `pgrst.db_schemas = 'public'` and its configuration/schema cache reloaded. The preview probe confirmed HTTP 401 permission errors (42501) for anonymous profile reads and dashboard RPC calls, successful login CORS preflight, and rejection of malformed and unknown username login requests. No authenticated-user end-to-end test has been performed. The private schema must never be added to the exposed schemas.
+
+The database-level override can differ from the Dashboard setting. To return management to the Dashboard, enable Data API there with public only, then reset the role override and reload config/schema; re-run the permission and connectivity checks. To close the Data API, disable it in Dashboard and reset the role override, then verify the preview cannot reach it.
+
+```sql
+ALTER ROLE authenticator RESET pgrst.db_schemas;
+NOTIFY pgrst, 'reload config';
+NOTIFY pgrst, 'reload schema';
+```
+
+The live Auth settings check found email enabled but public signup not disabled. Turn off new-user signup via Authentication settings before any pilot invites; add the exact protected preview URL to the Auth redirect allowlist. Invite an independently verified account owner and link the existing profile UUID to their confirmed Auth UUID using 04-link-account.sql. Never auto-link a claimant using legacy passwords. Payments are still disabled.
