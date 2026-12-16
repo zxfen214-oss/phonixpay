@@ -17,5 +17,5 @@ if (import.meta.env.VITE_ENABLE_RECOVERY_PREVIEW === "true"
     && project === "https://fmodxlwlybwqnptaizkg.supabase.co"
     && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
   maintenance();
-  import("./MigrationPortal").then(({ default: Portal }) => root.render(<Portal />)).catch(maintenance);
+  import("./FreshPortal").then(({ default: Portal }) => root.render(<Portal />)).catch(maintenance);
 } else maintenance();
