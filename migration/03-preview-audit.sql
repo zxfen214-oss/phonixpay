@@ -17,12 +17,21 @@ BEGIN
   SELECT count(*) INTO bad FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
   WHERE n.nspname='public' AND (has_function_privilege('anon',p.oid,'EXECUTE')
     OR (has_function_privilege('authenticated',p.oid,'EXECUTE')
-      AND p.oid <> 'public.migration_my_dashboard()'::regprocedure));
+      AND p.oid <> 'public.migration_my_dashboard()'::regprocedure
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.migration_claim_account(text)')));
   IF bad<>0 THEN RAISE EXCEPTION 'Unexpected executable public routines: %',bad; END IF;
   IF has_schema_privilege('anon','public','USAGE') OR
      has_schema_privilege('authenticated','phonix_private','USAGE') OR
      has_schema_privilege('anon','phonix_private','USAGE') THEN
     RAISE EXCEPTION 'Unexpected schema grants';
+  END IF;
+  IF to_regprocedure('public.migration_claim_account(text)') IS NOT NULL THEN
+    IF NOT has_function_privilege('authenticated','public.migration_claim_account(text)','EXECUTE')
+      OR has_function_privilege('anon','public.migration_claim_account(text)','EXECUTE')
+      OR has_function_privilege('authenticated','phonix_private.issue_recovery_code(text,text)','EXECUTE')
+      OR has_function_privilege('anon','phonix_private.issue_recovery_code(text,text)','EXECUTE') THEN
+      RAISE EXCEPTION 'Recovery privilege check failed';
+    END IF;
   END IF;
   IF NOT has_schema_privilege('authenticated','public','USAGE') OR
      NOT has_function_privilege('authenticated','public.migration_my_dashboard()','EXECUTE') OR
