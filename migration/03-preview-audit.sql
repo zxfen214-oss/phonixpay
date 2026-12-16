@@ -18,7 +18,9 @@ BEGIN
   WHERE n.nspname='public' AND (has_function_privilege('anon',p.oid,'EXECUTE')
     OR (has_function_privilege('authenticated',p.oid,'EXECUTE')
       AND p.oid <> 'public.migration_my_dashboard()'::regprocedure
-      AND p.oid IS DISTINCT FROM to_regprocedure('public.migration_claim_account(text)')));
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.migration_claim_account(text)')
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.migration_request_recovery(text)')
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.migration_recovery_status()')));
   IF bad<>0 THEN RAISE EXCEPTION 'Unexpected executable public routines: %',bad; END IF;
   IF has_schema_privilege('anon','public','USAGE') OR
      has_schema_privilege('authenticated','phonix_private','USAGE') OR
