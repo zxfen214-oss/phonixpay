@@ -1,13 +1,28 @@
-# Independent migration (not production ready)
+# PhonixPay independent cloud recovery
 
-The entry point intentionally renders maintenance only. Do not restore the legacy entry point until the financial and identity paths are rewritten and tested. Keep the new Data API disabled for now.
+**Private read-only preview, not a production release.** The legacy app remains unmounted. Default deployment renders maintenance. The old Lovable backend and main branch are not changed by these commits.
 
-1. Reconcile restored IDs, balances and transactions with a final source snapshot. Preserve currencies.
-2. Review and apply 01-private-auth.sql on the independent project only. It creates a private mapping between existing profile IDs and verified Supabase Auth identities. No browser grants are added.
-3. Verify each existing user's ownership through independently trusted evidence, not legacy passwords, passcodes, or unverified Roblox links. Invite a verified email via Supabase Auth and link the verified Auth UUID to the existing profile using an administrator-only process. Do not auto-link by username or email supplied by a claimant.
-4. Rotate exposed credentials, invalidate old connections and card credentials, and notify affected users. Do not commit backups or secrets.
-5. Implement rate-limited username login and recovery, narrow authenticated RPCs, atomic transfers, merchant authorization, and all other financial operations. Never grant broad table writes to make the old UI work.
-6. Audit all seven legacy Edge Functions before deploying. Keep public registration disabled. Test cross-account denial, duplicate and concurrent payments, and account recovery.
-7. A Vercel preview may show maintenance only; do not enable the live app or switch the domain until the above checks pass.
+## Deployment order
 
-No live database changes or deployment are performed by this branch.
+1. In the independent Supabase project only (fmodxlwlybwqnptaizkg), keep Data API disabled. Confirm the imported record counts and compare every stored account/card balance, stable ID and transaction against a final source snapshot. Preserve original units. Archive backups privately.
+2. Execute `01-private-auth.sql`, `02-secure-preview.sql`, and `03-preview-audit.sql` in order using the SQL Editor. Stop on any failure. These are one-time migrations except 03, which is a repeatable audit. Do not use Supabase db push against the restored database: historical migrations already exist in the restored schema.
+3. Keep public registration disabled; configure verified email, production SMTP and allowlisted recovery redirect URLs. Independently verify ownership of each pre-existing account. Invite verified addresses via Auth, then use the administrator-only `04-link-account.sql` template. Never accept the old password, passcode, API key, or unverified Roblox link as evidence of ownership.
+4. Create a protected Vercel preview from supabase-migration, not main. Use Vite, bun run build, dist. Initially leave VITE_ENABLE_RECOVERY_PREVIEW=false. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY from the independent project only. Do not put service keys in VITE variables. Add the exact HTTPS preview origin to Supabase Auth redirect allowlist.
+5. Deploy only the new username-login Edge Function to the independent project. The function requires unauthenticated access for sign-in; use an explicit project ref and no JWT verification for this function only. Set PHONIX_WEB_ORIGINS to the exact trusted preview origin(s), comma-separated. Do not deploy old payment, payroll, Roblox or bank functions yet. The old Supabase config.toml is retained for source history; never use its project ID to deploy.
+6. Once the SQL permission audit passes, enable the Data API with public schema only (do not expose phonix_private). Enable VITE_ENABLE_RECOVERY_PREVIEW=true on the protected preview and redeploy. Check sign-in, actual password reset email, recovery, sign-out, two distinct fixture users, unlinked user denial, direct table/RPC denial, rate limiting and masked card display. Turn off the preview and Data API if any isolation check fails.
+7. The read-only preview does not allow payments, transfers, card changes, stock trades, loan changes, payroll, merchant changes or new registrations. The draft 05-transfer-candidate.sql is for a disposable synthetic test database ONLY; no execution grants are provided.
+8. Rotate old exposed credentials, invalidate old connections and reissue card credentials before payments. Notify affected users. Do not commit private identifiers, secrets, or database exports. Keep the original site in maintenance with its backend access contained.
+9. Restore full UI functionality incrementally with narrow authenticated backend calls and atomic operations. Reconcile again after the final source write freeze. Public cutover requires tested authorization, concurrency, payment idempotency, independent backup/rollback, storage and all required function migrations.
+
+## Checks
+
+The GitHub Actions migration-checks workflow builds the website and runs SQL against synthetic disposable PostgreSQL records. It does not connect to production. Check the actual workflow results; committed tests are not proof that they passed. Real Supabase Auth and Edge Function tests are still required.
+
+## CLI example (from repository root)
+
+```sh
+supabase functions deploy username-login --project-ref fmodxlwlybwqnptaizkg --no-verify-jwt
+supabase secrets set PHONIX_WEB_ORIGINS=https://YOUR-PROTECTED-PREVIEW.vercel.app --project-ref fmodxlwlybwqnptaizkg
+```
+
+No production credentials are required in this repository.
