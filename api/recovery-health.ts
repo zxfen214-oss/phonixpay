@@ -23,11 +23,19 @@ export default async function handler(req: any, res: any) {
     } catch { return { http: 0, code: null, originAllowed: false }; }
   }
   const headers = { apikey: key, "Content-Type": "application/json" };
-  const [table, rpc, cors, invalidLogin] = await Promise.all([
+  const [table, rpc, cors, invalidLogin, authSettings, unknownLogin] = await Promise.all([
     probe("/rest/v1/profiles?select=id&limit=0", { headers }),
     probe("/rest/v1/rpc/migration_my_dashboard", { method: "POST", headers, body: "{}" }),
     probe("/functions/v1/username-login", { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "apikey,content-type" } }),
     probe("/functions/v1/username-login", { method: "POST", headers: { ...headers, Origin: origin }, body: "{}" }),
+    (async () => {
+      try {
+        const response = await fetch(url + "/auth/v1/settings", { headers, signal: AbortSignal.timeout(5000), redirect: "error" });
+        const body = await response.json();
+        return { http: response.status, signupDisabled: typeof body?.disable_signup === "boolean" ? body.disable_signup : null, emailEnabled: typeof body?.external?.email === "boolean" ? body.external.email : null };
+      } catch { return { http: 0, signupDisabled: null, emailEnabled: null }; }
+    })(),
+    probe("/functions/v1/username-login", { method: "POST", headers: { ...headers, Origin: origin }, body: JSON.stringify({ username: "migration-fixture-nonexistent-20261216", password: "SyntheticInvalidCredentialOnly2026!" }) }),
   ]);
-  return res.status(200).json({ mode: "preview", table, rpc, cors, invalidLogin, note: "No authenticated-user test was performed." });
+  return res.status(200).json({ mode: "preview", table, rpc, cors, invalidLogin, authSettings, unknownLogin, note: "No authenticated-user test was performed." });
 }
