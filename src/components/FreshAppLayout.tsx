@@ -103,7 +103,7 @@ const AppLayout = ({ children, isAdmin, onLogout }: AppLayoutProps) => {
               >
                 <item.icon className="w-[18px] h-[18px]" />
                 <span>{item.label}</span>
-                {!["/home","/transactions","/settings","/receive"].includes(item.route) && <span className="ml-auto text-[10px] opacity-75">Soon</span>}
+                {!["/home","/transactions","/settings","/receive","/transfer","/stocks","/virtual-cards"].includes(item.route) && <span className="ml-auto text-[10px] opacity-75">Soon</span>}
               </button>
             );
           })}
