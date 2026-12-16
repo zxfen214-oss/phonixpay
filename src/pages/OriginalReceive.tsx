@@ -76,7 +76,7 @@ const Receive = ({user}:{user:{username:string}}) => {
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawValue = e.target.value.replace(/,/g, '');
-    if (/^\d*\.?\d*$/.test(rawValue)) {
+    if (/^\d{0,22}(\.\d{0,2})?$/.test(rawValue)) {
       const formatted = formatNumberWithCommas(rawValue);
       setAmount(formatted);
     }
@@ -134,7 +134,7 @@ const Receive = ({user}:{user:{username:string}}) => {
           await navigator.share({
             files: [file],
             title: 'PhonixPay Payment QR',
-            text: `Pay ${user.username} on PhonixPay${numericAmount > 0 ? ` - $₡{numericAmount.toLocaleString()} CRS` : ''}`,
+            text: `Pay ${user.username} on PhonixPay${numericAmount > 0 ? ` - ${amount} CRS` : ''}`,
           });
         } else {
           downloadQR();
