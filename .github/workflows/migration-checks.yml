@@ -1,0 +1,41 @@
+name: Migration checks
+on:
+  push:
+    branches: [supabase-migration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+  database-fixture:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: migration_test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: migration_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test disposable database only
+        run: |
+          for file in migration/tests/fixture.sql migration/01-private-auth.sql migration/02-secure-preview.sql migration/03-preview-audit.sql migration/05-transfer-candidate.sql migration/tests/assertions.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$file"
+          done
