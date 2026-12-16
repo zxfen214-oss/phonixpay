@@ -1,1 +1,5 @@
-project_id = "atetinneypazxfvqnosd"
+# Independent project only. Do not deploy all legacy functions.
+project_id = "fmodxlwlybwqnptaizkg"
+
+[functions.username-login]
+verify_jwt = false
