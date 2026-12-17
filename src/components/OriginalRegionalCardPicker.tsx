@@ -36,7 +36,7 @@ export function OriginalRegionalCardPicker({ open, onClose, onDefault, onPurchas
     <label className="flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Only show cards I can afford</label>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
       {filtered.map(p => <div key={p.id} className={`rounded-2xl border p-3 space-y-3 ${selected?.id === p.id ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
-        <img src={CARD_ART[p.id] || p.artwork_url || '/placeholder.svg'} alt={p.name} className="w-full aspect-[1557/1010] object-contain rounded-xl bg-muted" />
+        <img src={p.artwork_url || CARD_ART[p.id] || '/placeholder.svg'} alt={p.name} className="w-full aspect-[1557/1010] object-contain rounded-xl bg-muted" />
         <div><p className="text-xs text-muted-foreground">{p.region} · {p.network.toUpperCase()}</p><h3 className="font-semibold">{p.name}</h3></div>
         <div className="flex gap-4 text-xs"><span>{p.cashback_percent}% cashback</span><span>{p.discount_percent}% per payment off</span></div>
         {p.benefits && <p className="text-xs text-muted-foreground whitespace-pre-line">{p.benefits}</p>}
