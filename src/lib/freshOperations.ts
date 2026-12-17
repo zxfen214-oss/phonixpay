@@ -5,7 +5,7 @@ export type Pending = { fn: string; args: OperationArgs; label: string };
 const allowed = new Set([
   'phonix_roblox_code', 'phonix_roblox_unlink', 'phonix_connection_revoke',
   'phonix_connected_app_save', 'phonix_connected_app_status', 'phonix_connection_approve',
-  'phonix_admin_salary_run',
+  'phonix_admin_salary_run', 'phonix_admin_payout',
   'phonix_legacy_card_claim', 'phonix_transfer_confirm',
   'phonix_admin_account_update', 'phonix_admin_promotion_save', 'phonix_admin_manager_set',
   'phonix_update_settings', 'phonix_crs_operate', 'phonix_card_issue', 'phonix_card_manage',
