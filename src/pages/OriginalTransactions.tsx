@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, Search, Download, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
+import { PayoutReason } from '@/components/PayoutReason';
 import { Input } from '@/components/ui/input';
 
 import { formatNumberWithCommas } from '@/lib/formatNumber';
-import { activityTitle, activityType, csvCell, type ActivityItem } from '@/lib/freshData';
+import { activityTitle, activityType, activityPayoutReason, csvCell, type ActivityItem } from '@/lib/freshData';
 
 interface Transaction {
   id: string;
@@ -29,6 +30,7 @@ type UnifiedItem = {
   txId: string;
   type: 'sent' | 'received' | 'sale';
   description: string;
+  reason?: string;
   amount: string;
   created_at: string;
   status: string;
@@ -38,7 +40,7 @@ type JournalItem = ActivityItem;
 const Transactions = ({activity}:{activity:{items:JournalItem[]}|null}) => {
   const navigate = useNavigate();
   const loading=false;
-  const items:UnifiedItem[]=(activity?.items||[]).map(i=>({id:i.id,txId:i.public_reference || i.request_id || i.id,type:activityType(i),description:activityTitle(i),amount:i.delta_crs.replace(/^-/,'') ,created_at:i.created_at,status:'Completed'}));
+  const items:UnifiedItem[]=(activity?.items||[]).map(i=>({id:i.id,txId:i.public_reference || i.request_id || i.id,type:activityType(i),description:activityTitle(i),reason:activityPayoutReason(i),amount:i.delta_crs.replace(/^-/,'') ,created_at:i.created_at,status:'Completed'}));
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
   const [hidePrivate, setHidePrivate] = useState(false);
@@ -48,11 +50,12 @@ const Transactions = ({activity}:{activity:{items:JournalItem[]}|null}) => {
     .filter((i) =>
       search === '' ||
       i.description.toLowerCase().includes(search.toLowerCase()) ||
-      i.txId.toLowerCase().includes(search.toLowerCase())
+      i.txId.toLowerCase().includes(search.toLowerCase()) ||
+      (i.reason || '').toLowerCase().includes(search.toLowerCase())
     );
 
   const exportCSV = () => {
-    const headers = ['Date', 'Description', 'Type', 'Status', 'Amount', 'Transaction ID'];
+    const headers = ['Date', 'Description', 'Type', 'Status', 'Amount', 'Transaction ID', 'Payout reason'];
     const rows = filtered.map((i) => [
       new Date(i.created_at).toLocaleString(),
       i.description,
@@ -60,6 +63,7 @@ const Transactions = ({activity}:{activity:{items:JournalItem[]}|null}) => {
       i.status,
       `${i.type === 'sent' ? '-' : '+'}${i.amount} CRS`,
       i.txId,
+      i.reason || '',
     ]);
     const csv = [headers, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -175,9 +179,9 @@ const Transactions = ({activity}:{activity:{items:JournalItem[]}|null}) => {
                         <div className={`w-7 h-7 rounded-full flex items-center justify-center ${item.type === 'sent' ? 'bg-destructive/10' : 'bg-success/10'}`}>
                           {getIcon(item.type)}
                         </div>
-                        <span className={`text-sm font-medium text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
+                        <div><span className={`text-sm font-medium text-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                           {item.description}
-                        </span>
+                        </span>{!hidePrivate && <PayoutReason reason={item.reason} />}</div>
                       </div>
                     </td>
                     <td className="p-4">
@@ -218,6 +222,7 @@ const Transactions = ({activity}:{activity:{items:JournalItem[]}|null}) => {
                     <p className={`text-sm font-medium text-foreground truncate transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                       {item.description}
                     </p>
+                    {!hidePrivate && <PayoutReason reason={item.reason} />}
                     <div className="flex items-center gap-2">
                       <p className={`text-xs text-muted-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                         {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}

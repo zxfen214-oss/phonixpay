@@ -1,6 +1,7 @@
 export interface RestoredCard {
   id: string;
   product_id: string | null;
+  artwork_url?: string | null;
   balance: string;
   is_active: boolean;
   type: string;

@@ -1,3 +1,4 @@
+import { PayoutReason } from '@/components/PayoutReason';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Search, Receipt } from 'lucide-react';
@@ -5,7 +6,7 @@ import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
 import { triggerHaptic } from '@/lib/haptics';
 import { supabase } from '@/integrations/supabase/client';
-import { activityTitle, activityType, formatCRS } from '@/lib/freshData';
+import { activityTitle, activityType, activityPayoutReason, formatCRS } from '@/lib/freshData';
 
 interface Transaction {
   id: string;
@@ -14,6 +15,7 @@ interface Transaction {
   recipient: string;
   amount: string;
   date: string;
+  reason?: string;
 }
 
 const TransactionLookup = () => {
@@ -36,7 +38,7 @@ const TransactionLookup = () => {
 
     if(busy)return;setBusy(true);setError('');setTransaction(null);
     try{const {data,error}=await (supabase as any).rpc('phonix_transaction_lookup',{p_id:searchId.trim()});if(error)throw error;const found=data?.items?.[0];
-      if(found){setTransaction({id:found.id,transactionId:found.public_reference||found.request_id||found.id,type:activityType(found),recipient:found.counterparty||activityTitle(found),amount:found.delta_crs.replace(/^-/,'') ,date:found.created_at});setNotFound(false);triggerHaptic('success');}
+      if(found){setTransaction({id:found.id,transactionId:found.public_reference||found.request_id||found.id,type:activityType(found),recipient:found.kind==='admin_payout'?'PhonixPay Payout':found.counterparty||activityTitle(found),reason:activityPayoutReason(found),amount:found.delta_crs.replace(/^-/,'') ,date:found.created_at});setNotFound(false);triggerHaptic('success');}
       else{setNotFound(true);triggerHaptic('error');}
     }catch(e:any){setError(e.message||'Could not look up the transaction.');setNotFound(false);}finally{setBusy(false);}
 
@@ -91,6 +93,7 @@ const TransactionLookup = () => {
                 </div>
 
                 <div className="border-t border-border pt-4 space-y-3">
+                  <PayoutReason reason={transaction.reason} />
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Type</span>
                     <span className="font-semibold text-foreground capitalize">{transaction.type}</span>

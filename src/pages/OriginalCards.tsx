@@ -100,7 +100,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
       const result = data as unknown as { cards: CardResponse[]; catalog: CardProduct[]; banks: RestoredBank[] };
       if (!result || !Array.isArray(result.cards) || !Array.isArray(result.catalog) || !Array.isArray(result.banks)) throw new Error('Card details are unavailable.');
       if (sequence !== readSequence.current) return;
-      setCards(result.cards.map(card => ({ ...card, artwork_url: result.catalog.find(p=>p.id===card.product_id)?.artwork_url, balance: card.balance_crs, is_active: card.active })).sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at) || b.id.localeCompare(a.id)));
+      setCards(result.cards.map(card => ({ ...card, artwork_url: card.artwork_url || result.catalog.find(p=>p.id===card.product_id)?.artwork_url, balance: card.balance_crs, is_active: card.active })).sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at) || b.id.localeCompare(a.id)));
       setCardProducts(result.catalog.map(product => ({ ...product, region: normalizeRegion(product.region), name: product.name.replace(/\b(?:RSC|RLC)\b/g, 'RCC') })));
       setBanks(result.banks);
     } catch (error) {

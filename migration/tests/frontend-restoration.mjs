@@ -71,12 +71,12 @@ try {
   const dialog=page.getByRole('dialog');
   await dialog.getByLabel('Balance (CRS)',{exact:true}).fill('1.25M');
   await dialog.getByLabel('Region',{exact:true}).click();
-  await page.getByRole('option',{name:'NMC City',exact:true}).click();
-  await dialog.getByLabel('Reason',{exact:true}).fill('Synthetic browser verification');
+  await page.getByRole('option',{name:'QI City',exact:true}).click();
+  await dialog.getByLabel('Reason (optional)',{exact:true}).fill('Synthetic browser verification');
   await dialog.getByRole('button',{name:'Save Changes',exact:true}).click();
   await dialog.waitFor({state:'hidden'});
   assert.equal(lastAdminChange.p_changes.balance,'1250000.00');
-  assert.equal(lastAdminChange.p_changes.region,'NMC');
+  assert.equal(lastAdminChange.p_changes.region,'QI');
   assert.equal(lastAdminChange.p_expected_balance,'12345678901234.56');
   assert.ok(lastAdminChange.p_request);
   await page.screenshot({path:output+'/admin-desktop.png',fullPage:true,animations:'disabled'});

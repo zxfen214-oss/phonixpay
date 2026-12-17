@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Users, MapPin, DollarSign, Shield, Save, Search, Gift, BarChart3, Plus, Edit, Wallet, CreditCard, RefreshCw, Landmark, Receipt } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { formatCRS, csvCell } from '@/lib/freshData';
+import { prepareCardArtwork } from '@/lib/cardArtwork';
 import { REGIONS, normalizeRegion, regionLabel, isRetiredRegion } from '@/lib/regions';
 import { pendingOperation, runOperation, type OperationArgs } from '@/lib/freshOperations';
 import AdminRestorePanel from '@/AdminRestorePanel';
@@ -49,6 +50,7 @@ export default function OriginalAdmin({ userId, onCommitted }: { userId: string;
   const [manager, setManager] = useState('');
   const [payoutUser,setPayoutUser]=useState(''),[payoutAmount,setPayoutAmount]=useState(''),[payoutReason,setPayoutReason]=useState('');
   const [uploading,setUploading]=useState(false);
+  const operationLock = useRef(false), uploadLock = useRef(false);
   const regionOptions = [...new Set([...REGIONS, ...snapshot.regions.map(row => normalizeRegion(row.code))])].filter(r=>!isRetiredRegion(r));
   async function load() {
     setLoading(true); setError('');
@@ -62,13 +64,13 @@ export default function OriginalAdmin({ userId, onCommitted }: { userId: string;
   useEffect(() => { void load(); }, [page]);
   useEffect(() => { const refresh=()=>setPending(pendingOperation(userId)); window.addEventListener('phonix-operation-completed',refresh); window.addEventListener('storage',refresh); window.addEventListener('focus',refresh); return ()=>{window.removeEventListener('phonix-operation-completed',refresh);window.removeEventListener('storage',refresh);window.removeEventListener('focus',refresh);}; },[userId]);
   async function perform(fn: string, args: OperationArgs, label: string, retry = false) {
-    if (busy) return false;
-    setBusy(true); setError('');
+    if (operationLock.current) return false;
+    operationLock.current = true; setBusy(true); setError('');
     try {
       const result = await runOperation(userId, fn, args, label, retry);
       toast.success(fn==='phonix_admin_salary_run'?`${result.paid_count} salaries paid (${formatCRS(result.paid_crs)} CRS), ${result.skipped_count} skipped (funds or balance limit)`:label + ' saved'); await load(); onCommitted(); return true;
     } catch (e: any) { setError(e.message || 'Could not save changes.'); return false; }
-    finally { setPending(pendingOperation(userId)); setBusy(false); setPassword(''); }
+    finally { operationLock.current = false; setPending(pendingOperation(userId)); setBusy(false); setPassword(''); }
   }
   async function saveAccount() {
     if (!editing || busy) return;
@@ -83,9 +85,24 @@ export default function OriginalAdmin({ userId, onCommitted }: { userId: string;
     } catch (e: any) { setError(e.message); }
   }
   async function payout() { try {const value=amount(payoutAmount);if(BigInt(value.replace('.',''))<=0n||!payoutUser.trim()||payoutReason.trim().length<3)throw new Error('Enter a recipient, positive amount and reason.');if(await perform('phonix_admin_payout',{p_username:payoutUser.trim(),p_amount:value,p_reason:payoutReason.trim()},'Payout')){setPayoutUser('');setPayoutAmount('');setPayoutReason('');}}catch(e:any){setError(e.message);} }
-  async function uploadArtwork(file?:File) { if(!file||uploading)return;setUploading(true);setError('');try{if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>10*1024*1024)throw new Error('Choose a PNG, JPEG or WebP image under 10 MB.');const image=await createImageBitmap(file);const scale=Math.min(1,1200/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const context=canvas.getContext('2d');if(!context)throw new Error('Image processing unavailable');context.drawImage(image,0,0,canvas.width,canvas.height);image.close();const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',0.86));if(!blob||blob.type!=='image/webp'||blob.size>1024*1024)throw new Error('Choose a smaller image.');const name=crypto.randomUUID()+'.webp';const bucket=supabase.storage.from('phonix-card-art');const {error}=await bucket.upload(name,blob,{contentType:'image/webp',upsert:false});if(error)throw error;update('artwork_url',bucket.getPublicUrl(name).data.publicUrl);toast.success('Card artwork uploaded');}catch(e:any){setError(e.message||'Artwork upload failed');}finally{setUploading(false);} }
+  async function uploadArtwork(file?: File) {
+    if (!file || uploadLock.current || !editor || editor.kind !== 'product') return;
+    uploadLock.current = true; setUploading(true); setError('');
+    const productId = editor.id;
+    try {
+      const { blob, extension } = await prepareCardArtwork(file);
+      const name = crypto.randomUUID() + '.' + extension;
+      const bucket = supabase.storage.from('phonix-card-art');
+      const { error } = await bucket.upload(name, blob, { contentType: blob.type, upsert: false });
+      if (error) throw error;
+      const artworkUrl = bucket.getPublicUrl(name).data.publicUrl;
+      setEditor(current => current?.kind === 'product' && current.id === productId ? { ...current, data: { ...current.data, artwork_url: artworkUrl } } : current);
+      toast.success('Card artwork uploaded');
+    } catch (e: any) { setError(e.message || 'Artwork upload failed'); }
+    finally { uploadLock.current = false; setUploading(false); }
+  }
   async function saveEditor() {
-    if (!editor) return;
+    if (!editor || uploadLock.current) return;
     const data = { ...editor.data };
     let fn = '', args: OperationArgs = {};
     try {
@@ -98,6 +115,7 @@ export default function OriginalAdmin({ userId, onCommitted }: { userId: string;
         data.scheduled_at = data.scheduled_at ? new Date(data.scheduled_at).toISOString() : null;
         fn = 'phonix_admin_stock_save'; args = { p_stock: editor.id, p_data: data };
       } else if (editor.kind === 'region') {
+        if (isRetiredRegion(editor.id || data.code || '')) throw new Error('This region has been retired. Choose an active region.');
         fn = 'phonix_admin_region_save'; args = { p_region: normalizeRegion(editor.id || data.code || ''), p_data: data };
       } else if (editor.kind === 'promotion') {
         data.bonus_crs = amount(String(data.bonus_crs));
@@ -149,16 +167,16 @@ export default function OriginalAdmin({ userId, onCommitted }: { userId: string;
       <TabsContent value="transactions">{dataList(snapshot.transactions, tx => <><div className="flex flex-wrap justify-between gap-2"><p className="font-semibold">{tx.username ? '@' + tx.username + ' · ' : ''}{tx.description || tx.kind?.replaceAll('_',' ')}</p><p className="font-semibold tabular-nums">{money(tx.delta_crs ?? tx.amount_crs)}</p></div><p className="text-xs text-muted-foreground break-all">{date(tx.created_at)} · {tx.request_id || tx.id}</p></>)}</TabsContent>
       <TabsContent value="crs-management" className="space-y-5"><div className="glass-card rounded-2xl p-4 space-y-3"><h2 className="font-semibold">CRS Managers</h2><div className="flex gap-2"><Select value={manager} onValueChange={setManager}><SelectTrigger><SelectValue placeholder="Choose account" /></SelectTrigger><SelectContent>{snapshot.users.map(user => <SelectItem key={user.id} value={user.id}>@{user.username}</SelectItem>)}</SelectContent></Select><HapticButton disabled={!manager || busy || !!pending} onClick={() => perform('phonix_admin_manager_set',{p_target:manager,p_active:true},'Manager assignment')}>Assign</HapticButton></div>{snapshot.managers.map(row => <div key={row.id || row.user_id} className="flex justify-between items-center"><p className="text-sm">@{row.username}</p><HapticButton variant="outline" size="sm" disabled={busy || !!pending} onClick={() => perform('phonix_admin_manager_set',{p_target:row.user_id || row.id,p_active:false},'Manager removal')}>Revoke</HapticButton></div>)}</div><OriginalCRSManagement userId={userId} onCommitted={onCommitted} embedded /></TabsContent>
       <TabsContent value="audit" className="space-y-4"><div className="flex justify-between"><h2 className="font-semibold">Admin Audit Log</h2><HapticButton variant="outline" size="sm" onClick={exportAudit}>Export CSV</HapticButton></div>{dataList(snapshot.audit, event => <><p className="font-semibold">{event.action?.replaceAll('_',' ')}</p><p className="text-xs text-muted-foreground">@{event.actor_username} → {event.target_username ? '@'+event.target_username : 'configuration'} · {date(event.created_at)}</p><p className="text-sm">{event.reason}</p><details className="text-xs"><summary className="cursor-pointer">Before and after</summary><pre className="whitespace-pre-wrap break-all mt-2">{JSON.stringify({before:event.before,after:event.after},null,2)}</pre></details></>)}</TabsContent>
-      <TabsContent value="payout"><section className="glass-card rounded-2xl p-4 space-y-4"><h2 className="font-semibold">PhonixPay Payout</h2><p className="text-sm text-muted-foreground">Issue new CRS directly to a registered account. No daily or rolling payout cap. Amounts must fit the wallet’s decimal precision.</p><Label>Recipient username<Input value={payoutUser} onChange={e=>setPayoutUser(e.target.value)} placeholder="@username" /></Label><Label>Amount (CRS)<Input inputMode="decimal" value={payoutAmount} onChange={e=>setPayoutAmount(e.target.value)} placeholder="0.00" /></Label><Label>Reason<Textarea value={payoutReason} onChange={e=>setPayoutReason(e.target.value)} maxLength={500} /></Label><HapticButton className="w-full" disabled={busy||!!pending} onClick={payout}>Send Payout</HapticButton></section></TabsContent>
+      <TabsContent value="payout"><section className="glass-card rounded-2xl p-4 space-y-4"><h2 className="font-semibold">PhonixPay Payout</h2><p className="text-sm text-muted-foreground">Issue new CRS directly to a registered account. No daily or rolling payout cap.</p><Label>Recipient username<Input value={payoutUser} onChange={e=>setPayoutUser(e.target.value)} placeholder="@username" /></Label><Label>Amount (CRS)<Input inputMode="decimal" value={payoutAmount} onChange={e=>setPayoutAmount(e.target.value)} placeholder="0.00" /></Label><Label>Reason<Textarea value={payoutReason} onChange={e=>setPayoutReason(e.target.value)} maxLength={500} /></Label><HapticButton className="w-full" disabled={busy||!!pending} onClick={payout}>Send Payout</HapticButton></section></TabsContent>
       <TabsContent value="restore"><AdminRestorePanel onRestored={() => { void load(); onCommitted(); }} /></TabsContent>
     </Tabs>
     <Dialog open={!!editing} onOpenChange={open => { if (!open && !busy) setEditing(null); }}><DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>Edit @{editing?.username}</DialogTitle><DialogDescription>Changes are checked on the server and recorded in the admin audit log.</DialogDescription></DialogHeader><div className="space-y-3"><Label>Username<Input value={changes.username || ''} onChange={e => setChanges(v=>({...v,username:e.target.value}))} /></Label><Label>Region<Select value={changes.region || ''} onValueChange={value => setChanges(v=>({...v,region:value}))}><SelectTrigger aria-label="Region"><SelectValue /></SelectTrigger><SelectContent>{regionOptions.map(r=><SelectItem key={r} value={r}>{regionLabel(r)}</SelectItem>)}</SelectContent></Select></Label><Label>Balance (CRS)<Input value={changes.balance || ''} onChange={e=>setChanges(v=>({...v,balance:e.target.value}))} placeholder="1T, 500B, 10M, 1.5K or 1250.50" /></Label><div className="grid grid-cols-2 gap-3"><Label>Account Type<Select value={changes.account_type || 'checking'} onValueChange={value=>setChanges(v=>({...v,account_type:value}))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="checking">Checking</SelectItem><SelectItem value="business">Business</SelectItem></SelectContent></Select></Label><Label>Status<Select value={changes.status || 'active'} onValueChange={value=>setChanges(v=>({...v,status:value}))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem></SelectContent></Select></Label></div><div className="grid grid-cols-2 gap-3"><Label>Salary (CRS)<Input value={changes.salary_crs||'0'} onChange={e=>setChanges(v=>({...v,salary_crs:e.target.value}))}/></Label><Label>Frequency<Select value={changes.salary_frequency||'monthly'} onValueChange={value=>setChanges(v=>({...v,salary_frequency:value}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{['daily','weekly','bi-weekly','monthly','yearly'].map(f=><SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent></Select></Label></div><p className="text-xs text-muted-foreground">A new salary becomes due after one pay period. Pay Due Salaries processes one due period per account.</p><Label>Credit score (1–99; blank = automatic)<Input inputMode="numeric" value={changes.credit_score_override??''} onChange={e=>setChanges(v=>({...v,credit_score_override:e.target.value}))} placeholder={String(editing?.credit_score??'Automatic')} /></Label><p className="text-xs text-muted-foreground">Current score: {editing?.credit_score??'—'}</p><Label>Reason (optional)<Textarea value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why is this account being changed?" maxLength={500} /></Label><p role="alert" className="text-sm text-destructive">{error}</p><HapticButton className="w-full gradient-primary rounded-xl" disabled={busy} onClick={saveAccount}><Save className="w-4 h-4 mr-2" />{busy?'Saving...':'Save Changes'}</HapticButton></div></DialogContent></Dialog>
-    <Dialog open={!!editor} onOpenChange={open=>{if(!open&&!busy){setEditor(null);setPassword('');}}}><DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editor?.id?'Edit':'Add'} {editor?.kind}</DialogTitle><DialogDescription>Save the configuration for future operations.</DialogDescription></DialogHeader><div className="space-y-3">
-      {editor?.kind==='product'&&<>{!editor.id&&field('id','Stable Product ID')}{field('name','Card Name')}{regionSelect('region','Region')}{field('price_crs','Purchase Price (CRS)')}{field('network','Network')}{field('cashback_percent','Cashback (%)')}{field('discount_percent','Discount (%)')}{field('benefits','Benefits')}<Label>Card artwork (gallery)<Input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading||busy} onChange={e=>void uploadArtwork(e.target.files?.[0])}/></Label>{uploading&&<p className="text-sm">Uploading…</p>}{editor.data.artwork_url&&<img src={editor.data.artwork_url} alt="Card artwork preview" className="w-full rounded-xl object-contain max-h-52"/>}{toggle('is_active','Available for purchase')}<Label>Current Password<Input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" /></Label></>}
+    <Dialog open={!!editor} onOpenChange={open=>{if(!open&&!busy&&!uploading){setEditor(null);setPassword('');}}}><DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editor?.id?'Edit':'Add'} {editor?.kind}</DialogTitle><DialogDescription>Save the configuration for future operations.</DialogDescription></DialogHeader><div className="space-y-3">
+      {editor?.kind==='product'&&<>{!editor.id&&field('id','Stable Product ID')}{field('name','Card Name')}{regionSelect('region','Region')}{field('price_crs','Purchase Price (CRS)')}{field('network','Network')}{field('cashback_percent','Cashback (%)')}{field('discount_percent','Discount (%)')}{field('benefits','Benefits')}<Label>Card artwork (gallery)<Input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading||busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';void uploadArtwork(file);}}/></Label>{uploading&&<p className="text-sm">Uploading…</p>}{editor.data.artwork_url&&<img src={editor.data.artwork_url} alt="Card artwork preview" className="w-full rounded-xl object-contain max-h-52"/>}{toggle('is_active','Available for purchase')}<Label>Current Password<Input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" /></Label></>}
       {editor?.kind==='stock'&&<>{field('ticker','Ticker')}{field('name','Name')}{field('price_crs','Current Price (CRS)')}{field('description','Description')}{field('logo_url','Logo URL')}{field('scheduled_price_crs','Scheduled Price (CRS, optional)')}{field('scheduled_at','Scheduled Time (optional)','datetime-local')}{toggle('active','Trading enabled')}</>}
       {editor?.kind==='region'&&<>{!editor.id&&field('code','Region Code')}{field('name','Name')}{field('citizen_id_min','Citizen ID Minimum','number')}{field('citizen_id_max','Citizen ID Maximum','number')}{toggle('enabled','Signup enabled')}{toggle('credit_debit_enabled','Cards enabled')}{toggle('bank_transfer_enabled','Bank transfers enabled')}</>}
       {editor?.kind==='promotion'&&<>{field('code','Promotion Code')}{field('bonus_crs','Reward (CRS)')}{field('max_redemptions','Maximum Redemptions','number')}{field('expires_at','Expiry (optional)','datetime-local')}{toggle('active','Active')}</>}
-      {editor?.kind==='tariff'&&<>{regionSelect('from_club','From Region')}{regionSelect('to_club','To Region')}{field('rate','Tariff (%) — 1 to 1000','number')}<p className="text-xs text-muted-foreground">Set the rate to zero to remove a tariff.</p></>}
+      {editor?.kind==='tariff'&&<>{regionSelect('from_club','From Region')}{regionSelect('to_club','To Region')}{field('rate','Tariff (%) — 0 to 1000','number')}<p className="text-xs text-muted-foreground">Set the rate to zero to remove a tariff.</p></>}
       {editor?.kind==='bank'&&<>{field('bank_name','Bank Name')}{field('balance_crs','Balance (CRS)')}{toggle('active','Active')}{field('reason','Audit Reason')}</>}
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <HapticButton className="w-full gradient-primary rounded-xl" disabled={busy || !!pending || uploading || (editor?.kind==='product'&&!password)} onClick={saveEditor}>{busy?'Saving...':'Save'}</HapticButton>

@@ -75,3 +75,17 @@ test('password-protected retry cannot send a request with omitted credentials fr
  let calls=0;responder=async()=>{calls++;return {error:{code:'NETWORK'}}};await assert.rejects(runOperation('qa-user','phonix_card_purchase',{p_password:'private'},'Purchase'),/Retry the same request/);
  await assert.rejects(runOperation('qa-user','phonix_update_settings',{},'Retry',true),/Confirm your current password in Cards/);assert.equal(calls,1);assert.ok(pendingOperation('qa-user'));
 });
+
+
+test('an uncertain payout survives SQL rejections until the same receipt is confirmed',async()=>{
+ let original;
+ responder=async(_fn,args)=>{original={...args};return{error:{code:'NETWORK',message:'Lost payout response'}};};
+ await assert.rejects(runOperation('qa-admin','phonix_admin_payout',{p_username:'recipient',p_amount:'25.00',p_reason:'Event prize'},'Payout'),/Retry the same request/);
+ for(const code of ['42501','P0001']){
+  responder=async(fn,args)=>{assert.equal(fn,'phonix_admin_payout');assert.equal(args.p_request,original.p_request);assert.equal(args.p_amount,'25.00');return{error:{code,message:'Retry rejected before receipt lookup'}};};
+  await assert.rejects(runOperation('qa-admin','phonix_admin_payout',{p_amount:'999.00'},'Retry payout',true),/Retry rejected/);
+  assert.equal(pendingOperation('qa-admin').args.p_request,original.p_request);
+ }
+ responder=async(fn,args)=>{assert.deepEqual(args,original);return{data:{request_id:args.p_request,kind:'admin_payout',amount_crs:'25.00'}};};
+ await runOperation('qa-admin','phonix_admin_payout',{},'Retry payout',true);assert.equal(pendingOperation('qa-admin'),null);
+});

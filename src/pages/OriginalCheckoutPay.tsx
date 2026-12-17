@@ -7,6 +7,8 @@ import { CheckoutDesignSandbox } from '@/components/CheckoutDesignSandbox';
 import { merchantRead, formatCrsAmount, getSubscriptionIntervalLabel, safeMerchantUrl, type MerchantCheckout } from '@/lib/merchant';
 import { useRegions, regionLabel, normalizeRegion } from '@/lib/regions';
 import { pendingOperation, runOperation } from '@/lib/freshOperations';
+import { NativeCheckoutFields } from '@/components/NativeCheckoutFields';
+import { nativeCardCredentialsValid, payNativeCheckout, pendingNativeCheckout, type NativeCheckoutDetails, type NativeCardCredentials } from '@/lib/nativeCheckout';
 import { toast } from 'sonner';
 import gpayLogoImg from '@/assets/gpay-logo.png';
 import stripeLogoImg from '@/assets/stripe-logo.jpg';
@@ -18,7 +20,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
   const params = useParams<{ code: string }>();
   const code = suppliedCode || params.code || '';
   const location = useLocation();
-  const apiPaymentId = new URLSearchParams(location.search).get('payment_id');
+  const apiPaymentId = new URLSearchParams(location.search).get('payment_id') || null;
   const regions = useRegions();
   const [checkout, setCheckout] = useState<MerchantCheckout | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,11 +45,9 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
   const [billingAddressSame, setBillingAddressSame] = useState(true);
   const [billingAddress, setBillingAddress] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'wallet' | 'card'>('wallet');
-  const [guestNumber,setGuestNumber]=useState('');
-  const [guestMonth,setGuestMonth]=useState('');
-  const [guestYear,setGuestYear]=useState('');
-  const [guestSecurity,setGuestSecurity]=useState('');
-  const [guestHolder,setGuestHolder]=useState('');
+  const [nativeCredentials, setNativeCredentials] = useState<NativeCardCredentials>({ number: '', month: '', year: '', security: '', holder: '' });
+  const [nativePending, setNativePending] = useState(() => pendingNativeCheckout(code, apiPaymentId));
+  const nativeMode = !userId || !!nativePending;
   const [selectedCard, setSelectedCard] = useState('');
   const [cards, setCards] = useState<PaymentCard[]>([]);
   const [walletBalance, setWalletBalance] = useState('0.00');
@@ -66,8 +66,8 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
       const result = apiPaymentId ? await merchantRead<MerchantCheckout & { status: string; expires_at: string }>('phonix_api_payment_get', { p_payment_id: apiPaymentId }) : await merchantRead<MerchantCheckout>('phonix_checkout_get', { p_code: code });
       if (sequence !== checkoutSequence.current) return;
       if (!result?.id || result.checkout_code.toUpperCase() !== code.toUpperCase()) throw new Error('Checkout not found or inactive');
-      if (apiPaymentId && (result as any).status === 'completed') throw new Error('This payment has already been completed.');
-      if (apiPaymentId && (result as any).status === 'expired') throw new Error('This payment link has expired. Request a new link from the merchant.');
+      if (apiPaymentId && !pendingNativeCheckout(code, apiPaymentId) && (result as any).status === 'completed') throw new Error('This payment has already been completed.');
+      if (apiPaymentId && !pendingNativeCheckout(code, apiPaymentId) && (result as any).status === 'expired') throw new Error('This payment link has expired. Request a new link from the merchant.');
       setCheckout(result);
       setPaymentMethod(result.payment_methods.wallet?.enabled ? 'wallet' : 'card');
     } catch (e) { if (sequence === checkoutSequence.current) setError(e instanceof Error ? e.message : 'Could not load checkout'); }
@@ -86,10 +86,11 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
       if (sequence !== sourceSequence.current) return;
       if (!account) throw new Error('Finish setting up your PhonixPay account to pay.');
       setWalletBalance(account.balance); setCards(products.cards || []);
-      setContactEmail(value => value || account.email || ''); setRegion(normalizeRegion(account.region));
+      setContactEmail(value => value || account.email || '');
+      if (!pendingNativeCheckout(code, apiPaymentId)) setRegion(normalizeRegion(account.region));
     } catch (e) { if (sequence === sourceSequence.current) setSourceError(e instanceof Error ? e.message : 'Could not load payment methods.'); }
     finally { if (sequence === sourceSequence.current) setSourcesLoading(false); }
-  }, [userId]);
+  }, [userId, code, apiPaymentId]);
 
   useEffect(() => { setReceipt(null); void loadCheckout(); return () => { checkoutSequence.current++; }; }, [loadCheckout]);
   useEffect(() => {
@@ -108,23 +109,45 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
     return () => { sourceSequence.current++; };
   }, [userId, loadSources]);
 
+  useEffect(() => {
+    setNativeCredentials({ number: '', month: '', year: '', security: '', holder: '' });
+    const restore = () => {
+      const saved = pendingNativeCheckout(code, apiPaymentId);
+      setNativePending(saved);
+      if (!saved) return;
+      const details = saved.details;
+      setContactEmail(details.contact); setFirstName(details.first_name); setLastName(details.last_name);
+      setRegion(details.region); setAddress(details.address); setApartment(details.apartment);
+      setCity(details.city); setPostalCode(details.postal_code); setBillingAddress(details.billing_address);
+      setBillingAddressSame(details.billing_address === details.address);
+    };
+    restore();
+    window.addEventListener('storage', restore); window.addEventListener('focus', restore);
+    return () => { window.removeEventListener('storage', restore); window.removeEventListener('focus', restore); };
+  }, [code, apiPaymentId, userId]);
+
   const handlePayment = async (retry = false) => {
-    if (!checkout || lock.current) return;
+    const savedNative = pendingNativeCheckout(code, apiPaymentId);
+    const useNative = !userId || !!savedNative;
+    if ((!checkout && !(retry && savedNative)) || lock.current) return;
     if (!retry) {
       if (!contactEmail.trim()) { setPaymentError('Enter your email or mobile phone number.'); return; }
-      if (checkout.category === 'Physical Products' && (!lastName.trim() || !address.trim() || !city.trim())) { setPaymentError('Complete the delivery name, address and city.'); return; }
+      if (checkout?.category === 'Physical Products' && (!lastName.trim() || !address.trim() || !city.trim())) { setPaymentError('Complete the delivery name, address and city.'); return; }
       if (!billingAddressSame && !billingAddress.trim()) { setPaymentError('Enter your billing address.'); return; }
-      if (userId && paymentMethod === 'card' && !selectedCard) { setPaymentError('Choose a saved card.'); return; }
+      if (!useNative && paymentMethod === 'card' && !selectedCard) { setPaymentError('Choose a saved card.'); return; }
     }
-    if (!userId && (!checkout?.payment_methods.cards?.enabled || !/^PP-[A-F0-9]{32}$/.test(guestNumber.trim().toUpperCase()) || !/^(0[1-9]|1[0-2])$/.test(guestMonth) || !/^\d{2}$/.test(guestYear) || !/^\d{3}$/.test(guestSecurity) || !guestHolder.trim())) { setPaymentError('Enter a valid temporary PhonixPay card number, expiry, security code and cardholder name.'); return; }
+    if (useNative && ((!savedNative && !checkout?.payment_methods.cards?.enabled) || !nativeCardCredentialsValid(nativeCredentials))) {
+      setPaymentError('Enter your 16-digit PhonixPay card number, expiry, CVV and name on the card.'); return;
+    }
     lock.current = true; setProcessing(true); setPaymentError('');
-    const details = { contact: contactEmail.trim(), first_name: firstName.trim(), last_name: lastName.trim(), region: normalizeRegion(region), address: address.trim(), apartment: apartment.trim(), city: city.trim(), postal_code: postalCode.trim(), billing_address: billingAddressSame ? address.trim() : billingAddress.trim(), channel: apiPaymentId ? 'api' : 'checkout', api_payment_id: apiPaymentId };
+    const details: NativeCheckoutDetails = { contact: contactEmail.trim(), first_name: firstName.trim(), last_name: lastName.trim(), region: normalizeRegion(region), address: address.trim(), apartment: apartment.trim(), city: city.trim(), postal_code: postalCode.trim(), billing_address: billingAddressSame ? address.trim() : billingAddress.trim(), channel: apiPaymentId ? 'api' : 'checkout', api_payment_id: apiPaymentId };
     try {
-      const result = !userId ? await merchantRead<any>('phonix_guest_checkout_pay',{p_number:guestNumber.trim().toUpperCase(),p_month:guestMonth,p_year:guestYear,p_security:guestSecurity,p_holder:guestHolder.trim(),p_code:code,p_expected_price:checkout.price,p_details:details}) : await runOperation(userId, 'phonix_checkout_pay', { p_code: code, p_card: paymentMethod === 'card' ? selectedCard : null, p_expected_price: checkout.price, p_details: details } as any, `Pay for ${checkout.product_name}`, retry);
-      if (result?.kind === 'authorization_failed' || !result) throw new Error('Payment could not be authorized. Check your temporary card details.');
-      if (result.kind === 'checkout_payment' && result.checkout_id === checkout.id && (result.api_payment_id || null) === apiPaymentId) {
+      const result = useNative
+        ? await payNativeCheckout(savedNative || { checkoutId: checkout!.id, code, expectedPrice: checkout!.price, details }, nativeCredentials, retry)
+        : await runOperation(userId!, 'phonix_checkout_pay', { p_code: code, p_card: paymentMethod === 'card' ? selectedCard : null, p_expected_price: checkout!.price, p_details: details } as any, `Pay for ${checkout!.product_name}`, retry);
+      if (result?.kind === 'checkout_payment' && result.checkout_id === (savedNative?.checkoutId || checkout?.id) && (result.api_payment_id || null) === apiPaymentId) {
         setReceipt(result as PaymentReceipt);
-        setGuestNumber(''); setGuestSecurity(''); setGuestHolder(''); setGuestMonth(''); setGuestYear('');
+        setNativeCredentials({ number: '', month: '', year: '', security: '', holder: '' });
         try {
           if (userId && saveInfo) localStorage.setItem('phonix_checkout_delivery_' + userId, JSON.stringify(details));
           else if (userId) localStorage.removeItem('phonix_checkout_delivery_' + userId);
@@ -134,7 +157,11 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
       onCommitted?.();
       void loadSources();
     } catch (e) { setPaymentError(e instanceof Error ? e.message : 'Payment was not confirmed. Retry the same request.'); }
-    finally { lock.current = false; setProcessing(false); setPending(userId ? pendingOperation(userId) : null); }
+    finally {
+      lock.current = false; setProcessing(false); setPending(userId ? pendingOperation(userId) : null);
+      setNativePending(pendingNativeCheckout(code, apiPaymentId));
+      if (useNative) setNativeCredentials(current => ({ ...current, security: '' }));
+    }
   };
   const handleRedeemPromo = async () => {
     if (!userId || !promoCode.trim() || lock.current) return;
@@ -155,7 +182,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
     );
   }
 
-  if (error) {
+  if (error && !receipt) {
     return (
       <div className="min-h-screen bg-[#f5f5f5] flex items-center justify-center p-4">
         <div className="text-center">
@@ -164,12 +191,18 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
           </div>
           <h1 className="text-xl font-bold mb-2">Checkout Unavailable</h1>
           <p className="text-muted-foreground">{error}</p>
+          {nativePending && <div className="mt-6 max-w-md mx-auto text-left space-y-3">
+            <p className="text-sm text-muted-foreground">Your previous payment still needs confirmation. Enter the same PhonixPay card details to recover its receipt.</p>
+            <NativeCheckoutFields credentials={nativeCredentials} onChange={setNativeCredentials} disabled={processing} />
+            {paymentError && <p role="alert" className="text-sm text-red-600">{paymentError}</p>}
+            <button className="w-full rounded-xl bg-primary text-primary-foreground p-3 font-semibold disabled:opacity-50" disabled={processing} onClick={() => handlePayment(true)}>{processing ? 'Confirming…' : 'Retry same request'}</button>
+          </div>}
         </div>
       </div>
     );
   }
 
-  const price = checkout?.price || '0.00';
+  const price = nativePending?.expectedPrice || checkout?.price || '0.00';
   const currency = 'CRS';
   const billingInterval = checkout?.category === 'Subscriptions'
     ? getSubscriptionIntervalLabel(checkout?.billing_frequency)
@@ -260,7 +293,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
               <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-5 tracking-tight">Contact</h2>
               <Input
                 placeholder="Email or mobile phone number"
-                value={contactEmail}
+                disabled={processing || !!nativePending} value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
                 className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500 focus:ring-blue-500"
               />
@@ -275,7 +308,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                   <Label className="text-sm font-medium text-[#555]">City Region</Label>
                   <div className="relative">
                     <select
-                      value={region}
+                      disabled={processing || !!nativePending} value={region}
                       onChange={(e) => setRegion(e.target.value)}
                       className="w-full h-14 text-base rounded-xl border border-[#dcdcdc] bg-white px-4 pr-11 appearance-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
                     >
@@ -292,7 +325,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                   <div>
                     <Input
                       placeholder="First name (optional)"
-                      value={firstName}
+                      disabled={processing || !!nativePending} value={firstName}
                       onChange={(e) => setFirstName(e.target.value)}
                       className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                     />
@@ -300,7 +333,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                   <div>
                     <Input
                       placeholder="Last name"
-                      value={lastName}
+                      disabled={processing || !!nativePending} value={lastName}
                       onChange={(e) => setLastName(e.target.value)}
                       className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                     />
@@ -309,14 +342,14 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
 
                 <Input
                   placeholder="Address"
-                  value={address}
+                  disabled={processing || !!nativePending} value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                 />
 
                 <Input
                   placeholder="Apartment, suite, etc. (optional)"
-                  value={apartment}
+                  disabled={processing || !!nativePending} value={apartment}
                   onChange={(e) => setApartment(e.target.value)}
                   className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                 />
@@ -324,13 +357,13 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Input
                     placeholder="City"
-                    value={city}
+                    disabled={processing || !!nativePending} value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                   />
                   <Input
                     placeholder="Postal code (optional)"
-                    value={postalCode}
+                    disabled={processing || !!nativePending} value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
                     className="h-14 text-base rounded-xl border-[#dcdcdc] focus:border-blue-500"
                   />
@@ -339,7 +372,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                 <label className="flex items-center gap-3 cursor-pointer pt-1">
                   <input
                     type="checkbox"
-                    checked={saveInfo}
+                    disabled={processing || !!nativePending} checked={saveInfo}
                     onChange={(e) => setSaveInfo(e.target.checked)}
                     className="w-5 h-5 rounded-md border-[#dcdcdc] text-blue-500 focus:ring-blue-500"
                   />
@@ -361,7 +394,10 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
             <div className="bg-white rounded-2xl border border-[#ececec] p-5 sm:p-7 shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
               <h2 className="text-xl sm:text-2xl font-bold text-[#1a1a1a] mb-1 tracking-tight">Payment</h2>
               <p className="text-sm text-[#888] mb-5">Pay with your PhonixPay wallet or native card.</p>
-              {!userId ? (checkout?.payment_methods.cards?.enabled ? <div className="border border-blue-500 rounded-xl overflow-hidden mb-2"><div className="flex items-center gap-2 p-4 bg-blue-50/40 text-[#1a1a1a]"><CreditCard className="w-5 h-5 text-blue-500"/><strong className="text-sm">PhonixPay Native Cards</strong><Lock className="w-4 h-4 ml-auto text-[#888]"/></div><div className="border-t border-[#e3e3e3] p-4 space-y-3 bg-[#fafafa]"><p className="text-xs text-[#666]">Use your temporary PP card number from PhonixPay Cards. Do not enter real bank card details.</p><Input aria-label="PhonixPay card number" placeholder="PP-…" autoComplete="off" maxLength={35} value={guestNumber} onChange={e=>setGuestNumber(e.target.value.toUpperCase())} className="h-12 rounded-xl bg-[#f4f7f8] text-[#1a1a1a]"/><div className="grid grid-cols-[1fr_1fr_2fr] gap-2"><Input aria-label="Expiry month" placeholder="MM" inputMode="numeric" autoComplete="off" maxLength={2} value={guestMonth} onChange={e=>setGuestMonth(e.target.value)} className="h-12 rounded-xl bg-[#f4f7f8] text-[#1a1a1a]"/><Input aria-label="Expiry year" placeholder="YY" inputMode="numeric" autoComplete="off" maxLength={2} value={guestYear} onChange={e=>setGuestYear(e.target.value)} className="h-12 rounded-xl bg-[#f4f7f8] text-[#1a1a1a]"/><Input aria-label="PhonixPay security code" placeholder="Security code" type="password" inputMode="numeric" autoComplete="off" maxLength={3} value={guestSecurity} onChange={e=>setGuestSecurity(e.target.value)} className="h-12 rounded-xl bg-[#f4f7f8] text-[#1a1a1a]"/></div><Input aria-label="Name on card" placeholder="Name on card" autoComplete="off" maxLength={100} value={guestHolder} onChange={e=>setGuestHolder(e.target.value)} className="h-12 rounded-xl bg-[#f4f7f8] text-[#1a1a1a]"/></div></div> : <p className="text-sm text-[#555]">This merchant accepts wallet payments only. <Link className="text-blue-600 underline" to={`/login?redirect=${encodeURIComponent('/pay/' + code + (apiPaymentId ? '?payment_id=' + apiPaymentId : ''))}`}>Sign in to pay.</Link></p>) : <>
+              {nativeMode ? ((nativePending || checkout?.payment_methods.cards?.enabled) ? <>
+                <NativeCheckoutFields credentials={nativeCredentials} onChange={setNativeCredentials} disabled={processing} />
+                {nativePending && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#555]"><p>Your payment of {formatPrice(nativePending.expectedPrice)} still needs confirmation. Re-enter the same card details and retry. Your original order details are kept for this request.</p></div>}
+              </> : <p className="text-sm text-[#555]">This merchant accepts wallet payments only. <Link className="text-blue-600 underline" to={`/login?redirect=${encodeURIComponent('/pay/' + code + (apiPaymentId ? '?payment_id=' + apiPaymentId : ''))}`}>Sign in to pay.</Link></p>) : <>
                 <div className="border-2 border-blue-500 rounded-2xl overflow-hidden mb-2">
                   <div className="p-4 sm:p-5 flex items-center justify-between bg-blue-50/40 gap-3">
                     <div className="flex items-center gap-3"><Wallet className="w-5 h-5 text-blue-500" /><span className="text-sm sm:text-base font-semibold text-[#1a1a1a]">PhonixPay</span></div>
@@ -397,7 +433,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                   <input
                     type="radio"
                     name="billing"
-                    checked={billingAddressSame}
+                    disabled={processing || !!nativePending} checked={billingAddressSame}
                     onChange={() => setBillingAddressSame(true)}
                     className="w-5 h-5 text-blue-500 focus:ring-blue-500"
                   />
@@ -407,13 +443,13 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                   <input
                     type="radio"
                     name="billing"
-                    checked={!billingAddressSame}
+                    disabled={processing || !!nativePending} checked={!billingAddressSame}
                     onChange={() => setBillingAddressSame(false)}
                     className="w-5 h-5 text-blue-500 focus:ring-blue-500"
                   />
                   <span className="text-base font-medium text-[#1a1a1a]">Use a different billing address</span>
                 </label>
-                {!billingAddressSame && <Input placeholder="Billing address" value={billingAddress} onChange={(e) => setBillingAddress(e.target.value)} className="h-14 text-base rounded-xl border-[#dcdcdc]" maxLength={500} />}
+                {!billingAddressSame && <Input placeholder="Billing address" disabled={processing || !!nativePending} value={billingAddress} onChange={(e) => setBillingAddress(e.target.value)} className="h-14 text-base rounded-xl border-[#dcdcdc]" maxLength={500} />}
               </div>
             </div>
 
@@ -446,7 +482,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                       />
                       <button
                         onClick={handleRedeemPromo}
-                        disabled={promoProcessing || processing || !userId || !!pending || !promoCode.trim()}
+                        disabled={promoProcessing || processing || !userId || !!pending || !!nativePending || !promoCode.trim()}
                         className="h-14 px-7 rounded-xl bg-purple-500 text-white font-semibold text-base hover:bg-purple-600 active:scale-[0.98] transition-all disabled:opacity-50"
                       >
                         {promoProcessing ? 'Verifying...' : 'Redeem'}
@@ -465,8 +501,8 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
 
             {/* Pay Button */}
             <button
-              onClick={() => handlePayment()}
-              disabled={processing || promoProcessing || (userId ? (sourcesLoading || !!sourceError || !!pending || (paymentMethod === 'card' && !selectedCard)) : !checkout?.payment_methods.cards?.enabled)}
+              onClick={() => handlePayment(!!nativePending)}
+              disabled={processing || promoProcessing || (nativeMode ? (!nativePending && !checkout?.payment_methods.cards?.enabled) : (sourcesLoading || !!sourceError || !!pending || (paymentMethod === 'card' && !selectedCard)))}
               className="w-full h-16 rounded-2xl text-lg font-bold tracking-tight transition-all shadow-[0_4px_14px_rgba(0,0,0,0.1)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.14)] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100"
               style={{ backgroundColor: btnColor, color: btnTextColor }}
             >
@@ -476,7 +512,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
                   Processing...
                 </span>
               ) : (
-                buttonText
+                nativePending ? 'Retry same request' : buttonText
               )}
             </button>
 

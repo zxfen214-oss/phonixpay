@@ -1,4 +1,59 @@
-# Restoration validation
+# PhonixPay release validation
+
+## Current admin and native checkout release
+
+`validate-admin-native-release.mjs` creates a new isolated database, loads the historical schema, validates the older regression suites in a savepoint, applies the current release stack, and tests the combined new migration. It accepts no hosted database URL. Synthetic fixture changes are rolled back or the complete disposable cluster is destroyed.
+
+### PostgreSQL 17.12 and simultaneous connections
+
+Install the pinned runtime outside the application:
+
+```bash
+npm install --prefix /tmp/phonixpay-pg17 --save-exact --no-audit --no-fund embedded-postgres@17.12.0-beta.19
+PHONIX_EMBEDDED_PG_ROOT=/tmp/phonixpay-pg17 node migration/tests/validate-admin-native-release.mjs
+```
+
+Run as a normal user, because PostgreSQL does not run as root. The runner starts its own server on an available loopback TCP port, disables Unix sockets, uses a random fixture password, and deletes the cluster on completion. The package's local binary symlinks are rehydrated if install scripts were disabled. It does not create system users or connect to Supabase.
+
+The eleven concurrency scenarios cover first-use account/card lock order, identical native retries, the same UUID across different cardholders, signed/native overspending, concurrent credential failures, identical payouts, independent payouts to one account, printing, the manager distribution allowance, and both artwork attachment/deletion orders.
+
+### Portable PGlite check
+
+```bash
+npm install --prefix /tmp/phonixpay-sql-validation --save-exact --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.6.3
+PHONIX_PGLITE_ROOT=/tmp/phonixpay-sql-validation node migration/tests/validate-admin-native-release.mjs
+```
+
+This uses PostgreSQL 19.0 in one connection. It runs all functional assertions and installation checks but deliberately omits the multi-connection scenarios. The native PostgreSQL 17.12 run covers the hosted engine version.
+
+### Client and frontend checks
+
+With application dependencies already installed:
+
+```bash
+node_modules/.bin/tsc --noEmit -p tsconfig.app.json --pretty false
+node --test migration/tests/integration-edges.mjs migration/tests/pending-operations.mjs migration/tests/native-checkout-client.mjs migration/tests/card-artwork-client.mjs
+VITE_ENABLE_RECOVERY_PREVIEW=true VITE_SUPABASE_URL=https://fmodxlwlybwqnptaizkg.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=synthetic-build-only npm run build
+```
+
+The key above is intentionally not a usable credential. That build exercises the full portal and must never be deployed as a prebuilt artifact. Vercel production builds use the existing production environment.
+
+The dependency lock is `bun.lock`. If Bun is not installed, `npm exec --yes --package=bun@1.4.5 -- bun install --frozen-lockfile` runs the locked install without a global Bun installation.
+
+Both browser suites require Playwright/Chromium and a local Vite server using:
+
+```text
+VITE_ENABLE_RECOVERY_PREVIEW=true
+VITE_SUPABASE_URL=https://fmodxlwlybwqnptaizkg.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=synthetic-fixture-only
+```
+
+Run `migration/tests/frontend-restoration.mjs` and `migration/tests/frontend-native-release.mjs`. Configure `TEST_BASE_URL`, `PLAYWRIGHT_MODULE`, `CHROMIUM_EXECUTABLE` and `TEST_SCREENSHOTS` as needed. Both suites intercept backend requests with synthetic responses. They verify desktop and mobile layouts; the release suite also covers gallery capability fallbacks, cross-tab locking and anonymous recovery after signing in. Start Vite and the browser in the same execution environment/process tree if the executor isolates loopback networks.
+
+These checks do not exercise a physical iPhone or hosted Supabase HTTP/storage. Follow the publication sequence in `DEPLOY_THIS_UPDATE.md` for that final integration check after deployment is authorized.
+
+## Earlier restoration validation
+
 
 The new feature migrations are checked against an isolated PostgreSQL database
 using PGlite. The runner has no database URL or hosted-project connection. It

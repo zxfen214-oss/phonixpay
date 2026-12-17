@@ -90,9 +90,9 @@ export async function runOperation(uid: string, fn: string, args: OperationArgs,
     const { data, error } = await (supabase as any).rpc(pending.fn, requestArgs);
     if (error) {
       if (definitiveRejection(error.code)) {
-        // A failed retry that never reached the original database routine does
-        // not prove the earlier request failed. Preserve its original ID.
-        if (!existing || !String(error.code).startsWith('PGRST')) clearPending(uid);
+        // Even SQL permission/validation errors on a retry may occur before
+        // the receipt lookup. They cannot disprove the earlier ambiguous commit.
+        if (!existing) clearPending(uid);
         throw new Error(error.message || 'The request was rejected.');
       }
       throw new Error('Outcome not confirmed. Retry the same request.');

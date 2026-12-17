@@ -1,9 +1,10 @@
+import { PayoutReason } from '@/components/PayoutReason';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { toast } from 'sonner';
-import { activityTitle, activityType, formatCRS, type FreshAccount, type FreshActivity } from '@/lib/freshData';
+import { activityTitle, activityType, activityPayoutReason, formatCRS, type FreshAccount, type FreshActivity } from '@/lib/freshData';
 
 const amountClass = (value: string) => value.length > 16 ? 'text-[11px]' : value.length > 12 ? 'text-xs' : 'text-sm';
 const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activity: FreshActivity | null; onRefresh: () => void }) => {
@@ -175,6 +176,7 @@ const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activit
                   <p className={`font-medium text-sm text-foreground truncate transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                     {item.title}
                   </p>
+                  {!hidePrivate && <PayoutReason reason={activityPayoutReason(item)} />}
                   <div className="flex items-center gap-2">
                     <p className={`text-xs text-muted-foreground transition-all duration-300 ${hidePrivate ? 'blur-md select-none' : ''}`}>
                       {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}

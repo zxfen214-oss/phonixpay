@@ -1,15 +1,51 @@
-# PhonixPay checkout, taxes, icon and stock notification update
+# Admin and native card checkout completion
 
-**Release candidate; not applied to production.** Base: restored-features package plus community update. Preserve the existing UI. TypeScript transpilation checked, not a full build/typecheck. Database integration tests could not run: isolated PostgreSQL dependency unavailable, npm DNS failed. The five relevant live settlement function bodies match the baseline source MD5 hashes. The live database contains exactly one active account named PhonixPayTaxes; this is not proof of who controls it. No live changes were made.
+Release branch: `admin-native-checkout-release`
 
-## Safe independent changes
-`index.html`, `public/manifest.json`, four new PNG assets and `src/AdminRestorePanel.tsx` can be merged independently. The uploaded image is resized without redesign; separate 192/512 install assets, 180px Apple icon and 64px favicon. Unrestored matches sort first, then username. Existing home-screen shortcuts may require removing and re-adding to refresh the icon. Do not change the original app logo or card artwork.
+Prepared: 17 December 2026
 
-## Candidate backend changes (test outside production first)
-1. Review `17-tax-destination-setup.sql`. It creates an internal UUID mapping and reserves the username against impersonation. Verify ownership of the existing tax account through admin first. Bind its **verified UUID** in the private mapping as database operator: `INSERT INTO phonix_private.v2_tax_destination(id,owner_id) VALUES(1,'VERIFIED_ACCOUNT_UUID'::uuid);`. Do not select by username alone or grant admin access to this account. Apply the setup and verified mapping together. No historical balances are moved.
-2. `18-tax-routing-candidate.sql` redirects existing transfer fees (including tariff), paid regional card purchases and bills away from treasury to the pinned account. Requires configured mapping, preserves operations/journals and idempotency, checks baseline function bodies. Reconcile the payer debit, recipient credit and fee destination, including receiving tax account as transfer recipient. Tax account cannot originate these fee-bearing operations. Treasury printing, loan principal, stock settlement, promotions and payroll are not taxes and are unchanged. Existing treasury funds remain untouched.
-3. `19-guest-checkout-candidate.sql` adds an authenticated, password-confirmed issuance RPC and anonymous card-only checkout RPC. This intentionally does NOT collect ordinary 16-digit bank-card numbers. Cardholders use Cards > Temporary checkout card to authorize a maximum CRS amount; generated PP-prefixed 128-bit number is valid for one payment for 15 minutes, with the native expiry, CVV and name. Five incorrect credential attempts lock the token. Existing checkout price, merchant eligibility, card availability, benefits, immutable receipt and API-session rules retained. No authentication session is forged. Successful identical requests replay within validity; a different request cannot spend the same token. Test invalid, expired, frozen, reused and concurrent payment attempts, price changes, insufficient funds, API session, merchant credit, journal reconciliation and anonymous access. Existing authenticated wallet and saved-card path unchanged. Guest form is unavailable for wallet-only merchants. The cardholder must authorize the temporary credential before checkout; the checkout itself does not require login.
-4. `20-stock-notifications-candidate.sql` creates a private outbox only for newly committed buy/sell operations. The dispatcher is service-role-only and sends exact requested message format, with CRS amounts formatted using the requested dollar symbol. No fabricated trades. Configure replacement webhook URLs in Supabase Edge Function secrets: `STOCK_BUY_WEBHOOK_URL`, `STOCK_SELL_WEBHOOK_URL`, plus a high-entropy `STOCK_DISPATCH_SECRET`. Rotate exposed original URLs in Discord. Do not paste them in source, SQL or public frontend. Deploy only the replacement `stock-discord-webhook` with existing `_shared/integrationRpc.ts`, and configure a server-side scheduled POST (e.g. every minute), with `x-stock-dispatch-secret` from a secret store. If JWT verification is off, the dispatcher secret is mandatory. No schedule, secrets or Edge deployment has been configured yet. Failed delivery does not reverse trades; retry lease up to 10 attempts, duplicates possible after an ambiguous Discord response or lost acknowledgment. Check queue and send failures with operator-only access. Legacy hard-coded tokens existed in old source/history; rotation is necessary.
+Publication: the database migration and production promotion are separate release steps; see `DEPLOY_THIS_UPDATE.md`.
 
-## Release gating
-Do not run candidates or deploy the full patch to the live site until tested against a disposable copy of the current database. Run a full TypeScript check and Vite build, verify on a protected staged production deployment (`npx vercel --prod --skip-domain`), then promote after integration tests. The independent icon/sort patch is supplied separately for smaller immediate deployment. No need to repeat prior migrations.
+## Requested features
+
+| Feature | Completed behavior |
+| --- | --- |
+| Native card checkout | Existing 16-digit PhonixPay card number, CVV, expiry and holder authorize a CRS checkout without login. Merchant, amount, account/card status, expiry, regional access and funds are checked on the server. |
+| Remove temporary PP generator | Generator component and its active Cards entry are removed. Existing legacy endpoints remain compatible with older clients. |
+| Admin Save Changes | Mobile submission works; the audit reason is optional and receives a server-readable default. Exact balance values, stale-balance guards, score changes and retry identity are retained. |
+| Unlimited printing | No daily printing ceiling. Printing and admin payouts are counted in issuance totals. The existing manager distribution allowance of 10,000,000 CRS per rolling three hours remains. |
+| Unrestored accounts first | Ordering is applied in the server response and the restoration interface. |
+| Tariffs through 1,000% | The interface accepts percentages, converts them to the stored fraction, and the backend validates the full 0–1,000% range. |
+| Retire CR, BCC, CV and NMC | Removed from selection and catalogs; registration/configuration cannot re-enable them. Historical records, accounts, cards and balances are retained. |
+| Gallery artwork | Admin image upload, storage policies, password-checked product saving, catalog responses and owned-card rendering are connected. PNG/JPEG/WebP inputs are supported, including browser image-decoding/encoding fallbacks. |
+| Custom price and cashback | Existing pricing, cashback and discount configuration remains editable and is used by the shared settlement routine. Artwork survives unrelated configuration edits. |
+| Credit score 1–99 | Admin overrides persist and affect loan snapshots/issuance; clearing the field restores calculation. Existing loan activity and outstanding-balance limits still apply. |
+| Admin Payout | Admin-only issuance to a registered account, exact decimal amounts, reason, audit and ledger. The recipient sees “Received from PhonixPay Payout” and can open the reason in activity/history/lookup. |
+
+## Payment correctness
+
+Saved-card, native-card and legacy guest-card payments share one restricted atomic settlement routine. Discounts, cashback, balance changes, merchant settlement and spending counters therefore use the same rules.
+
+Native payment retries preserve the original UUID, order amount and delivery details without storing PAN, CVV, expiry or cardholder credentials. A successful request cannot be reused for another card, payer or order. Verified rejections durably retire their UUID, so a delayed original request cannot later charge it after the user corrects the form. Unexpected responses preserve the pending request.
+
+Failed authorization attempts persist and trigger a cooldown. A deferred foreign key avoids acquiring a card reference lock before the ordered account locks on first use. The release includes actual PostgreSQL multi-connection tests for this behavior, duplicate requests and overspending.
+
+Browser Web Locks prevent simultaneous tabs from creating separate request IDs for the same checkout. New native charges require shared browser storage and Web Locks; unsupported browsers receive an actionable message before any payment is sent. Existing pending IDs can still be retried. A dedicated anonymous client keeps guest-payment recovery working even if the customer signs in after losing the original reply.
+
+Admin operations also preserve an ambiguous payout's request ID across later permission or validation errors. Matching successful replies clear the pending request.
+
+## Artwork and administration
+
+The public `phonix-card-art` bucket accepts PNG, JPEG and WebP objects up to 1 MiB after resizing. Only an active verified administrator can upload or manage metadata. Uploaded objects are immutable, and objects referenced by a product cannot be deleted. Product attachment and deletion share a lock; both race orders are covered by tests.
+
+Payouts issue new CRS and do not debit the treasury. They have no daily or rolling policy cap. Numeric storage capacity and exact two-decimal validation continue to apply to printing, payouts and balances.
+
+## UI scope
+
+The existing screens, navigation and layout are preserved. Visible changes are the requested native checkout inputs, payment recovery messages, payout reason disclosures, artwork selection and credit-score controls, tariff range, retired options, restoration order and removal of obsolete printing-cap indicators. Existing card artwork dimensions and the latest-created-card ordering remain.
+
+## Verification and release
+
+See `VALIDATION.md` for the recorded local results. The existing checkout/tax/stock regression assertions pass after the new migration, along with the new native/admin assertions. Desktop/mobile browser suites, application typecheck and the full enabled-portal production build pass.
+
+The database and hosted HTTP/storage services have not been modified by these tests. Apply the single new migration, verify its read-only installation check, then publish the matching frontend as described in `DEPLOY_THIS_UPDATE.md`.

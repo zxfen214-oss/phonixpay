@@ -5,7 +5,7 @@ export type FreshAccount = {
 };
 export type ActivityItem = {
   id: string; request_id?: string; public_reference?: string; kind: string; delta_crs: string; balance_crs: string;
-  created_at: string; description?: string; counterparty?: string; type?: "sent" | "received" | "sale";
+  created_at: string; description?: string; reason?: string; counterparty?: string; type?: "sent" | "received" | "sale";
 };
 export type FreshActivity = { credits_crs: string; debits_crs: string; items: ActivityItem[] };
 /** Format a database decimal without converting it to a floating point number. */
@@ -20,7 +20,7 @@ export function activityType(item: ActivityItem): "sent" | "received" | "sale" {
   return item.delta_crs.startsWith("-") ? "sent" : "received";
 }
 export function activityTitle(item: ActivityItem): string {
-  if (item.kind === "treasury_funding") return "PhonixPay Payouts Sent it";
+  if (item.kind === "admin_payout" || item.kind === "treasury_funding") return "Received from PhonixPay Payout";
   if (item.description) return item.description;
   const labels: Record<string, string> = {
     transfer_sent: "Payment sent", transfer_received: "Payment received",
@@ -31,6 +31,9 @@ export function activityTitle(item: ActivityItem): string {
     payroll_sent: "Payroll payment", payroll_received: "Salary received",
   };
   return labels[item.kind] || item.kind.replace(/_/g, " ").replace(/^./, s => s.toUpperCase());
+}
+export function activityPayoutReason(item: ActivityItem): string | undefined {
+  return item.kind === "admin_payout" ? item.reason || item.description || undefined : undefined;
 }
 export function csvCell(value: unknown): string {
   const text = String(value ?? "");
