@@ -19,7 +19,7 @@ export default function AdminRestorePanel({onRestored}:{onRestored:()=>void}){
  <p className="text-sm text-muted-foreground">Matches new registrations to archived usernames. Confirm the person's ownership before restoring. Each old balance can be credited only once.</p>
  <label className="block text-sm">Find username<input value={query} onChange={e=>setQuery(e.target.value)} className="block w-full rounded-lg border p-2 bg-background" placeholder="Search matching accounts"/></label>
  {notice&&<p role="status" className="text-sm">{notice}</p>}
- {loading?<p>Loading matches…</p>:rows.length===0?<p>No matching new accounts yet.</p>:rows.filter(r=>r.username.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(a.restored)-Number(b.restored)||a.username.localeCompare(b.username)).map(r=><article key={r.target_id+r.legacy_id} className="border rounded-xl p-3 space-y-2">
+ {loading?<p>Loading matches…</p>:rows.length===0?<p>No matching new accounts yet.</p>:rows.filter(r=>r.username.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>Number(a.restored === true)-Number(b.restored === true)||a.username.localeCompare(b.username)).map(r=><article key={r.target_id+r.legacy_id} className="border rounded-xl p-3 space-y-2">
  <div className="flex justify-between gap-2"><strong>{r.username}</strong><span className="text-xs">{r.restored?"Restored / already claimed":"Eligible for review"}</span></div>
  <p className="text-xs">Old username: {r.old_username} · {r.old_region} → {r.region}</p>
  <p className="text-sm">Current balance: {formatted(r.current_crs)} CRS</p>
