@@ -1,0 +1,196 @@
+{
+  "base_commit": "e9fa06360ee4f868b7d3739b27784a693c075019",
+  "products": [
+    {
+      "id": "snb-debit",
+      "name": "SNB Debit",
+      "region": "SUS",
+      "card_category": "debit",
+      "network": "visa",
+      "price_crs": 20,
+      "cashback_percent": 1.5,
+      "discount_percent": 2.5,
+      "allowed_regions": [
+        "ADB",
+        "CC",
+        "IQ"
+      ],
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/snb-debit.webp",
+      "sha256": "23918492ef85f79ea17d8eb73f0cd348a9381f8a15c6acdabf081eb6847442f2",
+      "bytes": 107162
+    },
+    {
+      "id": "snb-credit",
+      "name": "SNB Credit",
+      "region": "SUS",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 20,
+      "cashback_percent": 1.5,
+      "discount_percent": 2.5,
+      "allowed_regions": [
+        "ADB",
+        "CC",
+        "IQ"
+      ],
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/snb-credit.webp",
+      "sha256": "971db47a5d3a82b58c1ee0b3cfadd314c5ef7d5f78345361bc5787d5674bbe26",
+      "bytes": 95078
+    },
+    {
+      "id": "sib-debit",
+      "name": "SIB Debit",
+      "region": "SUS",
+      "card_category": "debit",
+      "network": "visa",
+      "price_crs": 80,
+      "cashback_percent": 2.5,
+      "discount_percent": 5,
+      "allowed_regions": [
+        "ADB",
+        "CC",
+        "IQ"
+      ],
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/sib-debit.webp",
+      "sha256": "d6ac3d6c418feff52bac33cc9df05ad32870459f29beeca817b319dae6cd277f",
+      "bytes": 123164
+    },
+    {
+      "id": "sib-credit",
+      "name": "SIB Credit",
+      "region": "SUS",
+      "card_category": "credit",
+      "network": "mastercard",
+      "price_crs": 80,
+      "cashback_percent": 2.5,
+      "discount_percent": 5,
+      "allowed_regions": [
+        "ADB",
+        "CC",
+        "IQ"
+      ],
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/sib-credit.webp",
+      "sha256": "b5a6989e87476b66343aedea0c69e32397c1fb5ec665476446a49244efd86abb",
+      "bytes": 118756
+    },
+    {
+      "id": "iq-club-silver",
+      "name": "IQ Club Silver",
+      "region": "IQ",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 1300,
+      "cashback_percent": 8,
+      "discount_percent": 10,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/iq-club-silver.webp",
+      "sha256": "b3108c7c2140fb01d21a19f9e92e8b1858ae7f6880d53d62dc41b550c7cba5ad",
+      "bytes": 77696
+    },
+    {
+      "id": "iq-club-savor",
+      "name": "IQ Club Savor",
+      "region": "IQ",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 3000,
+      "cashback_percent": 8,
+      "discount_percent": 10,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/iq-club-savor.webp",
+      "sha256": "25e0013fc3391fb2144d98e31af73a0be3d92885d622b7322895f93619a988ab",
+      "bytes": 108462
+    },
+    {
+      "id": "iq-club-venture",
+      "name": "IQ Club Venture",
+      "region": "IQ",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 5500,
+      "cashback_percent": 8,
+      "discount_percent": 10,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/iq-club-venture.webp",
+      "sha256": "571b90013164d931b2c844b84a8470da885b66f7b5171bd0447d56c2f883f73e",
+      "bytes": 70176
+    },
+    {
+      "id": "iq-club-platinum",
+      "name": "IQ Club Platinum",
+      "region": "IQ",
+      "card_category": "platinum",
+      "network": "visa",
+      "price_crs": 8500,
+      "cashback_percent": 8,
+      "discount_percent": 10,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/iq-club-platinum.webp",
+      "sha256": "5e7e65808363121039c03c8456d8d7b7c2e14188e960ae17a1fdb2714d5b1ab3",
+      "bytes": 90100
+    },
+    {
+      "id": "adb-club-debit",
+      "name": "ADB Club Debit",
+      "region": "ADB",
+      "card_category": "debit",
+      "network": "visa",
+      "price_crs": 30,
+      "cashback_percent": 1.5,
+      "discount_percent": 3,
+      "allowed_regions": [
+        "CC",
+        "SUS"
+      ],
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/adb-club-debit.webp",
+      "sha256": "4871e01d99cdd1233e48288e4a61e4bac05f1c9ca51044d795680bdb001858d2",
+      "bytes": 72216
+    },
+    {
+      "id": "adb-club-credit",
+      "name": "ADB Club Credit",
+      "region": "ADB",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 30,
+      "cashback_percent": 1.5,
+      "discount_percent": 3,
+      "allowed_regions": [
+        "CC",
+        "SUS"
+      ],
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/adb-club-credit.webp",
+      "sha256": "a1ab789d042ef3c392e59b4c5950a717383be32e734e55b1901075baea4b3d37",
+      "bytes": 71264
+    },
+    {
+      "id": "adb-club-platinum",
+      "name": "ADB Club Platinum",
+      "region": "ADB",
+      "card_category": "platinum",
+      "network": "visa",
+      "price_crs": 7500,
+      "cashback_percent": 16,
+      "discount_percent": 15,
+      "allowed_regions": [
+        "CC",
+        "SUS"
+      ],
+      "minimum_balance_crs": 50000000,
+      "artwork": "public/card-art/adb-club-platinum.webp",
+      "sha256": "130627769e07babd825591896c8fb7057c1400250b036eab8438fc8ccd0bb803",
+      "bytes": 65278
+    }
+  ],
+  "note": "The previously generated SNB Credit artwork displays Visa, so its network is Visa. IQ cards use Visa; all prices and regions for the existing products are unchanged."
+}

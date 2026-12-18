@@ -1,6 +1,6 @@
 import { CreditCard, Eye, EyeOff, Pencil, Trash2, Snowflake } from 'lucide-react';
 import type { RestoredCard } from '@/lib/restoredCardTypes';
-import { CARD_ART } from '@/lib/regionalCards';
+import { CARD_ART, CLUB_CARD_ART } from '@/lib/regionalCards';
 import { HapticButton } from '@/components/HapticButton';
 
 const MSB_PRODUCTS = new Set(['msb-credit', 'msb-debit', 'msb-platinum', 'msb-business']);
@@ -12,9 +12,9 @@ export function OriginalWalletCardFace({ card, revealed, disabled, onReveal, onE
   onSelect?: () => void; expanded?: boolean;
 }) {
   const art = card.artwork_url || (card.product_id ? CARD_ART[card.product_id] : null);
-  // MSB's category is printed at the upper right. Keep its controls in the
-  // cleared artwork area, above the personal-details panel while revealed.
-  const controlsPosition = card.product_id && MSB_PRODUCTS.has(card.product_id)
+  // MSB and the new club cards print bank/category branding near the top.
+  // Keep controls in the lower area, above the revealed personal details.
+  const controlsPosition = card.product_id && (MSB_PRODUCTS.has(card.product_id) || Object.prototype.hasOwnProperty.call(CLUB_CARD_ART, card.product_id))
     ? `left-3 ${revealed ? 'bottom-24' : 'bottom-3'}`
     : 'top-3 right-3';
   return <div className={`wallet-card-face ${!card.is_active ? 'grayscale opacity-60' : ''}`}>
