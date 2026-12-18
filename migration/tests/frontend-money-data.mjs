@@ -26,7 +26,7 @@ const entries=Array.from({length:151},(_,index)=>({id:`event-${index}`,request_i
 const activity={credits_crs:'151000001.51',debits_crs:'0.00',items:entries.slice(0,100)};
 const snapshot={stats:{user_count:1,total_balance_crs:account.balance,card_count:1,loan_outstanding_crs:'400000000.00'},users:[account],regions,card_products:[product],stocks:[],promotions:[],treasury:{},managers:[],audit:[],loans:[],banks:[],checkouts:[],transactions:entries.slice(0,10),tariffs:[{from_club:'CC',to_club:'ADB',rate:'10'}]};
 const calls=[],adminReads=[],historyReads=[],errors=[],unhandled=[],checks=[];
-let releaseSalary,markSalaryStarted;
+let releaseSalary,markSalaryStarted,holdingsReads=0;
 const salaryStarted=new Promise(resolve=>markSalaryStarted=resolve);
 const fixtures={
  phonix_regions:regions,phonix_my_account:account,phonix_my_activity:activity,
@@ -45,6 +45,7 @@ await context.route('**/*',async route=>{
  if(url.origin!==api)return route.abort();
  if(url.pathname.startsWith('/auth/v1/'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({id:uid,email:account.email,role:'authenticated',aud:'authenticated',user_metadata:{}})});
  const name=url.pathname.split('/').at(-1),args=route.request().postDataJSON();let result=fixtures[name];
+ if(name==='phonix_holdings')holdingsReads++;
  if(name==='phonix_admin_snapshot'){
   adminReads.push(args);
   result={...snapshot,users:args.p_query==='filtered'?[{...account,id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',username:'filtered'}]:[account]};
@@ -77,6 +78,7 @@ try{
  await visit('/admin','Admin Panel');
  await page.getByRole('button',{name:'Edit qa_owner',exact:true}).waitFor();
  const compact=page.getByRole('button',{name:'Amount: 12,345,678,901,234.56 CRS. Show exact amount',exact:true}).first();
+ assert.equal(await compact.innerText(),'12.35T CRS');
  await compact.click();assert.equal(await page.getByRole('button',{name:'Amount: 12,345,678,901,234.56 CRS. Show shorter amount',exact:true}).innerText(),'12,345,678,901,234.56 CRS');
  record('Admin balances abbreviate and tap reveals exact cents on a 390px phone.');
  await page.getByRole('button',{name:'Pay Due Salaries',exact:true}).click();await salaryStarted;
@@ -144,10 +146,18 @@ try{
  await page.screenshot({path:output+'/history-mobile.png',fullPage:false});
 
  await visit('/home','qa_owner');
- await page.getByText('Total holdings',{exact:true}).waitFor();
- assert.equal(await page.getByText('Available wallet balance',{exact:true}).count(),1);
- assert.equal(await page.getByText('Card funds',{exact:true}).count(),1);assert.equal(await page.getByText('Bank funds',{exact:true}).count(),1);assert.equal(await page.getByText('Loans outstanding',{exact:true}).count(),1);
- record('Home distinguishes available wallet money, card funds, bank funds, total holdings and separate debt.');
+ await page.getByText('Available wallet balance',{exact:true}).waitFor();
+ for(const label of ['Card funds','Bank funds','Total holdings','Loans outstanding']) assert.equal(await page.getByText(label,{exact:true}).count(),0);
+ assert.equal(holdingsReads,0);
+ assert.doesNotMatch(await page.locator('main').innerText(),/≈/);
+ record('Home retains its available balance and removes the holdings breakdown and its request. Compact amounts omit the approximation symbol.');
+ await page.setViewportSize({width:1280,height:900});
+ const desktopNav=page.getByRole('navigation',{name:'Main navigation',exact:true});
+ assert.deepEqual(await desktopNav.getByRole('button').allTextContents(),['Home','Send','Receive','Bills','Cards','Loans','History','Business','Sales','Stocks','API','CRS Treasury','Settings','Admin','Log Out']);
+ assert.equal(await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).isVisible(),false);
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.getByRole('navigation',{name:'Mobile navigation',exact:true}).isVisible(),true);
+ record('Original desktop navigation retains business and administrator links without changing the phone navigation.');
  await visit('/loans','Loans');
  await page.getByText('Overdue',{exact:true}).waitFor();
  assert.match(await page.locator('main').innerText(),/Monthly repayments are manual/);

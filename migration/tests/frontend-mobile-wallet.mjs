@@ -185,11 +185,16 @@ try {
     const size=await nav.evaluate(el=>({left:el.getBoundingClientRect().left,right:el.getBoundingClientRect().right,viewport:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth}));
     assert.ok(size.left>=0&&size.right<=size.viewport&&!size.overflow,`navigation fits ${width}px`);
   }
-  await page.setViewportSize({width:1280,height:900});
-  assert.equal(await nav.isVisible(),false);
-  assert.equal(await page.getByRole('navigation',{name:'Main navigation',exact:true}).isVisible(),true);
+  for (const width of [1024,1280]) {
+    await page.setViewportSize({width,height:900});
+    assert.equal(await nav.isVisible(),false);
+    const desktop=page.getByRole('navigation',{name:'Main navigation',exact:true});
+    assert.equal(await desktop.isVisible(),true);
+    assert.deepEqual(await desktop.getByRole('button').allTextContents(),['Home','Send','Receive','Bills','Cards','Loans','History','Stocks','Settings','Log Out']);
+    assert.equal(await desktop.getByRole('button',{name:'Cards',exact:true}).getAttribute('aria-current'),'page');
+  }
   await page.waitForFunction(()=>document.querySelectorAll('[data-wallet-card][data-expanded="true"]').length===3);
-  record('Navigation fits 320px, 390px and tablet widths. Desktop keeps the sidebar and expanded card layout.');
+  record('Phone navigation fits narrow widths; the original sidebar returns at 1024px and wider with the correct role-gated items and expanded cards.');
 
   const reduced = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await mock(reduced,{splash:true}); const reducedPage=await reduced.newPage();

@@ -16,7 +16,8 @@ try {
   const m=await import(pathToFileURL(modulePath));
   for (const [input,expected] of [['1M','1000000.00'],['2.5m','2500000.00'],['1,250.50','1250.50'],['10,00,000.01','1000000.01'],['100000000000000.01','100000000000000.01'],['0.00000001M','0.01'],['9999999999999999999999.99','9999999999999999999999.99']]) check(`Exact input ${input}`,()=>assert.equal(m.parseCRSInput(input),expected));
   for (const value of ['1,00,0000','1,2','1.001','1.000000001M','1e6','-1','NaN','Infinity','1Mgarbage','10000000000000000000000','', '.5']) check(`Reject invalid input ${JSON.stringify(value)}`,()=>assert.throws(()=>m.parseCRSInput(value)));
-  for(const [input,expected] of [['1000000','1M'],['1100000000','1.1B'],['96650000','96.65M'],['1003350000','≈1B'],['999999.99','≈1M'],['-1100000000','-1.1B'],['0.01','0.01']]) check(`Compact exact summary ${input}`,()=>assert.equal(m.formatCompactCRS(input),expected));
+  for(const [input,expected] of [['1000000','1M'],['1100000000','1.1B'],['96650000','96.65M'],['1003350000','1B'],['999999.99','1M'],['-1100000000','-1.1B'],['0.01','0.01']]) check(`Compact exact summary ${input}`,()=>assert.equal(m.formatCompactCRS(input),expected));
+  check('Rounded summaries omit approximate symbols while exact cents remain available',()=>{assert.equal(m.formatCompactCRS('-550980000.01'),'-550.98M');assert.equal(m.formatExactCRS('-550980000.01'),'-550,980,000.01');});
   check('Five-place compact precision preserves fractional billions',()=>assert.equal(m.formatCompactCRS('1003350000',5),'1.00335B'));
   check('Very large cents retain exact value',()=>assert.equal(m.formatExactCRS('100000000000000.01'),'100,000,000,000,000.01'));
   check('Unsafe numeric cents are not invented',()=>assert.equal(m.formatExactCRS(Number('100000000000000.01')),'—'));

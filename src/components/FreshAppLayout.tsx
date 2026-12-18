@@ -4,8 +4,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   Home, ArrowUpRight, ArrowDownLeft, Receipt, CreditCard, History,
   ShoppingBag, Settings, ShieldCheck, Menu, LogOut, BarChart3, Code,
-  Users, ArrowLeftRight, HandCoins, Coins, MoreHorizontal, ChevronDown,
-  Building2, Search, type LucideIcon,
+  Users, ArrowLeftRight, HandCoins, Coins, MoreHorizontal,
+  Search, type LucideIcon,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -44,6 +44,22 @@ const BUSINESS_ITEMS: Destination[] = [
   { label: 'API', icon: Code, route: '/api-docs' },
 ];
 
+const NAV_ITEMS: (Destination & { businessOnly?: boolean; crsManagerOnly?: boolean })[] = [
+  { label: 'Home', icon: Home, route: '/home' },
+  { label: 'Send', icon: ArrowUpRight, route: '/transfer' },
+  { label: 'Receive', icon: ArrowDownLeft, route: '/receive' },
+  { label: 'Bills', icon: Receipt, route: '/bills' },
+  { label: 'Cards', icon: CreditCard, route: '/virtual-cards' },
+  { label: 'Loans', icon: HandCoins, route: '/loans' },
+  { label: 'History', icon: History, route: '/transactions' },
+  { label: 'Business', icon: Users, route: '/business', businessOnly: true },
+  { label: 'Sales', icon: ShoppingBag, route: '/sales-history', businessOnly: true },
+  { label: 'Stocks', icon: BarChart3, route: '/stocks' },
+  { label: 'API', icon: Code, route: '/api-docs', businessOnly: true },
+  { label: 'CRS Treasury', icon: Coins, route: '/crs-management', crsManagerOnly: true },
+  { label: 'Settings', icon: Settings, route: '/settings' },
+];
+
 function sectionFor(path: string): Section {
   if (path === '/home' || path === '/') return 'home';
   if (path === '/virtual-cards') return 'wallet';
@@ -58,8 +74,8 @@ const AppLayout = ({ children, isAdmin, isBusiness, isCrsManager, onLogout }: Ap
   const reducedMotion = useReducedMotion();
   const section = sectionFor(location.pathname);
   const [menu, setMenu] = useState<'all' | 'more' | null>(null);
-  const [moreExpanded, setMoreExpanded] = useState(section === 'more');
-  useEffect(() => { setMenu(null); if (section === 'more') setMoreExpanded(true); }, [location.pathname, location.search, section]);
+  const navItems = NAV_ITEMS.filter(item => (!item.businessOnly || isBusiness) && (!item.crsManagerOnly || isCrsManager || isAdmin));
+  useEffect(() => { setMenu(null); }, [location.pathname, location.search, section]);
 
   const go = (route: string) => { navigate(route); setMenu(null); };
   const isCurrent = (route: string) => route.includes('?')
@@ -79,15 +95,51 @@ const AppLayout = ({ children, isAdmin, isBusiness, isCrsManager, onLogout }: Ap
       <aside className="hidden lg:flex sticky top-0 h-[100dvh] w-[260px] shrink-0 glass-card-strong border-r border-border/30 flex-col">
         <div className="relative px-4 pt-5 pb-3 flex items-center justify-center"><PhonixLogo size="xl" className="!w-24 !h-24" /></div>
         <nav aria-label="Main navigation" className="flex-1 px-3 pt-2 pb-4 space-y-1 overflow-y-auto">
-          {PRIMARY.map(item => <div key={item.section}>
-            <button type="button" onClick={() => go(item.route)} className={navClass(section === item.section)} aria-current={section === item.section ? 'page' : undefined}><item.icon className="w-[18px] h-[18px]" aria-hidden /><span>{item.label}</span></button>
-            {item.section === section && section === 'wallet' && <div className="ml-4 mt-1 border-l border-border/50 pl-2">{destination({ label: 'Cards', icon: CreditCard, route: '/virtual-cards?tab=cards' })}{destination({ label: 'Banks', icon: Building2, route: '/virtual-cards?tab=banks' })}</div>}
-            {item.section === section && section === 'payments' && <div className="ml-4 mt-1 border-l border-border/50 pl-2">{PAYMENT_ITEMS.map(destination)}</div>}
-            {item.section === section && section === 'activity' && <div className="ml-4 mt-1 border-l border-border/50 pl-2">{destination({ label: 'History', icon: History, route: '/transactions' })}{destination({ label: 'Find a receipt', icon: Search, route: '/transaction-lookup' })}</div>}
-          </div>)}
-          <button type="button" className={navClass(section === 'more')} aria-expanded={moreExpanded} aria-controls="desktop-more" onClick={() => setMoreExpanded(value => !value)}><MoreHorizontal className="w-[18px] h-[18px]" aria-hidden /><span>More</span><ChevronDown className={`ml-auto w-4 h-4 transition-transform ${moreExpanded ? 'rotate-180' : ''}`} aria-hidden /></button>
-          {moreExpanded && <div id="desktop-more" className="ml-4 mt-1 border-l border-border/50 pl-2">{moreItems}</div>}
-          {logout}
+          {navItems.map((item) => {
+            const isActive = location.pathname === item.route;
+            return (
+              <button
+                key={item.route}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => go(item.route)}
+                className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/30'
+                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                }`}
+              >
+                <item.icon className="w-[18px] h-[18px]" />
+                <span>{item.label}</span>
+
+              </button>
+            );
+          })}
+
+          {isAdmin && (
+            <button
+              type="button"
+              aria-current={location.pathname === '/admin' ? 'page' : undefined}
+              onClick={() => go('/admin')}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                location.pathname === '/admin'
+                  ? 'bg-primary text-primary-foreground shadow-md shadow-primary/30'
+                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+              }`}
+            >
+              <ShieldCheck className="w-[18px] h-[18px]" />
+              <span>Admin</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onLogout}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold text-destructive bg-destructive/10 hover:bg-destructive/20 transition-all duration-200"
+          >
+            <LogOut className="w-[18px] h-[18px]" />
+            <span>Log Out</span>
+          </button>
         </nav>
       </aside>
 

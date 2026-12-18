@@ -61,9 +61,8 @@ export function formatCompactCRS(value: MoneyValue, maxFractionDigits = 2): stri
     unit = larger;
     rounded = (absolute * precision + unit.cents / 2n) / unit.cents;
   }
-  const isRounded = rounded * unit.cents !== absolute * precision;
   const remainder = String(rounded % precision).padStart(places, '0').replace(/0+$/, '');
-  return `${isRounded ? '≈' : ''}${cents < 0n ? '-' : ''}${rounded / precision}${remainder ? '.' + remainder : ''}${unit.suffix}`;
+  return `${cents < 0n ? '-' : ''}${rounded / precision}${remainder ? '.' + remainder : ''}${unit.suffix}`;
 }
 
 export function subtractCRS(amount: MoneyValue, deduction: MoneyValue): string | null {
