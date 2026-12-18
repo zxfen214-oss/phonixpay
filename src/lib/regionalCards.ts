@@ -7,6 +7,10 @@ export const CARD_ART: Record<string, string> = {
   iq: '/card-art/iq-card.png',
   rsc: '/card-art/rcc-card.png',
   cc: '/card-art/cc-card.png',
+  'msb-credit': '/card-art/msb-credit.webp',
+  'msb-debit': '/card-art/msb-debit.webp',
+  'msb-platinum': '/card-art/msb-platinum.webp',
+  'msb-business': '/card-art/msb-business.webp',
 };
 export interface CardProduct { id: string; region: string; name: string; price_usd: number; network: string; cashback_percent: number; discount_percent: number; benefits: string; is_active: boolean }
 export async function fetchCardProducts(): Promise<CardProduct[]> {

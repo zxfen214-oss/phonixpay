@@ -1,6 +1,28 @@
 # PhonixPay release validation
 
-## Current admin and native checkout release
+## Current MSB regional card release
+
+Run the complete installed baseline and the MSB delta in a disposable PostgreSQL 17.12 cluster:
+
+```bash
+PHONIX_EMBEDDED_PG_ROOT=/tmp/phonixpay-pg17 node migration/tests/validate-msb-release.mjs
+```
+
+Use the pinned runtime installation below. This runner accepts no hosted connection string. It adds 132 named MSB assertions, 11 MSB installation checks, and seven real multi-connection scenarios to the existing admin/native regression suite. The new scenarios cover simultaneous retries, independent purchases at the exact qualifying balance, a concurrent stock debit, and account region/status or product price/eligibility changes while a purchase waits on locks.
+
+The functional assertions cover all four products for MLC/IQ/CC, denial for every other current region, exact 5M/1B thresholds and one-cent-below rejection, the separate purchase price, current password verification, malformed or stale reviewed prices, client privilege boundaries, transaction rollback, journal conservation, ordinary product administration, preserved legacy products, and spending from an owned card below its original purchase threshold.
+
+Run the browser checks with Playwright and Chromium available:
+
+```bash
+PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_EXECUTABLE=/path/to/chromium node migration/tests/frontend-msb-cards.mjs
+```
+
+The browser runner starts Vite with a synthetic key unless `TEST_BASE_URL` is supplied, intercepts the backend requests, and serves the actual MSB WebP assets. It covers the regional catalogue, eligibility and price labels, purchase confirmation, the existing admin product editor, and phone/desktop layouts. Set `TEST_SCREENSHOTS` to choose an output folder. It never performs a hosted purchase.
+
+Use `DEPLOY_MSB_CARDS.md` for the owner-operated publication sequence. Only the new migration and the read-only `migration/msb-release-check.sql` belong in the hosted SQL Editor; no fixture or test file does.
+
+## Previous admin and native checkout release
 
 `validate-admin-native-release.mjs` creates a new isolated database, loads the historical schema, validates the older regression suites in a savepoint, applies the current release stack, and tests the combined new migration. It accepts no hosted database URL. Synthetic fixture changes are rolled back or the complete disposable cluster is destroyed.
 

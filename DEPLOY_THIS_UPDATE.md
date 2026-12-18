@@ -1,4 +1,10 @@
-# Publish the admin and native checkout update
+# Current update: MSB regional cards
+
+For the current release, follow [DEPLOY_MSB_CARDS.md](./DEPLOY_MSB_CARDS.md). The admin/native checkout release below was already installed and published. Do not rerun its migration for this update.
+
+---
+
+# Previous release: admin and native checkout
 
 The completed source is on `admin-native-checkout-release`. This release finishes the eleven requested features. It contains one new, atomic database migration and the matching frontend. Preparing and testing this release does not apply the migration or publish production.
 

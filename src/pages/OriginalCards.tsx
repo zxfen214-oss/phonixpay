@@ -48,6 +48,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
   const [cards, setCards] = useState<Card[]>([]);
   const [banks, setBanks] = useState<RestoredBank[]>([]);
   const [cardProducts, setCardProducts] = useState<CardProduct[]>([]);
+  const [accountRegion, setAccountRegion] = useState('');
   const [isLoadingCards, setIsLoadingCards] = useState(true);
   const [loadError, setLoadError] = useState('');
   const requestedTab = searchParams.get('tab');
@@ -97,11 +98,12 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
     try {
       const { data, error } = await supabase.rpc('phonix_my_cards' as never);
       if (error) throw error;
-      const result = data as unknown as { cards: CardResponse[]; catalog: CardProduct[]; banks: RestoredBank[] };
+      const result = data as unknown as { cards: CardResponse[]; catalog: CardProduct[]; banks: RestoredBank[]; account_region?: string };
       if (!result || !Array.isArray(result.cards) || !Array.isArray(result.catalog) || !Array.isArray(result.banks)) throw new Error('Card details are unavailable.');
       if (sequence !== readSequence.current) return;
       setCards(result.cards.map(card => ({ ...card, artwork_url: card.artwork_url || result.catalog.find(p=>p.id===card.product_id)?.artwork_url, balance: card.balance_crs, is_active: card.active })).sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at) || b.id.localeCompare(a.id)));
       setCardProducts(result.catalog.map(product => ({ ...product, region: normalizeRegion(product.region), name: product.name.replace(/\b(?:RSC|RLC)\b/g, 'RCC') })));
+      setAccountRegion(normalizeRegion(result.account_region ?? ''));
       setBanks(result.banks);
     } catch (error) {
       if (sequence === readSequence.current) setLoadError(error instanceof Error ? error.message : 'Could not load your cards and banks.');
@@ -111,7 +113,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
   }, [userId]);
 
   useEffect(() => {
-    setCards([]); setBanks([]); setCardProducts([]); setRevealedCards(new Set());
+    setCards([]); setBanks([]); setCardProducts([]); setAccountRegion(''); setRevealedCards(new Set());
     setPending(pendingOperation(userId));
     void load();
     const refresh = () => { if (!lock.current && document.visibilityState === 'visible') { setPending(pendingOperation(userId)); void load(); } };
@@ -219,6 +221,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
                   size="icon"
                   onClick={() => setShowRegionalPicker(true)}
                   className="rounded-full"
+                  aria-label="Choose a new card"
                 >
                   <Plus className="w-5 h-5" />
                 </HapticButton>
@@ -346,7 +349,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
                           </p>
                           {card.type !== 'amex' && (
                             <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary capitalize">
-                              {card.type}
+                              {card.card_category ? `${card.card_category} · ${card.type.includes('visa') ? 'Visa' : card.type.includes('mastercard') ? 'Mastercard' : 'CRS'}` : card.type}
                             </span>
                           )}
                         </div>
@@ -429,7 +432,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
           {isBusiness && <TabsContent value="checkout" className="mt-4"><OriginalCheckoutManager userId={userId} onCommitted={onCommitted} /></TabsContent>}
         </Tabs>
       </div>
-      <OriginalRegionalCardPicker open={showRegionalPicker} onClose={() => setShowRegionalPicker(false)} onDefault={() => { setShowRegionalPicker(false); setShowCreateModal(true); }} onPurchase={purchase} products={cardProducts} balance={balance} busy={busy} blocked={!!pending} />
+      <OriginalRegionalCardPicker open={showRegionalPicker} onClose={() => setShowRegionalPicker(false)} onDefault={() => { setShowRegionalPicker(false); setShowCreateModal(true); }} onPurchase={purchase} products={cardProducts} balance={balance} accountRegion={accountRegion} busy={busy} blocked={!!pending} />
       {/* Create Card Modal */}
       {showCreateModal && (
         <div

@@ -12,6 +12,8 @@ import { createHash, randomBytes } from 'node:crypto';
 const require = createRequire(import.meta.url);
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const releaseMigration = 'supabase/migrations/20261217101443_admin_native_checkout_completion.sql';
+const withMsb = process.argv.includes('--msb');
+const msbMigration = 'supabase/migrations/20261218173407_msb_regional_cards.sql';
 const files = [
   'migration/tests/fixture-v2.sql',
   'supabase/migrations/20261216162033_feature_restoration.sql',
@@ -35,6 +37,7 @@ const files = [
   'migration/tests/checkout-taxes-stock-assertions.sql',
   'migration/tests/admin-release-tests.sql',
   'migration/tests/native-checkout-tests.sql',
+  ...(withMsb ? ['migration/tests/msb-release-fixture.sql', msbMigration, 'migration/tests/msb-release-tests.sql'] : []),
 ];
 
 async function freePort() {
@@ -83,7 +86,7 @@ try {
     let sql = await readFile(resolve(project, current), 'utf8');
     const fingerprint = createHash('sha256').update(sql).digest('hex').slice(0, 16);
     // Keep fixture setup, the atomic release and assertions in one outer transaction.
-    if (current === 'migration/16-community-economy-update.sql' || current === releaseMigration) {
+    if (current === 'migration/16-community-economy-update.sql' || current === releaseMigration || current === msbMigration) {
       sql = sql.replace(/^BEGIN;\s*$/m, '').replace(/^COMMIT;\s*$/m, '');
     }
     if (current === 'migration/17-tax-destination-setup.sql') {
@@ -98,11 +101,20 @@ try {
       if (failed.length) throw new Error('Installation checks failed: ' + failed.map(check => check.check_name).join(', '));
       console.log('PASS', checks.length, 'read-only release installation checks');
     }
+    if (current === msbMigration) {
+      const checks = (await db.query(await readFile(resolve(project, 'migration/msb-release-check.sql'), 'utf8'))).rows;
+      const failed = checks.filter(check => check.ready !== true);
+      if (failed.length) throw new Error('MSB installation checks failed: ' + failed.map(check => check.check_name).join(', '));
+      console.log('PASS', checks.length, 'read-only MSB installation checks');
+    }
     // These older suites use some of the same synthetic card numbers as the
     // checkout release. Discard only their fixtures before the new suites.
     if (current === 'migration/tests/loans-bills-transfers.sql') await db.exec('ROLLBACK TO SAVEPOINT historical_regressions; RELEASE SAVEPOINT historical_regressions;');
     if (current.endsWith('admin-release-tests.sql')) {
       console.log('PASS', (await db.query('SELECT count(*)::int AS count FROM release_checks')).rows[0].count, 'named administrator assertions');
+    }
+    if (current.endsWith('msb-release-tests.sql')) {
+      console.log('PASS', (await db.query('SELECT count(*)::int AS count FROM msb_checks')).rows[0].count, 'named MSB assertions');
     }
   }
   if (connect) {
@@ -112,6 +124,11 @@ try {
     current = 'migration/tests/admin-native-concurrency.mjs';
     const { runConcurrency } = await import('./admin-native-concurrency.mjs');
     await runConcurrency({ control: db, connect });
+    if (withMsb) {
+      current = 'migration/tests/msb-concurrency.mjs';
+      const { runMsbConcurrency } = await import('./msb-concurrency.mjs');
+      await runMsbConcurrency({ control: db, connect });
+    }
   } else {
     await db.exec('ROLLBACK');
   }

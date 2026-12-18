@@ -1,7 +1,12 @@
+export type CardCategory = 'credit' | 'debit' | 'platinum' | 'business';
+export type CardEligibilityCode = 'region' | 'minimum_balance' | 'price' | 'unavailable';
+
 export interface RestoredCard {
   id: string;
   product_id: string | null;
   artwork_url?: string | null;
+  card_category?: CardCategory | null;
+  issuer_region?: string | null;
   balance: string;
   is_active: boolean;
   type: string;
@@ -32,6 +37,12 @@ export interface RestoredCardProduct {
   benefits: string;
   is_active: boolean;
   artwork_url?: string | null;
+  card_category?: CardCategory | null;
+  allowed_regions?: string[] | null;
+  minimum_balance_crs?: string;
+  purchase_eligible?: boolean;
+  eligibility_code?: CardEligibilityCode | null;
+  eligibility_reason?: string | null;
 }
 
 export interface RestoredBank {
