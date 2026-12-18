@@ -1,3 +1,6 @@
+import { CompactAmount } from '@/components/CompactAmount';
+import { stockCostCents } from '@/lib/stockValuation';
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import { useState, useEffect, useRef } from 'react';
 import {runOperation,pendingOperation} from '@/lib/freshOperations';
 import { useNavigate } from 'react-router-dom';
@@ -47,12 +50,13 @@ interface StockTransaction {
 
 const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) => {
   const navigate = useNavigate();
-  const [pending,setPending]=useState(()=>pendingOperation(userId));
+  const [pending,setPending]=usePendingOperation(userId);
   const lock=useRef(false);
   const [stocks, setStocks] = useState<Stock[]>([]);
   const [userStocks, setUserStocks] = useState<UserStock[]>([]);
   const [stockTxns, setStockTxns] = useState<StockTransaction[]>([]);
   const [loading, setLoading] = useState(true);
+  const loaded = useRef(false);
   const [selectedStock, setSelectedStock] = useState<Stock | null>(null);
   const [tradeType, setTradeType] = useState<'buy' | 'sell'>('buy');
   const [shareCount, setShareCount] = useState('');
@@ -61,17 +65,17 @@ const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) 
 
   useEffect(()=>{void loadData();},[userId]);
   const loadData=async()=>{
-    setLoading(true);
+    if (!loaded.current) setLoading(true);
     try {
       const r=await (supabase as any).rpc('phonix_my_products');
       if(r.error||!r.data)throw new Error('Could not load market.');
       const source=r.data.stocks||[];
       setStocks(source.map((s:any)=>({id:s.id,company_name:s.name,ticker:s.ticker,current_price:Number(s.price_crs),exact_price:s.price_crs,logo_url:s.logo_url,description:s.description,is_active:s.active!==false,price_range_min:0,price_range_max:0,scheduled_price:null,scheduled_at:null})));
       setUserStocks(source.filter((s:any)=>s.shares>0).map((s:any)=>({id:s.id,stock_id:s.id,shares:s.shares,avg_buy_price:s.avg_price_crs||'0'})));
-      setStockTxns(r.data.stock_history||[]);
+      setStockTxns(r.data.stock_history||[]); loaded.current = true;
     }catch(e){toast.error('Could not load market.');}finally{setLoading(false);}
   };
-  async function retry(){if(lock.current)return;lock.current=true;setProcessing(true);try{await runOperation(userId,'phonix_stock_trade',{},'Pending operation',true);toast.success('Pending operation completed');onCommitted();await loadData();}catch(e){toast.error(e instanceof Error?e.message:'Request not confirmed');}finally{setPending(pendingOperation(userId));setProcessing(false);lock.current=false;}}
+  async function retry(){if(lock.current)return;lock.current=true;setProcessing(true);try{await runOperation(userId,'phonix_stock_trade',{},'Pending operation',true);toast.success('Pending operation completed');await loadData();}catch(e){toast.error(e instanceof Error?e.message:'Request not confirmed');}finally{setPending(pendingOperation(userId));setProcessing(false);lock.current=false;}}
   const getUserShares = (stockId: string) => {
     return userStocks.find(us => us.stock_id === stockId)?.shares || 0;
   };
@@ -92,7 +96,7 @@ const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) 
     try{
       const r=await runOperation(userId,'phonix_stock_trade',{p_stock:selectedStock.id,p_side:tradeType,p_shares:shares,p_price:selectedStock.exact_price},tradeType+' '+shares+' '+selectedStock.ticker+' shares');
       toast.success((tradeType==='buy'?'Bought':'Sold')+' '+shares+' shares for '+r.amount_crs+' CRS');
-      setTradeDialogOpen(false);onCommitted();await loadData();
+      setTradeDialogOpen(false);await loadData();
     }catch(e){toast.error(e instanceof Error?e.message:'Trade not confirmed');}
     finally{setPending(pendingOperation(userId));setProcessing(false);lock.current=false;}
   };
@@ -104,14 +108,14 @@ const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) 
 
   return (
     <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-6">
-      {pending&&<div className="glass-card rounded-xl p-3 space-y-2"><p>Pending: {pending.label}</p><HapticButton disabled={processing||!!pending||!/^\d{1,3}$/.test(shareCount)||Number(shareCount)<1||Number(shareCount)>500} onClick={retry}>Retry same request</HapticButton></div>}
+      {pending&&<div className="glass-card rounded-xl p-3 space-y-2"><p>Pending: {pending.label}</p><HapticButton disabled={processing} onClick={retry}>Retry same request</HapticButton></div>}
       {/* Portfolio Summary */}
       <div className="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-emerald-600 to-teal-700 text-white glow-ring">
         <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
         <div className="relative z-10">
           <p className="text-sm opacity-80 font-medium">Portfolio Value</p>
           <p className="text-3xl md:text-4xl font-bold tracking-tight mt-1">
-            ₡{formatCRS(centsAmount(totalValue))}
+            <CompactAmount value={centsAmount(totalValue)} label="Portfolio value"/>
           </p>
           <p className="text-xs opacity-60 mt-2">
             {userStocks.length} stock{userStocks.length !== 1 ? 's' : ''} held
@@ -212,9 +216,9 @@ const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) 
               const stock = stocks.find(s => s.id === us.stock_id);
               if (!stock) return null;
               const currentValue = (amountCents(stock.exact_price)||0n) * BigInt(us.shares);
-              const costBasis = (amountCents(us.avg_buy_price)||0n) * BigInt(us.shares);
-              const pnl = currentValue - costBasis;
-              const pnlPercent = centsAmount(costBasis > 0n ? (pnl * 10000n) / costBasis : 0n);
+              const costBasis = stockCostCents(us.avg_buy_price, us.shares);
+              const pnl = costBasis === null ? null : currentValue - costBasis;
+              const pnlPercent = pnl !== null && costBasis !== null && costBasis > 0n ? centsAmount((pnl * 10000n) / costBasis) : null;
 
               return (
                 <div key={us.id} className="glass-card rounded-2xl p-4">
@@ -229,10 +233,10 @@ const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) 
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-foreground">₡{formatCRS(centsAmount(currentValue))}</p>
-                      <p className={`text-xs font-medium flex items-center justify-end gap-0.5 ${pnl >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
-                        {pnl >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                        {pnl >= 0 ? '+' : ''}{pnlPercent}%
+                      <p className="font-bold text-foreground"><CompactAmount value={centsAmount(currentValue)} label="Holding value"/></p>
+                      <p className={`text-xs font-medium flex items-center justify-end gap-0.5 ${pnl === null ? 'text-muted-foreground' : pnl >= 0n ? 'text-green-600 dark:text-green-400' : 'text-red-500'}`}>
+                        {pnlPercent !== null && (pnl! >= 0n ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />)}
+                        {pnlPercent === null ? 'Return unavailable' : `${pnl! >= 0n ? '+' : ''}${pnlPercent}%`}
                       </p>
                     </div>
                   </div>
@@ -265,7 +269,7 @@ const StockMarket = ({userId,onCommitted}:{userId:string;onCommitted:()=>void}) 
                     </p>
                   </div>
                   <p className={`font-semibold text-sm ${txn.type === 'buy' ? 'text-red-500' : 'text-green-600 dark:text-green-400'}`}>
-                    {txn.type === 'buy' ? '-' : '+'}₡{formatCRS(txn.total_amount)}
+                    {txn.type === 'buy' ? '-' : '+'}<CompactAmount value={txn.total_amount} label="Trade amount"/>
                   </p>
                 </div>
               );

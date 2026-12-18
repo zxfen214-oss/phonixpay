@@ -1,3 +1,4 @@
+import { getPreference, setPreference } from '@/lib/preferences';
 // Check if notifications are supported
 export const isNotificationSupported = (): boolean => {
   return 'Notification' in window;
@@ -15,7 +16,7 @@ export const requestNotificationPermission = async (): Promise<NotificationPermi
   
   try {
     const permission = await Notification.requestPermission();
-    localStorage.setItem('phoenixpay_notifications_asked', 'true');
+    setPreference('phoenixpay_notifications_asked', 'true');
     return permission;
   } catch (error) {
     console.error('Error requesting notification permission:', error);
@@ -27,7 +28,7 @@ export const requestNotificationPermission = async (): Promise<NotificationPermi
 export const shouldAskForPermission = (): boolean => {
   if (!isNotificationSupported()) return false;
   if (Notification.permission !== 'default') return false;
-  return !localStorage.getItem('phoenixpay_notifications_asked');
+  return !getPreference('phoenixpay_notifications_asked');
 };
 
 // Send a notification

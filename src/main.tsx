@@ -1,6 +1,9 @@
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { initTheme } from "./lib/theme";
 
+// Apply the saved appearance before the first React render, including deep links.
+initTheme();
 const root = createRoot(document.getElementById("root")!);
 function maintenance() {
   root.render(<main className="min-h-screen bg-background text-foreground flex items-center justify-center p-6">

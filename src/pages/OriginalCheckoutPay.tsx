@@ -1,3 +1,4 @@
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { AlertCircle, Check, ChevronDown, CreditCard, Gift, Lock, ShoppingBag, Wallet } from 'lucide-react';
@@ -10,11 +11,13 @@ import { pendingOperation, runOperation } from '@/lib/freshOperations';
 import { NativeCheckoutFields } from '@/components/NativeCheckoutFields';
 import { nativeCardCredentialsValid, payNativeCheckout, pendingNativeCheckout, type NativeCheckoutDetails, type NativeCardCredentials } from '@/lib/nativeCheckout';
 import { toast } from 'sonner';
+import { checkoutBreakdown } from '@/lib/checkoutBreakdown';
+import { formatExactCRS } from '@/lib/compactMoney';
 import gpayLogoImg from '@/assets/gpay-logo.png';
 import stripeLogoImg from '@/assets/stripe-logo.jpg';
 
 type PaymentCard = { id: string; nickname: string; type: string; card_number: string; active: boolean; balance_crs: string };
-type PaymentReceipt = { payment_id: string; checkout_id: string; amount_crs: string; created_at: string; request_id: string; kind: string };
+type PaymentReceipt = { discount_crs?: string; cashback_crs?: string; merchant_crs?: string; public_reference?: string; payment_id: string; checkout_id: string; amount_crs: string; created_at: string; request_id: string; kind: string };
 
 export default function OriginalCheckoutPay({ userId, code: suppliedCode, onCommitted }: { userId?: string; code?: string; onCommitted?: () => void }) {
   const params = useParams<{ code: string }>();
@@ -53,7 +56,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
   const [walletBalance, setWalletBalance] = useState('0.00');
   const [sourcesLoading, setSourcesLoading] = useState(false);
   const [sourceError, setSourceError] = useState('');
-  const [pending, setPending] = useState(() => userId ? pendingOperation(userId) : null);
+  const [pending, setPending] = usePendingOperation(userId);
   const lock = useRef(false);
   const sourceSequence = useRef(0);
   const checkoutSequence = useRef(0);
@@ -154,7 +157,6 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
         } catch { /* Optional delivery storage must not obscure a committed payment. */ }
       } else if (result.kind === 'promo_redeem') { setPromoApplied(true); setPromoBonus(result.amount_crs); }
       else toast.success('Previous request confirmed. Review this checkout before paying.');
-      onCommitted?.();
       void loadSources();
     } catch (e) { setPaymentError(e instanceof Error ? e.message : 'Payment was not confirmed. Retry the same request.'); }
     finally {
@@ -168,7 +170,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
     lock.current = true; setPromoProcessing(true); setPromoError('');
     try {
       const result = await runOperation(userId, 'phonix_promo_redeem', { p_code: promoCode.trim().toUpperCase() }, 'Redeem promotion');
-      setPromoBonus(result.amount_crs); setPromoApplied(true); onCommitted?.(); void loadSources();
+      setPromoBonus(result.amount_crs); setPromoApplied(true); void loadSources();
     } catch (e) { setPromoError(e instanceof Error ? e.message : 'Promotion was not confirmed. Retry the same request.'); }
     finally { lock.current = false; setPromoProcessing(false); setPending(pendingOperation(userId)); }
   };
@@ -209,6 +211,7 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
     : null;
 
   if (receipt) {
+    const breakdown=checkoutBreakdown(receipt);
     return (
       <div className="min-h-screen bg-[#f5f5f5] flex items-center justify-center p-4">
         <div className="text-center animate-scale-in">
@@ -219,9 +222,13 @@ export default function OriginalCheckoutPay({ userId, code: suppliedCode, onComm
           </div>
           <h1 className="text-2xl font-bold mb-2">Payment Successful!</h1>
           <p className="text-muted-foreground mb-6">
-            Your payment of {formatPrice(receipt.amount_crs)} has been processed.
+            Your payment has been processed. {breakdown.net !== null ? <>Your balance decreased by {formatPrice(breakdown.net)}.</> : <>Charge: {formatPrice(receipt.amount_crs)}.</>}
           </p>
-          <p className="text-xs text-muted-foreground font-mono break-all mb-2">Receipt: {receipt.payment_id}</p>
+          <dl className="rounded-xl border border-[#ddd] bg-white p-4 mb-5 text-sm space-y-2 text-left text-[#333]">
+            {([['Listed price',breakdown.listed],['Discount',breakdown.discount],['Charge before cashback',breakdown.gross],['Cashback returned',breakdown.cashback],['Final balance reduction',breakdown.net],['Merchant receives',breakdown.merchant]] as const).filter(([,value])=>value!==null&&value!==undefined).map(([label,value])=><div key={label} className="flex justify-between gap-6"><dt>{label}</dt><dd className="font-semibold tabular-nums">{formatExactCRS(value)} CRS</dd></div>)}
+          </dl>
+          {breakdown.subsidy&&<p className="text-sm text-muted-foreground mb-4">PhonixPay funded {formatPrice(breakdown.subsidy)} of this payment so the merchant received the full listed price.</p>}
+          <details className="text-xs text-muted-foreground font-mono break-all mb-2"><summary className="cursor-pointer">Receipt: {receipt.public_reference || receipt.payment_id.slice(0,8).toUpperCase()}</summary><p className="mt-2">Receipt ID: {receipt.payment_id}</p><p>Request ID: {receipt.request_id}</p></details>
           <p className="text-sm text-muted-foreground mb-6">{new Date(receipt.created_at).toLocaleString()}</p>
           {safeMerchantUrl(checkout?.redirect_url) ? <a className="inline-block rounded-xl px-5 py-3 bg-primary text-primary-foreground font-semibold" href={safeMerchantUrl(checkout?.redirect_url)!} rel="noopener noreferrer">Continue to {new URL(checkout!.redirect_url!).hostname}</a> : <p className="text-sm text-muted-foreground">Thank you for your purchase!</p>}
           <Link to="/home" className="block mt-4 text-sm text-primary">Back to PhonixPay</Link>

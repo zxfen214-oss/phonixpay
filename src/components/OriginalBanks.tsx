@@ -1,3 +1,4 @@
+import { CompactAmount } from '@/components/CompactAmount';
 import { useEffect, useState } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Building2, Check, Copy, Download, Eye, EyeOff, Key, Pencil, Plus, Trash2, Wallet } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
@@ -96,7 +97,7 @@ export function OriginalBanks({ banks, loading, busy, blocked, balance, openCrea
               </div>
             </div>
             <div className="space-y-3">
-              <div className="bg-white/10 rounded-xl p-3"><p className="text-[10px] opacity-75 uppercase mb-1 flex items-center gap-1"><Wallet className="w-3 h-3" />Balance</p><p className="text-xl font-bold tabular-nums break-words">₡{formatCRS(bank.balance_crs)} CRS</p></div>
+              <div className="bg-white/10 rounded-xl p-3"><p className="text-[10px] opacity-75 uppercase mb-1 flex items-center gap-1"><Wallet className="w-3 h-3" />Balance</p><p className="text-xl font-bold tabular-nums break-words"><CompactAmount value={bank.balance_crs} label="Bank balance"/></p></div>
               <div><p className="text-xs opacity-75 uppercase mb-1">Account ID</p><button type="button" className="flex w-full items-center gap-2 group bg-white/10 rounded-lg px-3 py-2 text-left" onClick={() => isRevealed && void copy(bank.id, bank.id)}><Key className="w-4 h-4 opacity-75 shrink-0" /><span className="font-mono text-sm flex-1 truncate">{isRevealed ? bank.id : '••••••••••••••••••••••••'}</span>{isRevealed && (copied === bank.id ? <Check className="w-4 h-4 text-green-300" /> : <Copy className="w-4 h-4 opacity-50 group-hover:opacity-100" />)}</button></div>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <HapticButton className="bg-white text-emerald-700 hover:bg-white/90 rounded-xl h-11 font-semibold" disabled={disabled || amountCents(bank.balance_crs) === 0n} onClick={() => { setFunds({ bank, mode: 'withdraw' }); setAmount(''); }}><ArrowDownToLine className="w-4 h-4 mr-1.5" />Withdraw</HapticButton>

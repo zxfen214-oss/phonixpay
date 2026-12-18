@@ -1,3 +1,5 @@
+import { CompactAmount } from '@/components/CompactAmount';
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, Flame, Droplets, Wifi, Phone, Tv, Car, Home, Building2, Check, Download, Share2, CreditCard } from 'lucide-react';
@@ -37,7 +39,7 @@ const Bills = ({userId,balance,onCommitted}:{userId:string;balance:string;onComm
   const [accountNumber, setAccountNumber] = useState('');
   const [isDownloading, setIsDownloading] = useState(false);
   const [notice,setNotice]=useState('');
-  const [pending,setPending]=useState(()=>pendingOperation(userId));
+  const [pending,setPending]=usePendingOperation(userId);
   const [receipt,setReceipt]=useState<any>(null);
   const [busy,setBusy]=useState(false);
   const [selectedSource,setSelectedSource]=useState('account');
@@ -78,7 +80,7 @@ const Bills = ({userId,balance,onCommitted}:{userId:string;balance:string;onComm
       const result=await runOperation(userId,'phonix_bill_pay',{p_category:selectedCategory?.id||'',p_reference:accountNumber.trim(),p_amount:rawAmount,p_card:selectedSource==='account'?null:selectedSource},'Pay '+(selectedCategory?.name||'bill')+' '+rawAmount+' CRS',retry);
       if(result.kind==='bill_payment'||result.kind==='bill_pay'||result.category){setReceipt(result);setAmount(result.amount_crs||rawAmount);setAccountNumber(result.reference||accountNumber);setSelectedCategory(BILL_CATEGORIES.find(c=>c.id===result.category)||selectedCategory);setPhase('success');triggerHaptic('success');}
       else{setPhase('menu');setNotice('Pending operation completed.');}
-      onCommitted();
+
     }catch(e:any){setNotice(e.message||'Bill payment failed.');setPhase(selectedCategory?'payment':'menu');}
     finally{setBusy(false);setPending(pendingOperation(userId));}
   }
@@ -282,7 +284,7 @@ const Bills = ({userId,balance,onCommitted}:{userId:string;balance:string;onComm
           {/* Card Selection */}
           <div className="space-y-3">
             <Label className="text-foreground">Payment Method</Label>
-            <HapticButton variant="outline" className={'w-full h-16 justify-start gap-4 rounded-xl '+(selectedSource==='account'?'border-primary bg-primary/10':'glass-card')} onClick={()=>{setSelectedSource('account');setSelectedCard(null);}}><CreditCard className="w-5 h-5 text-primary"/><div className="text-left flex-1"><p className="font-medium text-sm">Main Balance</p><p className="text-xs text-muted-foreground">{formatCRS(balance)} CRS</p></div>{selectedSource==='account'&&<Check className="w-5 h-5 text-primary"/>}</HapticButton>
+            <HapticButton variant="outline" className={'w-full h-16 justify-start gap-4 rounded-xl '+(selectedSource==='account'?'border-primary bg-primary/10':'glass-card')} onClick={()=>{setSelectedSource('account');setSelectedCard(null);}}><CreditCard className="w-5 h-5 text-primary"/><div className="text-left flex-1"><p className="font-medium text-sm">Main Balance</p><p className="text-xs text-muted-foreground"><CompactAmount value={balance} label="Available wallet balance"/></p></div>{selectedSource==='account'&&<Check className="w-5 h-5 text-primary"/>}</HapticButton>
             {cards.length === 0 ? (
               <div className="text-center py-8 glass-card rounded-xl">
                 <CreditCard className="w-10 h-10 mx-auto text-muted-foreground mb-2" />

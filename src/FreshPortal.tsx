@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback, lazy, Suspense } from "react";
 import { BrowserRouter, Link, useLocation, useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,34 +9,42 @@ import FreshAppLayout from "@/components/FreshAppLayout";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import PhonixLogo from "@/components/PhonixLogo";
-import OriginalAdmin from "./pages/OriginalAdmin";
+const OriginalAdmin = lazy(() => import("./pages/OriginalAdmin"));
 import OriginalHome from "./pages/OriginalHome";
-import OriginalBusiness from "./pages/OriginalBusiness";
-import OriginalCheckoutPay from "./pages/OriginalCheckoutPay";
-import OriginalSalesHistory from "./pages/OriginalSalesHistory";
-import OriginalCRSManagement from "./pages/OriginalCRSManagement";
-import OriginalApiDocs from "./pages/OriginalApiDocs";
-import OriginalTransactionLookup from "./pages/OriginalTransactionLookup";
-import OriginalConnect from "./pages/OriginalConnect";
+const OriginalBusiness = lazy(() => import("./pages/OriginalBusiness"));
+const OriginalCheckoutPay = lazy(() => import("./pages/OriginalCheckoutPay"));
+const OriginalSalesHistory = lazy(() => import("./pages/OriginalSalesHistory"));
+const OriginalCRSManagement = lazy(() => import("./pages/OriginalCRSManagement"));
+const OriginalApiDocs = lazy(() => import("./pages/OriginalApiDocs"));
+const OriginalTransactionLookup = lazy(() => import("./pages/OriginalTransactionLookup"));
+const OriginalConnect = lazy(() => import("./pages/OriginalConnect"));
 import { useRegions, normalizeRegion, regionLabel } from "@/lib/regions";
 import { type FreshAccount, type FreshActivity, activityTitle, formatCRS } from "@/lib/freshData";
 import { sendNotification } from "@/lib/notifications";
-import OriginalTransfer from "./pages/OriginalTransfer";
-import OriginalReceive from "./pages/OriginalReceive";
-import OriginalStockMarket from "./pages/OriginalStockMarket";
-import OriginalCards from "./pages/OriginalCards";
-import OriginalLoans from "./pages/OriginalLoans";
-import OriginalBills from "./pages/OriginalBills";
-import OriginalTransactions from "./pages/OriginalTransactions";
-import OriginalSettings from "./pages/OriginalSettings";
+const OriginalTransfer = lazy(() => import("./pages/OriginalTransfer"));
+const OriginalReceive = lazy(() => import("./pages/OriginalReceive"));
+const OriginalStockMarket = lazy(() => import("./pages/OriginalStockMarket"));
+const OriginalCards = lazy(() => import("./pages/OriginalCards"));
+const OriginalLoans = lazy(() => import("./pages/OriginalLoans"));
+const OriginalBills = lazy(() => import("./pages/OriginalBills"));
+const OriginalTransactions = lazy(() => import("./pages/OriginalTransactions"));
+const OriginalSettings = lazy(() => import("./pages/OriginalSettings"));
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { getPreference, removePreference } from '@/lib/preferences';
+import { migratePendingOperations } from '@/lib/freshOperations';
+import PendingOperationRecovery from '@/components/PendingOperationRecovery';
+import { initializePWAIcon } from '@/lib/pwaIcon';
+import FeatureBoundary from '@/components/FeatureBoundary';
+import { loginFailureMessage, usernameLoginFailure } from '@/lib/loginErrors';
+
+const screenLoading = <div className="p-8 text-sm text-center text-muted-foreground" role="status">Loading screen…</div>;
 
 
 type Activity = FreshActivity;
 type Account = FreshAccount;
 
-export default function FreshPortal(){return <TooltipProvider><Sonner/><BrowserRouter><SplashScreen><Portal/></SplashScreen></BrowserRouter></TooltipProvider>;}
+export default function FreshPortal(){return <TooltipProvider><Sonner/><BrowserRouter><SplashScreen><FeatureBoundary><Suspense fallback={screenLoading}><Portal/></Suspense></FeatureBoundary></SplashScreen></BrowserRouter></TooltipProvider>;}
 function Portal(){
   const navigate=useNavigate();const location=useLocation();
   const regions=useRegions();
@@ -51,7 +59,8 @@ function Portal(){
   const [activity,setActivity] = useState<Activity|null>(null);
   const [syncError,setSyncError] = useState(false);
   const [loading,setLoading] = useState(true);
-  const [reload,setReload] = useState(0);
+  const refreshRef = useRef<(reason: string) => void>(() => {});
+  const requestRefresh = useCallback((reason = 'manual') => refreshRef.current(reason), []);
   const [username,setUsername] = useState("");
   const [email,setEmail] = useState("");
   const [identifier,setIdentifier] = useState("");
@@ -64,8 +73,9 @@ function Portal(){
   const [confirmPassword,setConfirmPassword] = useState("");
 
   useEffect(() => {
-    localStorage.removeItem("phoenixpay_user");
-    localStorage.removeItem("phoenixpay_logged_in");
+    initializePWAIcon();
+    removePreference("phoenixpay_user");
+    removePreference("phoenixpay_logged_in");
     const {data} = supabase.auth.onAuthStateChange((event,next) => {
       if(event==="PASSWORD_RECOVERY" && window.location.pathname==="/reset-password") setRecovering(true);
       if(event==="SIGNED_OUT") setRecovering(false);
@@ -76,45 +86,77 @@ function Portal(){
     return () => data.subscription.unsubscribe();
   },[]);
   useEffect(() => {
-    if(!session) return;
-    let active=true, inFlight=false;
-    async function refresh() {
-      if(!active||inFlight)return;
-      inFlight=true;
+    if (!session) return;
+    const userId = session.user.id;
+    let active = true, inFlight = false, followUp = false;
+    let scheduled: number | undefined;
+    void migratePendingOperations(userId).catch(() => { /* the pending panel shows storage/recovery guidance */ });
+    async function refresh(reason: string) {
+      if (!active) return;
+      if (inFlight) { if (reason === 'operation' || reason === 'manual' || reason === 'profile') followUp = true; return; }
+      if (!navigator.onLine) { setSyncError(true); setLoading(false); return; }
+      inFlight = true;
+      window.dispatchEvent(new CustomEvent('phonix:data-refresh', { detail: { userId, reason } }));
       try {
-        const [result,history]=await Promise.all([
-          (supabase as any).rpc("phonix_my_account"),
-          (supabase as any).rpc("phonix_my_activity")
+        const [result, history] = await Promise.all([
+          (supabase as any).rpc('phonix_my_account'),
+          (supabase as any).rpc('phonix_my_activity')
         ]);
-        if(!active)return;
-        if(result.error)throw result.error;
-        setAccount(result.data??null);
-        const nextActivity = history.error ? null : history.data ?? null;
-        setActivity(nextActivity);
-        if(nextActivity){
-          if(notificationIds.current && localStorage.getItem('phonix_notifications_enabled')==='true'){
-            const newItems = nextActivity.items.filter((item:any)=>!notificationIds.current!.has(item.id));
-            for(const item of newItems.slice(0,3)) sendNotification(activityTitle(item),{body:formatCRS(item.delta_crs)+' CRS',tag:'phonix-'+item.id});
+        if (!active) return;
+        if (result.error) throw result.error;
+        setAccount(result.data ?? null);
+        if (!history.error && history.data) {
+          const nextActivity = history.data;
+          setActivity(nextActivity);
+          if (notificationIds.current && getPreference('phonix_notifications_enabled') === 'true') {
+            const newItems = nextActivity.items.filter((item: any) => !notificationIds.current!.has(item.id));
+            for (const item of newItems.slice(0, 3)) sendNotification(activityTitle(item), { body: formatCRS(item.delta_crs) + ' CRS', tag: 'phonix-' + item.id });
           }
-          notificationIds.current = new Set(nextActivity.items.map((item:any)=>item.id));
+          notificationIds.current = new Set(nextActivity.items.map((item: any) => item.id));
         }
-        setSyncError(false);
-        if(!result.data) {
-          const m=session!.user.user_metadata;
-          setUsername(typeof m?.phonix_username==="string"?m.phonix_username:"");
-          setRegion(regions.includes(normalizeRegion(m?.phonix_region||""))?normalizeRegion(m?.phonix_region||""):"");
+        setSyncError(!!history.error);
+        if (!result.data) {
+          const metadata = session!.user.user_metadata;
+          setUsername(typeof metadata?.phonix_username === 'string' ? metadata.phonix_username : '');
+          setRegion(regions.includes(normalizeRegion(metadata?.phonix_region || '')) ? normalizeRegion(metadata?.phonix_region || '') : '');
         }
-      } catch { if(active)setSyncError(true); }
-      finally {inFlight=false;if(active)setLoading(false);}
+      } catch { if (active) setSyncError(true); }
+      finally {
+        inFlight = false;
+        if (active) {
+          setLoading(false);
+          if (followUp) { followUp = false; schedule('operation'); }
+        }
+      }
     }
-    void refresh();
-    const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh();},10000);
-    const onVisible=()=>{if(document.visibilityState==="visible")void refresh();};
-    window.addEventListener("focus",onVisible);
-    window.addEventListener("phonix-operation-completed",onVisible);
-    document.addEventListener("visibilitychange",onVisible);
-    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener("focus",onVisible);window.removeEventListener("phonix-operation-completed",onVisible);document.removeEventListener("visibilitychange",onVisible);};
-  },[session?.user.id,reload]);
+    function schedule(reason: string) {
+      if (!active) return;
+      if (inFlight) { if (reason === 'operation' || reason === 'manual' || reason === 'profile') followUp = true; return; }
+      // Focus and visibility events often arrive together. Coalesce one read cycle.
+      if (scheduled !== undefined) window.clearTimeout(scheduled);
+      scheduled = window.setTimeout(() => { scheduled = undefined; void refresh(reason); }, 40);
+    }
+    refreshRef.current = schedule;
+    void refresh('initial');
+    const onVisible = () => { if (document.visibilityState === 'visible') schedule('resume'); };
+    const onOperation = (event: Event) => { const detail = (event as CustomEvent).detail; if (!detail?.userId || detail.userId === userId) schedule('operation'); };
+    const onOnline = () => schedule('online');
+    const onOffline = () => setSyncError(true);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') schedule('poll'); }, 10000);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('phonix-operation-completed', onOperation);
+    window.addEventListener('phonix-native-checkout-completed', onOperation);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false; refreshRef.current = () => {};
+      window.clearInterval(timer); if (scheduled !== undefined) window.clearTimeout(scheduled);
+      window.removeEventListener('focus', onVisible); window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline);
+      window.removeEventListener('phonix-operation-completed', onOperation); window.removeEventListener('phonix-native-checkout-completed', onOperation);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [session?.user.id]);
 
   useEffect(()=>{if(!recovering&&session&&account&&["/","/login","/register"].includes(location.pathname))navigate(safeReturnPath,{replace:true});},[recovering,session,account,location.pathname,safeReturnPath,navigate]);
   useEffect(()=>{if(ready&&!session&&location.pathname==='/connect')navigate('/login?redirect='+encodeURIComponent(location.pathname+location.search),{replace:true});},[ready,session,location.pathname,location.search,navigate]);
@@ -124,7 +166,7 @@ function Portal(){
     try {
       const result=await (supabase as any).rpc("phonix_register_profile",{p_username:username.trim(),p_region:region});
       if(result.error || result.data!==true) throw new Error();
-      setReload(x=>x+1);
+      requestRefresh('manual');
     } catch {setNotice("Choose a valid, available username and region.");}
     finally {setBusy(false);}
   }
@@ -140,22 +182,18 @@ function Portal(){
         if(!data.session) {setNotice("Account created, but the project's email confirmation setting is still enabled. Ask the administrator to configure immediate registration before signing in.");return;}
         const result=await (supabase as any).rpc("phonix_register_profile",{p_username:username.trim(),p_region:region});
         if(result.error||result.data!==true) setNotice("Your sign-in is created. Select an available username to finish setup.");
-        setReload(x=>x+1);
+        requestRefresh('manual');
       } else if(identifier.includes("@")) {
         const {error}=await supabase.auth.signInWithPassword({email:identifier.trim(),password});
         if(error) throw error;
       } else {
         const {data,error}=await supabase.functions.invoke("username-login",{body:{username:identifier.trim(),password}});
-        if(error||!data?.access_token||!data?.refresh_token) throw new Error();
+        if(error||!data?.access_token||!data?.refresh_token) throw await usernameLoginFailure(error);
         const result=await supabase.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
         if(result.error) throw result.error;
       }
     } catch(error) {
-      const code=(error as {code?:string}|null)?.code;
-      if(mode==="register"&&code==="user_already_exists") setNotice("This email is already registered. Log in or use Forgot Password.");
-      else if(mode==="register"&&code==="weak_password") setNotice("Choose a stronger password with at least 8 characters.");
-      else if(code==="over_request_rate_limit"||code==="over_email_send_rate_limit") setNotice("Too many attempts. Try again later.");
-      else setNotice(mode==="register"?"Registration failed. Check the email, password, or account availability.":"Invalid login. Check your new-system email and password, or use Forgot Password.");
+      setNotice(loginFailureMessage(error, mode === 'register'));
     }
     finally {setPassword("");setBusy(false);}
   }
@@ -185,16 +223,16 @@ function Portal(){
     }catch{setNotice("Could not complete the reset. Request a new reset link if this link has expired.");}
     finally{setBusy(false);}
   }
-  async function logout(){setAccount(null);setNotice("");const {error}=await supabase.auth.signOut();if(error){setNotice("Could not sign out.");setReload(x=>x+1);}else navigate("/",{replace:true});}
+  async function logout(){setAccount(null);setNotice("");const {error}=await supabase.auth.signOut();if(error){setNotice("Could not sign out.");requestRefresh('manual');}else navigate("/",{replace:true});}
   const regionField=<div className="space-y-2"><Label>Region <span className="text-destructive">*</span></Label><Select value={region} onValueChange={setRegion}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select your region"/></SelectTrigger><SelectContent>{regions.map(r=><SelectItem key={r} value={r}>{regionLabel(r)}</SelectItem>)}</SelectContent></Select></div>;
   const usernameField=<div className="space-y-2"><Label htmlFor="username">Username</Label><Input id="username" placeholder="Enter your username" className="h-12 rounded-xl" value={username} onChange={e=>setUsername(e.target.value)} pattern="[A-Za-z0-9_.-]{3,32}" minLength={3} maxLength={32} autoComplete="username" required/></div>;
   if(!ready || (session && loading && !account && !recovering))return <main className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background"><PhonixLogo size="lg"/><p className="text-sm text-muted-foreground" role="status">Loading PhonixPay…</p></main>;
   if(recovering||location.pathname==="/reset-password")return <div className="min-h-screen bg-background flex items-center justify-center p-4 gradient-mesh"><div className="w-full max-w-sm space-y-8"><div className="text-center space-y-4 animate-fade-in"><PhonixLogo size="lg" className="mx-auto"/><h1 className="text-2xl font-bold text-foreground">Reset Password</h1></div>{recovering&&session?<form onSubmit={completePasswordReset} className="glass-card-strong rounded-3xl p-6 space-y-5 animate-fade-in-up"><div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} maxLength={72} autoComplete="new-password" className="h-12 rounded-xl" required/></div><div className="space-y-2"><Label htmlFor="confirm-password">Confirm new password</Label><Input id="confirm-password" type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} maxLength={72} autoComplete="new-password" className="h-12 rounded-xl" required/></div><HapticButton type="submit" disabled={busy} className="w-full h-12 rounded-xl gradient-primary font-semibold">{busy?"Updating...":"Update password"}</HapticButton></form>:<p className="text-center text-sm text-muted-foreground">Open a fresh password reset link from your email to continue.</p>}{notice&&<p role="status" className="text-sm text-center">{notice}</p>}<HapticButton type="button" variant="outline" className="w-full" disabled={busy} onClick={async()=>{await supabase.auth.signOut();setRecovering(false);navigate("/login",{replace:true});}}>Back to Log In</HapticButton></div></div>;
-  if(location.pathname.startsWith('/pay/')) return <OriginalCheckoutPay key={location.pathname+session?.user.id} code={decodeURIComponent(location.pathname.split('/')[2]||'')} userId={account?session?.user.id:undefined} onCommitted={()=>setReload(x=>x+1)}/>;
-  if(session && !account && syncError && !recovering)return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center"><PhonixLogo size="lg"/><p>Unable to load your account.</p><HapticButton onClick={()=>{setLoading(true);setReload(x=>x+1);}}>Try again</HapticButton><HapticButton variant="outline" onClick={logout}>Log out</HapticButton></main>;
+  if(location.pathname.startsWith('/pay/')) return <OriginalCheckoutPay key={location.pathname+session?.user.id} code={decodeURIComponent(location.pathname.split('/')[2]||'')} userId={account?session?.user.id:undefined} onCommitted={()=>requestRefresh('manual')}/>;
+  if(session && !account && syncError && !recovering)return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center"><PhonixLogo size="lg"/><p>Unable to load your account.</p><PendingOperationRecovery userId={session.user.id}/><HapticButton onClick={()=>{setLoading(true);requestRefresh('manual');}}>Try again</HapticButton><HapticButton variant="outline" onClick={logout}>Log out</HapticButton></main>;
   if(session&&account&&!loading&&location.pathname==='/connect')return <OriginalConnect userId={session.user.id} account={account}/>;
   if(session && account && !loading) {
-    const onCommitted=()=>setReload(x=>x+1);
+    const onCommitted=()=>requestRefresh('manual');
     const shared={userId:session.user.id,onCommitted};
     let page:React.ReactNode;
     switch(location.pathname){
@@ -206,7 +244,7 @@ function Portal(){
       case '/bills': page=<OriginalBills {...shared} balance={account.balance}/>;break;
       case '/admin': page=account.role==='admin'?<OriginalAdmin {...shared}/>:<div className="p-8 text-center">Admin access is required.</div>;break;
       case '/settings': page=<OriginalSettings {...shared} account={account} onLogout={logout}/>;break;
-      case '/transactions': page=<OriginalTransactions activity={activity}/>;break;
+      case '/transactions': page=<OriginalTransactions activity={activity} userId={session.user.id}/>;break;
       case '/transaction-lookup': page=<OriginalTransactionLookup/>;break;
       case '/business': page=account.account_type==='business'?<OriginalBusiness {...shared} balance={account.balance}/>:<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
       case '/sales-history': page=account.account_type==='business'?<OriginalSalesHistory userId={session.user.id}/>:<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
@@ -216,8 +254,8 @@ function Portal(){
       default: page=<div className="p-8 text-center space-y-4"><h1 className="text-xl font-bold">Page not found</h1><HapticButton onClick={()=>navigate('/home')}>Back to Home</HapticButton></div>;
     }
     return <FreshAppLayout isAdmin={account.role==='admin'} isBusiness={account.account_type==='business'} isCrsManager={!!account.is_crs_manager} onLogout={logout}>
-      <div key={session.user.id}>{page}</div>
-      {syncError&&<p role="status" className="px-4 py-2 text-sm text-center text-amber-600">Could not refresh. Displayed balance may be out of date.</p>}
+      <PendingOperationRecovery key={session.user.id + "-pending"} userId={session.user.id}/><FeatureBoundary key={location.pathname}><Suspense fallback={screenLoading}><div key={session.user.id}>{page}</div></Suspense></FeatureBoundary>
+      {syncError&&<p role="status" className="px-4 py-2 text-sm text-center text-amber-600">{navigator.onLine ? 'Could not refresh. Displayed balances may be out of date.' : 'Offline. Displayed balances may be out of date. Reconnect before paying.'}</p>}
       {notice&&<p role="status" className="text-sm text-center">{notice}</p>}
     </FreshAppLayout>;
   }
@@ -233,7 +271,7 @@ function Portal(){
       {mode==="login"&&<div className="text-center pt-1"><button type="button" onClick={requestPasswordReset} disabled={busy} className="text-sm text-primary hover:underline font-medium">Forgot Password?</button></div>}
     </form>}
     {!session&&<p className="text-center text-sm text-muted-foreground animate-fade-in">{mode==="login"?"Don't have an account? ":"Already have an account? "}<Link to={(mode==="login"?"/register":"/login")+location.search} className="text-primary hover:underline font-medium">{mode==="login"?"Register":"Log in"}</Link></p>}
-    {session&&syncError&&<p role="status" className="text-sm text-center">Could not load your account. <button type="button" className="underline" onClick={()=>setReload(x=>x+1)}>Retry</button></p>}
+    {session&&syncError&&<p role="status" className="text-sm text-center">Could not load your account. <button type="button" className="underline" onClick={()=>requestRefresh('manual')}>Retry</button></p>}
     {session&&notice&&<p role="status" className="text-sm text-center">{notice}</p>}
     {!session&&<Link to="/" className="block text-center text-sm text-muted-foreground">Back</Link>}
   </div></div>;

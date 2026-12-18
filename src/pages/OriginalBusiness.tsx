@@ -1,6 +1,9 @@
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
+import { CompactAmount } from '@/components/CompactAmount';
+import { tryParseCRSInput } from '@/lib/compactMoney';
 import { Users, Plus, Trash2, Play, Building2, Pause, Wallet, Pencil } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,7 +26,7 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<MerchantEmployee | null>(null);
   const [form, setForm] = useState({ username: '', role: '', amount: '', frequency: 'monthly' as PayFrequency });
-  const [pending, setPending] = useState(() => pendingOperation(userId));
+  const [pending, setPending] = usePendingOperation(userId);
   const lock = useRef(false);
   const loadSequence = useRef(0);
   const load = useCallback(async () => {
@@ -48,7 +51,7 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
         else toast.info('No payroll payments were made.');
         if (result.skipped) toast.info(`${result.skipped} due payment${result.skipped === 1 ? '' : 's'} could not be paid. Check available funds and employee accounts.`);
       } else toast.success(label);
-      onCommitted?.(); await load(); return result;
+      await load(); return result;
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Payroll request was not confirmed.'); return null; }
     finally { lock.current = false; setRunning(false); setPending(pendingOperation(userId)); }
   };
@@ -68,8 +71,9 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
 
   const monthlyOutgoing = useMemo(() => centsToAmount(employees.filter(e => e.is_active).reduce((sum, e) => sum + amountInCents(e.amount) * (e.frequency === 'daily' ? 30n : e.frequency === 'weekly' ? 4n : 1n), 0n)), [employees]);
   const handleAdd = async () => {
-    if (!validPositiveAmount(form.amount.trim())) { toast.error('Enter a positive pay amount with at most two decimals.'); return; }
-    const result = await execute('phonix_employee_save', { p_employee: editing?.id || null, p_data: { username: form.username.trim(), role_title: form.role.trim(), amount: form.amount.trim(), frequency: form.frequency } }, editing ? 'Employee updated' : 'Employee added to payroll');
+    const expandedAmount=tryParseCRSInput(form.amount);
+    if (!expandedAmount || !validPositiveAmount(expandedAmount)) { toast.error('Enter a positive pay amount with at most two decimals.'); return; }
+    const result = await execute('phonix_employee_save', { p_employee: editing?.id || null, p_data: { username: form.username.trim(), role_title: form.role.trim(), amount: expandedAmount, frequency: form.frequency } }, editing ? 'Employee updated' : 'Employee added to payroll');
     if (result) { setForm({ username: '', role: '', amount: '', frequency: 'monthly' }); setDialogOpen(false); setEditing(null); }
   };
   const changeEmployee = async (employee: MerchantEmployee, changes: Record<string, unknown>) => execute('phonix_employee_save', { p_employee: employee.id, p_data: changes }, 'Payroll schedule updated');
@@ -103,7 +107,7 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="glass-card rounded-2xl p-5">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Business balance</p>
-            <p className="text-2xl font-bold text-foreground tabular-nums mt-1">{formatNumber(balance)} CRS</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums mt-1"><CompactAmount value={balance} label="Business balance" /></p>
             <p className="text-[11px] text-muted-foreground mt-1">
               Available for payroll
             </p>
@@ -116,7 +120,7 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
           </div>
           <div className="glass-card rounded-2xl p-5">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Est. monthly payroll</p>
-            <p className="text-2xl font-bold text-foreground tabular-nums mt-1">{formatNumber(monthlyOutgoing)} CRS</p>
+            <p className="text-2xl font-bold text-foreground tabular-nums mt-1"><CompactAmount value={monthlyOutgoing} label="Estimated monthly payroll" /></p>
           </div>
         </div>
 
@@ -129,7 +133,7 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : error ? null : employees.length === 0 ? (
             <p className="text-sm text-muted-foreground py-6 text-center">
-              No employees yet. Add someone to start paying them automatically.
+              No employees yet. Add someone to schedule payroll. Due payments run when you open this page or choose Run payroll.
             </p>
           ) : (
             employees.map((emp, i) => (
@@ -146,7 +150,7 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
                     )}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                    {formatNumber(emp.amount)} CRS · {emp.frequency} · next{' '}
+                    <CompactAmount value={emp.amount} label="Employee payment" /> · {emp.frequency} · next{' '}
                     {new Date(emp.next_payout_at).toLocaleDateString()}
                   </p>
                 </div>
@@ -232,8 +236,9 @@ export default function OriginalBusiness({ userId, balance: initialBalance = '0.
                 className="h-11 rounded-xl"
                 value={form.amount}
                 onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                placeholder="1000"
+                placeholder="1000 or 1M"
               />
+              {tryParseCRSInput(form.amount)&&<p className="text-xs text-muted-foreground">Each payment: {formatNumber(tryParseCRSInput(form.amount)!)} CRS</p>}
             </div>
             <div className="space-y-2">
               <Label>Frequency</Label>

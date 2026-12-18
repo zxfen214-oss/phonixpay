@@ -143,3 +143,30 @@ application locally, then run `node migration/tests/frontend-restoration.mjs`.
 can select an isolated local server, external runtime and screenshot location.
 The test intercepts Supabase requests with synthetic fixtures, including admin
 edits; it does not authenticate to or mutate the hosted project.
+
+
+## Next update: financial recovery, wallet and readable data
+
+Apply the old baseline assertions before the revised lending policy. The complete new SQL gate creates disposable PostgreSQL 17.12 clusters and accepts no hosted connection string:
+
+```bash
+PHONIX_EMBEDDED_PG_ROOT=/path/to/embedded-pg-runtime node migration/tests/validate-next-release.mjs
+```
+
+The runtime must provide `embedded-postgres@17.12.0-beta.19`. The runner includes the financial recovery suite, historical administrator/MSB/native checks, real concurrency cases, Platinum settlement, immutable history snapshots, exact holdings, and the actual single-file owner SQL bundle. `migration/next-release-check.sql` is the read-only hosted installation query (29 checks).
+
+Pure precision/export checks:
+
+```bash
+node migration/tests/money-data-regressions.mjs
+```
+
+Browser regression suites run the actual app with synthetic RPCs and block unmocked production requests. Supply Playwright and Chromium paths available in your environment:
+
+```bash
+PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_EXECUTABLE=/path/to/chromium node migration/tests/frontend-mobile-wallet.mjs
+PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_EXECUTABLE=/path/to/chromium node migration/tests/frontend-recovery-next.mjs
+PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs CHROMIUM_EXECUTABLE=/path/to/chromium node migration/tests/frontend-money-data.mjs
+```
+
+Run `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.app.json` and the production portal build after changes. Synthetic browser viewport checks do not establish physical iPhone/Safari frame times. Do not deploy a local build made with synthetic test credentials.

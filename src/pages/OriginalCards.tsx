@@ -14,6 +14,7 @@ import { OriginalCardSpendingStats } from '@/components/OriginalCardSpendingStat
 import { OriginalRegionalCardPicker } from '@/components/OriginalRegionalCardPicker';
 import { OriginalBanks } from '@/components/OriginalBanks';
 import { OriginalCheckoutManager } from '@/components/OriginalCheckoutManager';
+import { CompactAmount } from '@/components/CompactAmount';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { formatNumberWithCommas } from '@/lib/formatNumber';
 import { formatCRS } from '@/lib/freshData';
@@ -23,6 +24,7 @@ import type { RestoredCard as Card, RestoredCardProduct as CardProduct, Restored
 import { normalizeRegion } from '@/lib/regions';
 import { supabase } from '@/integrations/supabase/client';
 import { pendingOperation, runOperation } from '@/lib/freshOperations';
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import { toast } from 'sonner';
 
 const fmt = (value: string) => `₡${formatCRS(value)} CRS`;
@@ -50,6 +52,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
   const [cardProducts, setCardProducts] = useState<CardProduct[]>([]);
   const [accountRegion, setAccountRegion] = useState('');
   const [isLoadingCards, setIsLoadingCards] = useState(true);
+  const [isRefreshingCards, setIsRefreshingCards] = useState(false);
   const [loadError, setLoadError] = useState('');
   const requestedTab = searchParams.get('tab');
   const activeTab = requestedTab && ['cards', 'banks', ...(isBusiness ? ['checkout'] : [])].includes(requestedTab) ? requestedTab : 'cards';
@@ -82,44 +85,84 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
   const [legacyError, setLegacyError] = useState('');
   const [importPassword, setImportPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState(() => pendingOperation(userId));
+  const [pending, setPending] = usePendingOperation(userId);
   const [pendingPassword, setPendingPassword] = useState('');
   const lock = useRef(false);
   const readSequence = useRef(0);
+  const readInFlight = useRef<Promise<void> | null>(null);
+  const refreshQueued = useRef(false);
+  const hasLoaded = useRef(false);
   const disabled = busy || !!pending;
   const allFrozen = cards.length > 0 && cards.every(card => !card.is_active);
   const deleteCard = cards.find(card => card.id === deleteCardId);
   const pendingNeedsPassword = !!pending && ['phonix_card_purchase', 'phonix_card_issue', 'phonix_legacy_card_claim'].includes(pending.fn);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async function refreshCards(refreshAfterCurrent = false): Promise<void> {
+    if (readInFlight.current) {
+      if (refreshAfterCurrent) refreshQueued.current = true;
+      return readInFlight.current;
+    }
     const sequence = ++readSequence.current;
-    setIsLoadingCards(true);
+    if (!hasLoaded.current) setIsLoadingCards(true);
+    else setIsRefreshingCards(true);
     setLoadError('');
-    try {
+    const reading = (async () => { try {
       const { data, error } = await supabase.rpc('phonix_my_cards' as never);
       if (error) throw error;
       const result = data as unknown as { cards: CardResponse[]; catalog: CardProduct[]; banks: RestoredBank[]; account_region?: string };
       if (!result || !Array.isArray(result.cards) || !Array.isArray(result.catalog) || !Array.isArray(result.banks)) throw new Error('Card details are unavailable.');
       if (sequence !== readSequence.current) return;
+      hasLoaded.current = true;
       setCards(result.cards.map(card => ({ ...card, artwork_url: card.artwork_url || result.catalog.find(p=>p.id===card.product_id)?.artwork_url, balance: card.balance_crs, is_active: card.active })).sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at) || b.id.localeCompare(a.id)));
+      setActiveCardId(current => current && result.cards.some(card => card.id === current) ? current : null);
       setCardProducts(result.catalog.map(product => ({ ...product, region: normalizeRegion(product.region), name: product.name.replace(/\b(?:RSC|RLC)\b/g, 'RCC') })));
       setAccountRegion(normalizeRegion(result.account_region ?? ''));
       setBanks(result.banks);
     } catch (error) {
       if (sequence === readSequence.current) setLoadError(error instanceof Error ? error.message : 'Could not load your cards and banks.');
     } finally {
-      if (sequence === readSequence.current) setIsLoadingCards(false);
+      if (sequence === readSequence.current) { setIsLoadingCards(false); setIsRefreshingCards(false); }
+    } })();
+    readInFlight.current = reading;
+    await reading;
+    if (readInFlight.current === reading) readInFlight.current = null;
+    if (sequence === readSequence.current && refreshQueued.current) {
+      refreshQueued.current = false;
+      await refreshCards();
     }
   }, [userId]);
 
   useEffect(() => {
-    setCards([]); setBanks([]); setCardProducts([]); setAccountRegion(''); setRevealedCards(new Set());
+    hasLoaded.current = false; readInFlight.current = null; refreshQueued.current = false;
+    setCards([]); setBanks([]); setCardProducts([]); setAccountRegion(''); setRevealedCards(new Set()); setActiveCardId(null);
     setPending(pendingOperation(userId));
     void load();
-    const refresh = () => { if (!lock.current && document.visibilityState === 'visible') { setPending(pendingOperation(userId)); void load(); } };
-    window.addEventListener('focus', refresh);
-    return () => { readSequence.current++; window.removeEventListener('focus', refresh); };
+    const refresh = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId?: string; reason?: string }>).detail;
+      if (detail?.userId && detail.userId !== userId) return;
+      setPending(pendingOperation(userId));
+      // A completed payment may have committed after an older read started.
+      // Queue one fresh read in that case; never replace loaded cards with skeletons.
+      void load(true);
+    };
+    window.addEventListener('phonix:data-refresh', refresh);
+    return () => { readSequence.current++; window.removeEventListener('phonix:data-refresh', refresh); };
   }, [load, userId]);
+
+  useEffect(() => {
+    if (!stacked || !activeCardId) return;
+    const frame = requestAnimationFrame(() => {
+      const selected = document.getElementById(`wallet-card-${activeCardId}`);
+      if (selected && selected.getBoundingClientRect().top < 100) {
+        selected.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeCardId, stacked]);
+
+  const displayedCards = stacked && activeCardId
+    ? [...cards.filter(card => card.id === activeCardId), ...cards.filter(card => card.id !== activeCardId)]
+    : cards;
 
   const loadLegacy = useCallback(async () => {
     setLegacyLoading(true); setLegacyError('');
@@ -141,8 +184,8 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
     try {
       await runOperation(userId, fn, args, label, retry);
       triggerHaptic('success'); toast.success(retry ? 'Pending operation confirmed.' : `${label} completed.`);
-      onCommitted();
-      await load();
+      // runOperation emits the shared completion event. The Portal refreshes
+      // account, activity, card and bank data as one coordinated cycle.
       if (showImportModal) await loadLegacy();
       return true;
     } catch (error) {
@@ -203,7 +246,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
       <div className="max-w-3xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-foreground">Cards & Banks</h1>
+          <div className="relative"><h1 className="text-2xl font-bold text-foreground">Cards & Banks</h1>{isRefreshingCards && <p className="absolute left-0 top-full whitespace-nowrap text-xs text-muted-foreground" role="status">Refreshing balances…</p>}</div>
           <div className="flex items-center gap-1">
             {activeTab === 'cards' && (
               <>
@@ -313,35 +356,31 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
             ) : (
               <div className={stacked ? 'pb-2' : 'space-y-6'}>
 
-                {cards.map((card, index) => {
+                {displayedCards.map((card, index) => {
                   const isRevealed = revealedCards.has(card.id);
-                  const isAmex = card.type === 'amex';
                   const isOpen = !stacked || activeCardId === card.id;
                   return (
-                    <div
+                    <article
                       key={card.id}
-                      className="animate-fade-in-up transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      id={`wallet-card-${card.id}`}
+                      data-wallet-card={card.id}
+                      data-expanded={isOpen}
+                      className="wallet-card-item"
                       style={{
-                        animationDelay: `${index * 0.1}s`,
-                        marginTop: stacked ? (index === 0 ? 0 : isOpen ? 20 : -132) : undefined,
-                        zIndex: isOpen ? 40 : index,
+                        marginTop: stacked ? (index === 0 ? 0 : index === 1 && activeCardId ? 24 : -132) : undefined,
+                        zIndex: stacked ? index + 1 : undefined,
                         position: stacked ? 'relative' : undefined,
                         transform: stacked && isOpen ? 'scale(1)' : stacked ? 'scale(0.97)' : undefined,
                       }}
-                      onClick={() => {
-                        if (!stacked) return;
-                        triggerHaptic('light');
-                        setActiveCardId((prev) => (prev === card.id ? null : card.id));
-                      }}
                     >
 
-                      <OriginalWalletCardFace card={card} disabled={disabled} revealed={isRevealed} onReveal={() => toggleReveal(card.id)} onEdit={() => openNicknameModal(card)} onDelete={() => setDeleteCardId(card.id)} onCopy={(value) => copyToClipboard(value, `num_${card.id}`)} />
+                      <OriginalWalletCardFace card={card} disabled={disabled} revealed={isRevealed} expanded={isOpen} onSelect={stacked ? () => { triggerHaptic('light'); setActiveCardId(current => current === card.id ? null : card.id); } : undefined} onReveal={() => toggleReveal(card.id)} onEdit={() => openNicknameModal(card)} onDelete={() => setDeleteCardId(card.id)} onCopy={(value) => copyToClipboard(value, `num_${card.id}`)} />
 
                       {isOpen && (
-                      <>
+                      <div id={`card-details-${card.id}`}>
                       {card.product_id && (() => { const product = cardProducts.find(p => p.id === card.product_id); return product ? <div className="mt-4 space-y-1"><h3 className="font-semibold">{card.nickname || product.name}</h3><p className="text-xs text-muted-foreground">{product.cashback_percent}% cashback · {product.discount_percent}% per payment off</p>{product.benefits && <p className="text-xs text-muted-foreground whitespace-pre-line">{product.benefits}</p>}</div> : null; })()}
                       {/* Card Details & Freeze Toggle */}
-                      <div className="mt-3 px-2 flex items-center justify-between animate-fade-in">
+                      <div className="mt-3 px-2 flex items-center justify-between gap-2">
 
                         <div className="flex items-center gap-3">
                           <p className="text-xs text-muted-foreground">
@@ -356,6 +395,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">{card.is_active ? 'Active' : 'Frozen'}</span>
                           <Switch
+                            aria-label={`${card.is_active ? 'Freeze' : 'Unfreeze'} ${card.nickname || 'card'}`}
                             checked={card.is_active}
                             disabled={disabled}
                             onCheckedChange={checked => void perform('phonix_card_manage', { p_card: card.id, p_action: checked ? 'unfreeze' : 'freeze', p_value: '' }, checked ? 'Unfreeze card' : 'Freeze card')}
@@ -368,7 +408,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
                         <div>
                           <p className="text-[11px] uppercase tracking-wide text-muted-foreground font-medium">Card balance</p>
                           <p className="text-xl font-bold text-foreground tabular-nums">
-                            {fmt(card.balance)}
+                            <CompactAmount value={card.balance} label="Card balance" />
                           </p>
                           <p className="text-[10px] text-muted-foreground">
                             Funded from your CRS balance
@@ -398,15 +438,15 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
                         {!card.product_id && <HapticButton variant="outline" size="sm" className="rounded-xl" disabled={disabled} onClick={() => setShowColorModal(card.id)}><Palette className="h-4 w-4 mr-1" />Change color</HapticButton>}
                       </div>
                       <OriginalCardSpendingStats card={card} />
-                      </>
+                      </div>
                       )}
-                    </div>
+                    </article>
 
                   );
                 })}
 
                 {/* Add Card Buttons */}
-                <div className="flex gap-3">
+                <div className="flex gap-3 mt-6 relative">
                   <HapticButton
                     variant="outline"
                     className="flex-1 h-14 rounded-2xl glass-card border-dashed"

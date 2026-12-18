@@ -1,5 +1,8 @@
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { CompactAmount } from '@/components/CompactAmount';
+import { tryParseCRSInput, moneyCents } from '@/lib/compactMoney';
 import { Banknote, Gauge, HandCoins, Info, TrendingUp, Wallet } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
 import { Input } from '@/components/ui/input';
@@ -20,6 +23,8 @@ interface CreditSnapshot {
   outstanding_crs: string;
   max_loan_crs: string;
   eligible_loan_crs: string;
+  contributing_peers?: number;
+  largest_peer_share_percent?: string;
 }
 
 interface Loan {
@@ -47,7 +52,7 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
   const [repayId, setRepayId] = useState<string | null>(null);
   const [repayAmount, setRepayAmount] = useState('');
   const [busyKind, setBusyKind] = useState<'request' | 'repay' | 'retry' | null>(null);
-  const [pending, setPending] = useState(() => pendingOperation(userId));
+  const [pending, setPending] = usePendingOperation(userId);
   const lock = useRef(false);
   const readSequence = useRef(0);
   const busy = busyKind !== null;
@@ -93,7 +98,8 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
   const score = Math.min(99, Math.max(1, snapshot?.credit_score ?? 1));
   const eligible = snapshot?.eligible_loan_crs ?? '0';
   const outstanding = snapshot?.outstanding_crs ?? '0';
-  const requested = positiveAmount(amount);
+  const expandedRequest = tryParseCRSInput(amount);
+  const requested = expandedRequest && (moneyCents(expandedRequest) ?? 0n) > 0n ? expandedRequest : null;
 
   async function commit(fn: string, args: Record<string, string>, label: string, kind: 'request' | 'repay' | 'retry', retry = false) {
     if (lock.current) return;
@@ -108,7 +114,6 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
       setAmount('');
       setRepayId(null);
       setRepayAmount('');
-      onCommitted();
       await load();
     } catch (error) {
       triggerHaptic('error');
@@ -128,7 +133,8 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
 
   const handleRepay = (loan: Loan, full: boolean) => {
     const remaining = amountRemaining(loan.amount_crs, loan.repaid_crs);
-    const value = full ? remaining : positiveAmount(repayAmount);
+    const expandedRepayment=tryParseCRSInput(repayAmount);
+    const value = full ? remaining : expandedRepayment && (moneyCents(expandedRepayment)??0n)>0n ? expandedRepayment : null;
     if (!value || amountCents(value) === 0n) { toast.error('Enter a repayment amount greater than 0 with at most two decimal places.'); return; }
     if (amountExceeds(value, remaining)) { toast.error('Repayment cannot exceed the outstanding loan amount.'); return; }
     void commit('phonix_loan_repay', { p_loan: loan.id, p_amount: value }, `Repay ${formatCRS(value)} loan`, 'repay');
@@ -170,7 +176,7 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
                 Credit score
               </p>
               <p className="text-4xl font-bold text-foreground tabular-nums">
-                {loading || !snapshot ? '—' : score}
+                {!snapshot ? '—' : score}
                 <span className="text-lg font-medium text-muted-foreground">/99</span>
               </p>
             </div>
@@ -183,30 +189,31 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
               />
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Transfer frequency, qualifying volume, active days, account age and repayment history contribute to your score. Repeated round trips are discounted. The maximum score is 99.
+              Transfer frequency, qualifying activity, active days, account age and repayment history contribute to your score. Qualifying activity is the incoming transfer principal minus outgoing transfer principal over 30 days, with a minimum of zero. Fully reversed transfers do not count. The maximum score is 99.
             </p>
           </div>
         </div>
+        {snapshot?.contributing_peers !== undefined && <p className="text-xs text-muted-foreground mt-3">Contributing accounts: {snapshot.contributing_peers}{snapshot.largest_peer_share_percent !== undefined ? ` · Largest contributor: ${snapshot.largest_peer_share_percent}% of incoming principal` : ''}. These figures explain activity concentration; they do not add a separate loan deduction.</p>}
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
           <div className="rounded-2xl border border-border/50 bg-background/40 p-4">
             <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Eligible now</p>
-            <p className="text-lg font-bold text-foreground tabular-nums mt-1">{snapshot ? formatCRS(eligible) : '—'}</p>
+            <p className="text-lg font-bold text-foreground tabular-nums mt-1">{snapshot ? <CompactAmount value={eligible} label="Loan eligibility" /> : '—'}</p>
           </div>
           <div className="rounded-2xl border border-border/50 bg-background/40 p-4">
             <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Max at your score</p>
             <p className="text-lg font-bold text-foreground tabular-nums mt-1">
-              {snapshot ? formatCRS(snapshot.max_loan_crs) : '—'}
+              {snapshot ? <CompactAmount value={snapshot.max_loan_crs} label="Maximum loan" /> : '—'}
             </p>
           </div>
           <div className="rounded-2xl border border-border/50 bg-background/40 p-4">
             <p className="text-[11px] text-muted-foreground uppercase tracking-wide">Outstanding</p>
-            <p className="text-lg font-bold text-foreground tabular-nums mt-1">{snapshot ? formatCRS(outstanding) : '—'}</p>
+            <p className="text-lg font-bold text-foreground tabular-nums mt-1">{snapshot ? <CompactAmount value={outstanding} label="Loans outstanding" /> : '—'}</p>
           </div>
           <div className="rounded-2xl border border-border/50 bg-background/40 p-4">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">30-day volume</p>
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wide">30-day qualifying net inflow</p>
             <p className="text-lg font-bold text-foreground tabular-nums mt-1">
-              {snapshot ? formatCRS(snapshot.volume_30d_crs) : '—'}
+              {snapshot ? <CompactAmount value={snapshot.volume_30d_crs} label="Qualifying 30-day volume" /> : '—'}
             </p>
           </div>
         </div>
@@ -263,7 +270,7 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Loan size depends on your credit score, qualifying activity and outstanding balance, up to 500,000,000 CRS. Loans are interest-free with monthly repayment milestones. You may repay early.
+          Loan size depends on your credit score, qualifying activity and outstanding balance, up to 500M CRS. Monthly repayments are manual: use Repay before each due date. Your wallet is not automatically debited. You may repay early.
         </p>
       </div>
 
@@ -275,7 +282,7 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
         <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <Wallet className="w-5 h-5 text-primary" /> My loans
         </h2>
-        {loading ? (
+        {loading && !snapshot ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : loadError && !snapshot ? (
           <p className="text-sm text-destructive">Loan history could not be loaded. Please try again.</p>
@@ -296,13 +303,13 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div>
                     <p className="font-semibold text-foreground tabular-nums">
-                      {formatCRS(loan.amount_crs)}
+                      <CompactAmount value={loan.amount_crs} label="Loan principal" />
                       <span className="text-xs font-normal text-muted-foreground ml-2">
                         {loan.status === 'repaid' ? 'Repaid' : 'Interest-free'}
                       </span>
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-                      {repaid ? 'Fully repaid' : `${formatCRS(remaining)} remaining`} · score at issue{' '}
+                      {repaid ? 'Fully repaid' : <><CompactAmount value={remaining} label="Remaining loan balance" /> remaining</>} · score at issue{' '}
                       {loan.credit_score_at_issue} ·{' '}
                       {new Date(loan.created_at).toLocaleDateString()}
                     </p>
@@ -314,10 +321,10 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
                         : 'bg-primary/15 text-primary'
                     }`}
                   >
-                    {repaid ? 'Repaid' : 'Active'}
+                    {repaid ? 'Repaid' : positiveAmount(loan.overdue_crs || '0') ? 'Overdue' : 'Active'}
                   </span>
                 </div>
-                {loan.term_months&&<div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground"><p>Term: {loan.term_months} months</p><p>Monthly: {formatCRS(loan.monthly_crs||'0')}</p>{loan.due_at&&<p>Final due: {new Date(loan.due_at).toLocaleDateString()}</p>}{!repaid&&loan.next_due_at&&<p>Next due: {new Date(loan.next_due_at).toLocaleDateString()}</p>}{!repaid&&positiveAmount(loan.overdue_crs||'0')&&<p className="text-destructive col-span-2">Overdue: {formatCRS(loan.overdue_crs!)}</p>}</div>}
+                {loan.term_months&&<div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground"><p>Term: {loan.term_months} months</p><p>Monthly: <CompactAmount value={loan.monthly_crs||'0'} label="Monthly repayment" /></p>{loan.due_at&&<p>Final due: {new Date(loan.due_at).toLocaleDateString()}</p>}{!repaid&&loan.next_due_at&&<p>Next due: {new Date(loan.next_due_at).toLocaleDateString()}</p>}{!repaid&&positiveAmount(loan.overdue_crs||'0')&&<p className="text-destructive col-span-2">Overdue: {formatCRS(loan.overdue_crs!)}</p>}</div>}
                 {!repaid && repayId !== loan.id && (
                   <div className="flex gap-2">
                     <HapticButton
@@ -341,8 +348,9 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
                     </HapticButton>
                   </div>
                 )}
+                {!repaid && <p className="text-xs text-muted-foreground">Action required: repay manually by the next due date. No automatic debit is scheduled.</p>}
                 {repayId === loan.id && (
-                  <div className="flex flex-col sm:flex-row gap-2">
+                  <div className="space-y-2"><p className="text-sm">Wallet debit: {formatCRS(tryParseCRSInput(repayAmount)||'0.00')}</p><div className="flex flex-col sm:flex-row gap-2">
                     <Input
                       type="text"
                       inputMode="decimal"
@@ -366,7 +374,7 @@ const Loans = ({ userId, onCommitted }: { userId: string; onCommitted: () => voi
                     >
                       Cancel
                     </HapticButton>
-                  </div>
+                  </div></div>
                 )}
               </div>
             );

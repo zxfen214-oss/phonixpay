@@ -1,3 +1,5 @@
+import { getPreference, setPreference } from '@/lib/preferences';
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import {useEffect,useState} from "react";
 import {MapPin,IdCard,ChevronRight,Wallet,Building2,Shield,Palette,Sun,Moon,Check,Bell,BellOff,Gamepad2,Link2} from "lucide-react";
 import {HapticButton} from "@/components/HapticButton";
@@ -20,7 +22,7 @@ import OriginalIntegrations from "@/components/OriginalIntegrations";
 const Settings=({account,userId,onLogout,onCommitted}:{account:FreshAccount;userId:string;onLogout:()=>void;onCommitted:()=>void})=>{
   const user={username:account.username,clubName:regionLabel(account.region)};
   const accountType=account.account_type||"checking";
-  const [notificationsEnabled,setNotificationsEnabled]=useState(()=>getNotificationPermission()==='granted'&&localStorage.getItem('phonix_notifications_enabled')==='true');
+  const [notificationsEnabled,setNotificationsEnabled]=useState(()=>getNotificationPermission()==='granted'&&getPreference('phonix_notifications_enabled')==='true');
   const [theme,setTheme]=useState(getStoredTheme),[accent,setAccent]=useState(getStoredAccent);
   const handleSetTheme=(value:ThemeMode)=>{setTheme(value);applyTheme(value);};
   const handleSetAccent=(value:AccentColor)=>{setAccent(value);applyAccent(value);};
@@ -28,26 +30,26 @@ const Settings=({account,userId,onLogout,onCommitted}:{account:FreshAccount;user
   const [regionOpen,setRegionOpen]=useState(false),[region,setRegion]=useState(normalizeRegion(account.region));
   const [securityOpen,setSecurityOpen]=useState(false),[currentPassword,setCurrentPassword]=useState(''),[newPassword,setNewPassword]=useState('');
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[promo,setPromo]=useState('');
-  const [pending,setPending]=useState(()=>pendingOperation(userId));
+  const [pending,setPending]=usePendingOperation(userId);
   const regions=useRegions();
   useEffect(()=>{applyTheme(theme);applyAccent(accent);},[]);
   useEffect(()=>{setRegion(normalizeRegion(account.region));},[account.region]);
   async function saveSettings(nextRegion=account.region,nextType=accountType,avatar=account.avatar_url||null){
     if(busy)return;setBusy(true);setNotice('');
-    try{await runOperation(userId,'phonix_update_settings',{p_region:nextRegion,p_account_type:nextType,p_avatar_url:avatar},'Account settings');setRegionOpen(false);onCommitted();toast.success('Settings saved');}
+    try{await runOperation(userId,'phonix_update_settings',{p_region:nextRegion,p_account_type:nextType,p_avatar_url:avatar},'Account settings');setRegionOpen(false);toast.success('Settings saved');}
     catch(e:any){setNotice(e.message);}finally{setBusy(false);setPending(pendingOperation(userId));}
   }
-  async function retry(){if(!pending)return;setBusy(true);try{await runOperation(userId,pending.fn,{},pending.label,true);onCommitted();toast.success('Pending request completed');}catch(e:any){setNotice(e.message);}finally{setBusy(false);setPending(pendingOperation(userId));}}
+  async function retry(){if(!pending)return;setBusy(true);try{await runOperation(userId,pending.fn,{},pending.label,true);toast.success('Pending request completed');}catch(e:any){setNotice(e.message);}finally{setBusy(false);setPending(pendingOperation(userId));}}
   async function toggleNotifications(value:boolean){
     if(value){const permission=await requestNotificationPermission();if(permission!=='granted'){toast.error(permission==='unsupported'?'This browser does not support notifications.':'Allow notifications in your browser settings first.');return;}}
-    setNotificationsEnabled(value);localStorage.setItem('phonix_notifications_enabled',String(value));
+    setNotificationsEnabled(value);setPreference('phonix_notifications_enabled',String(value));
   }
   async function changePassword(){
     if(busy||newPassword.length<8||!currentPassword)return;setBusy(true);setNotice('');
     try{const check=await supabase.auth.signInWithPassword({email:account.email,password:currentPassword});if(check.error)throw new Error('Current password is incorrect.');const {error}=await supabase.auth.updateUser({password:newPassword});if(error)throw error;setSecurityOpen(false);toast.success('Password updated');}
     catch(e:any){setNotice(e.message||'Could not change password.');}finally{setCurrentPassword('');setNewPassword('');setBusy(false);}
   }
-  async function redeem(){if(!promo.trim()||busy)return;setBusy(true);try{await runOperation(userId,'phonix_promo_redeem',{p_code:promo.trim()},'Redeem promotion');setPromo('');onCommitted();toast.success('Promotion redeemed');}catch(e:any){setNotice(e.message);}finally{setBusy(false);setPending(pendingOperation(userId));}}
+  async function redeem(){if(!promo.trim()||busy)return;setBusy(true);try{await runOperation(userId,'phonix_promo_redeem',{p_code:promo.trim()},'Redeem promotion');setPromo('');toast.success('Promotion redeemed');}catch(e:any){setNotice(e.message);}finally{setBusy(false);setPending(pendingOperation(userId));}}
   return (
     <div className="p-4 md:p-8">
       <div className="max-w-lg mx-auto space-y-8">

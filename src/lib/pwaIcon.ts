@@ -1,3 +1,4 @@
+import { getPreference, setPreference, removePreference, getSessionPreference, setSessionPreference, removeSessionPreference } from '@/lib/preferences';
 // PWA Icon Management Utility
 // Dynamically updates app icons for PWA home screen
 
@@ -10,10 +11,10 @@ const MANIFEST_BLOB_KEY = 'phoenixpay_manifest_blob';
  */
 export const updatePWAIcon = (iconDataUrl: string | null) => {
   // Clean up any existing blob URL
-  const existingBlobUrl = sessionStorage.getItem(MANIFEST_BLOB_KEY);
+  const existingBlobUrl = getSessionPreference(MANIFEST_BLOB_KEY);
   if (existingBlobUrl) {
     URL.revokeObjectURL(existingBlobUrl);
-    sessionStorage.removeItem(MANIFEST_BLOB_KEY);
+    removeSessionPreference(MANIFEST_BLOB_KEY);
   }
 
   // Update apple-touch-icon link tags
@@ -68,7 +69,7 @@ export const updatePWAIcon = (iconDataUrl: string | null) => {
   const blobUrl = URL.createObjectURL(blob);
   
   // Store blob URL for cleanup
-  sessionStorage.setItem(MANIFEST_BLOB_KEY, blobUrl);
+  setSessionPreference(MANIFEST_BLOB_KEY, blobUrl);
 
   // Update manifest link
   let manifestLink = document.querySelector('link[rel="manifest"]');
@@ -120,7 +121,7 @@ const updateFavicon = (iconDataUrl: string | null) => {
  * Initializes PWA icon from localStorage on app load
  */
 export const initializePWAIcon = () => {
-  const savedIcon = localStorage.getItem(STORAGE_KEY);
+  const savedIcon = getPreference(STORAGE_KEY);
   if (savedIcon) {
     updatePWAIcon(savedIcon);
   }
@@ -130,7 +131,7 @@ export const initializePWAIcon = () => {
  * Saves icon to localStorage and updates PWA
  */
 export const saveCustomIcon = (iconDataUrl: string) => {
-  localStorage.setItem(STORAGE_KEY, iconDataUrl);
+  setPreference(STORAGE_KEY, iconDataUrl);
   updatePWAIcon(iconDataUrl);
 };
 
@@ -138,7 +139,7 @@ export const saveCustomIcon = (iconDataUrl: string) => {
  * Removes custom icon and resets to default
  */
 export const resetCustomIcon = () => {
-  localStorage.removeItem(STORAGE_KEY);
+  removePreference(STORAGE_KEY);
   updatePWAIcon(null);
 };
 
@@ -146,5 +147,5 @@ export const resetCustomIcon = () => {
  * Gets the current custom icon URL from localStorage
  */
 export const getCustomIcon = (): string | null => {
-  return localStorage.getItem(STORAGE_KEY);
+  return getPreference(STORAGE_KEY);
 };

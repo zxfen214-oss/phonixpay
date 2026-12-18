@@ -1,5 +1,7 @@
 # Deploy the MSB regional cards update
 
+> Historical release guide. For the current update and approved Platinum/Business benefits, use `DEPLOY_NEXT_UPDATE.md`. Do not rerun this seed migration to install the next update.
+
 This release is published on `msb-cards-release`, based on the production source `29fa445`. It adds four MSB products and groups the card catalogue by issuing region. Production deployment is left to the owner.
 
 ## Included cards

@@ -573,3 +573,24 @@
 .wallet-card-default { color: hsl(var(--wallet-ink)); background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent-h) 65% 16%)); }
 .wallet-card-default::after { content: ''; position: absolute; inset: 30% -15% -35% 20%; border: 28px solid hsl(var(--wallet-ink) / .08); border-radius: 45%; transform: rotate(-20deg); }
 .wallet-card-controls, .wallet-card-details { background: hsl(var(--background) / .95); color: hsl(var(--foreground)); backdrop-filter: blur(16px); border: 1px solid hsl(var(--border)); }
+
+/* Wallet geometry is laid out immediately; only its selection scale animates.
+   Entrance keyframes must never override the selected card's transform. */
+.wallet-card-item { transition: transform 180ms ease-out; scroll-margin-top: 7rem; overflow-anchor: none; }
+.mobile-bottom-nav { position: fixed; z-index: 40; left: max(.75rem, env(safe-area-inset-left)); right: max(.75rem, env(safe-area-inset-right)); bottom: max(.75rem, env(safe-area-inset-bottom)); display: flex; gap: .5rem; max-width: 34rem; margin: 0 auto; pointer-events: none; }
+.mobile-nav-capsule, .mobile-nav-more { pointer-events: auto; background: hsl(var(--background) / .9); border: 1px solid hsl(var(--border) / .85); box-shadow: 0 4px 24px hsl(var(--glass-shadow)), inset 0 1px 1px hsl(var(--foreground) / .08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.mobile-nav-capsule { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 999px; padding: .25rem; min-width: 0; }
+.mobile-nav-item { min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; border-radius: 999px; color: hsl(var(--muted-foreground)); font-size: 10px; font-weight: 600; transition: background-color 150ms, color 150ms; -webkit-tap-highlight-color: transparent; }
+.mobile-nav-item.is-active { color: hsl(var(--primary)); background-color: hsl(var(--primary) / .12); }
+.mobile-nav-item:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: -3px; }
+.mobile-nav-more { width: 64px; min-height: 64px; flex-shrink: 0; }
+@media (max-width: 1023px) {
+  html { scroll-padding-top: 6rem; scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .mobile-nav-clearance { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 1024px) {
+  .mobile-bottom-nav { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; scroll-behavior: auto !important; }
+}

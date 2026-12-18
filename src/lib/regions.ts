@@ -9,15 +9,30 @@ export function normalizeRegion(value: string): string {
 export const isRetiredRegion = (value: string) => ['CR','BCC','CV','NMC'].includes(normalizeRegion(value));
 export function regionLabel(value: string): string { return `${normalizeRegion(value)} City`; }
 
+let cached: string[] = [...REGIONS], fetchedAt = 0, inFlight: Promise<void> | null = null;
+const subscribers = new Set<() => void>();
+async function loadRegions() {
+  if (inFlight) return inFlight;
+  if (Date.now() - fetchedAt < 300000) return;
+  inFlight = (async () => {
+    try {
+      const { data, error } = await (supabase as any).rpc('phonix_regions');
+      if (error || !Array.isArray(data)) return;
+      cached = [...new Set<string>(data.filter((r: any) => r.enabled !== false && !isRetiredRegion(r.code)).map((r: any) => normalizeRegion(r.code)))];
+      fetchedAt = Date.now(); subscribers.forEach(listener => listener());
+    } finally { inFlight = null; }
+  })();
+  return inFlight;
+}
+if (typeof window !== 'undefined') window.addEventListener('phonix-operation-completed', (event: Event) => {
+  if ((event as CustomEvent).detail?.kind === 'admin_region_save') { fetchedAt = 0; void loadRegions().catch(() => {}); }
+});
 export function useRegions() {
-  const [regions, setRegions] = useState<string[]>([...REGIONS]);
+  const [regions, setRegions] = useState(cached);
   useEffect(() => {
-    let active = true;
-    (supabase as any).rpc('phonix_regions').then(({ data, error }: any) => {
-      if (!active || error || !Array.isArray(data)) return;
-      setRegions(data.filter((r: any) => r.enabled !== false && !isRetiredRegion(r.code)).map((r: any) => normalizeRegion(r.code)));
-    });
-    return () => { active = false; };
+    const update = () => setRegions(cached);
+    subscribers.add(update); update(); void loadRegions().catch(() => {});
+    return () => { subscribers.delete(update); };
   }, []);
   return regions;
 }

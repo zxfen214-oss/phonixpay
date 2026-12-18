@@ -1,4 +1,5 @@
-// Theme + accent color management (persisted in localStorage)
+// Theme + accent color management. Optional storage must not block rendering.
+import { getPreference, setPreference } from '@/lib/preferences';
 
 export type ThemeMode = 'light' | 'dark';
 export type AccentColor = 'blue' | 'purple' | 'green' | 'orange' | 'pink' | 'red';
@@ -17,24 +18,26 @@ const ACCENT_KEY = 'phoenixpay_accent';
 
 export const getStoredTheme = (): ThemeMode => {
   if (typeof window === 'undefined') return 'light';
-  const v = localStorage.getItem(THEME_KEY);
+  const v = getPreference(THEME_KEY);
   return v === 'dark' ? 'dark' : 'light';
 };
 
 export const getStoredAccent = (): AccentColor => {
   if (typeof window === 'undefined') return 'blue';
-  const v = localStorage.getItem(ACCENT_KEY) as AccentColor | null;
+  const v = getPreference(ACCENT_KEY) as AccentColor | null;
   return ACCENT_OPTIONS.some(o => o.id === v) ? (v as AccentColor) : 'blue';
 };
 
 export const applyTheme = (theme: ThemeMode) => {
+  if (typeof document === 'undefined') return;
   const root = document.documentElement;
   if (theme === 'dark') root.classList.add('dark');
   else root.classList.remove('dark');
-  localStorage.setItem(THEME_KEY, theme);
+  setPreference(THEME_KEY, theme);
 };
 
 export const applyAccent = (accent: AccentColor) => {
+  if (typeof document === 'undefined') return;
   const opt = ACCENT_OPTIONS.find(o => o.id === accent) ?? ACCENT_OPTIONS[0];
   const root = document.documentElement;
   root.style.setProperty('--primary', opt.hsl);
@@ -46,7 +49,7 @@ export const applyAccent = (accent: AccentColor) => {
   const hue = opt.hsl.split(' ')[0];
   root.style.setProperty('--accent-h', hue);
   root.setAttribute('data-accent', opt.id);
-  localStorage.setItem(ACCENT_KEY, accent);
+  setPreference(ACCENT_KEY, accent);
 };
 
 export const initTheme = () => {

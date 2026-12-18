@@ -1,3 +1,4 @@
+import { usePendingOperation } from '@/lib/usePendingOperation';
 import {useState,useRef,useEffect} from "react";
 import {useNavigate,useSearchParams} from "react-router-dom";
 import {Input} from "@/components/ui/input";
@@ -7,25 +8,37 @@ import PhonixLogo from "@/components/PhonixLogo";
 import {HapticButton} from "@/components/HapticButton";
 import {formatNumberWithCommas} from "@/lib/formatNumber";
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from "@/components/ui/dialog";
-import html2canvas from "html2canvas";
+
 import {runOperation,pendingOperation} from "@/lib/freshOperations";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCRS } from "@/lib/freshData";
 import { positiveAmount } from "@/lib/cardMoney";
-import OriginalQRScanner from "@/components/OriginalQRScanner";
+import { lazy, Suspense } from 'react';
+import { CompactAmount } from '@/components/CompactAmount';
+import { tryParseCRSInput, formatExactCRS, moneyCents } from '@/lib/compactMoney';
+const OriginalQRScanner = lazy(() => import('@/components/OriginalQRScanner'));
 const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string};userId:string;onCommitted:()=>void})=>{
  const navigate=useNavigate();const [searchParams]=useSearchParams();
  const [formData,setFormData]=useState({recipient:searchParams.get("to")||"",amount:searchParams.get("amount")||""});
  const [busy,setBusy]=useState(false);const lock=useRef(false);
  const [notice,setNotice]=useState("");const [review,setReview]=useState(false);
  const [quote,setQuote]=useState<any>(null);
- const [pending,setPending]=useState(()=>pendingOperation(userId));
+ const [pending,setPending]=usePendingOperation(userId);
  const [showScanner,setShowScanner]=useState(false);const [showCodeInput,setShowCodeInput]=useState(false);const [transferCode,setTransferCode]=useState("");const [codeError,setCodeError]=useState("");
  const [receipt,setReceipt]=useState<{id:string;amount:string;recipient:string;date:string;total?:string;net?:string;tax?:string;tariff?:string}|null>(null);
  const receiptRef=useRef<HTMLDivElement>(null);const [isDownloading,setIsDownloading]=useState(false);const [hidePrivate,setHidePrivate]=useState(false);
  const recipientName=formData.recipient.trim().replace(/^@/,"");
- const raw=formData.amount.replace(/,/g,"");
- const amountValid=positiveAmount(raw)!==null;
+ const raw = tryParseCRSInput(formData.amount) || '';
+ const amountValid = !!raw && positiveAmount(raw) !== null;
+ const [highFeeAccepted, setHighFeeAccepted] = useState(false);
+ const highFee = !!quote && ((moneyCents(quote.tariff_crs) ?? 0n) >= (moneyCents(quote.amount_crs) ?? 1n));
+ const tariffPercent = (() => {
+   const rate = String(quote?.tariff_rate || '0');
+   if (!/^\d+(?:\.\d{1,4})?$/.test(rate)) return '—';
+   const [whole, fraction = ''] = rate.split('.');
+   const basis = BigInt(whole) * 10000n + BigInt(fraction.padEnd(4, '0'));
+   return `${basis / 100n}${basis % 100n ? '.' + String(basis % 100n).padStart(2, '0').replace(/0+$/, '') : ''}`;
+ })();
  const self=recipientName.toLowerCase()===user.username.toLowerCase();
  const [validation,setValidation]=useState<{key:string;recipient:boolean;amount:boolean|null;reason?:string}|null>(null);
  const [validationError,setValidationError]=useState(false);
@@ -34,7 +47,7 @@ const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string}
  const current=validation?.key===validationKey?validation:null;
  const recipientSyntax=/^[A-Za-z0-9_.-]{3,32}$/.test(recipientName);
  const recipientStatus= !recipientName?"idle":self||!recipientSyntax?"not_found":current?current.recipient?"found":"not_found":validationError?"idle":"checking";
- const amountStatus=!raw?"idle":!amountValid||recipientStatus==="not_found"?"not_found":current?.amount===true?"found":current?.amount===false?"not_found":recipientStatus==="found"||recipientStatus==="checking"?"checking":"idle";
+ const amountStatus=!formData.amount?"idle":!amountValid||recipientStatus==="not_found"?"not_found":current?.amount===true?"found":current?.amount===false?"not_found":recipientStatus==="found"||recipientStatus==="checking"?"checking":"idle";
  const insufficientFunds=amountStatus==="not_found"&&current?.reason==="insufficient_funds";
  const isFormValid=recipientStatus==="found"&&amountStatus==="found";
  useEffect(()=>{
@@ -49,27 +62,31 @@ const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string}
  },[validationKey,recipientSyntax,self]);
  useEffect(()=>{let active=true;setPublicReference(null);if(receipt?.id)void (supabase as any).rpc("phonix_transaction_reference",{p_id:receipt.id}).then(({data,error}:any)=>{if(active&&!error&&typeof data==="string")setPublicReference(data);});return ()=>{active=false;};},[receipt?.id]);
  function handleRecipientChange(e:React.ChangeEvent<HTMLInputElement>){setFormData(v=>({...v,recipient:e.target.value}));}
- function handleAmountChange(e:React.ChangeEvent<HTMLInputElement>){const v=e.target.value.replace(/,/g,"");if(/^\d{0,22}(\.\d{0,2})?$/.test(v))setFormData(f=>({...f,amount:formatNumberWithCommas(v)}));}
+ function handleAmountChange(e:React.ChangeEvent<HTMLInputElement>) {
+   const value = e.target.value;
+   if (value.length <= 40) setFormData(form => ({ ...form, amount: value }));
+ }
  async function handleSubmit(){
    if(!isFormValid||busy||pending)return;
-   setBusy(true);setNotice("");setQuote(null);
+   setBusy(true);setNotice("");setQuote(null);setHighFeeAccepted(false);
    try{const {data,error}=await (supabase as any).rpc("phonix_transfer_quote",{p_username:formData.recipient.trim().replace(/^@/,""),p_amount:raw});if(error)throw error;setQuote(data);setReview(true);}
    catch(e:any){setNotice(e.message||"Could not calculate transfer fees.");}finally{setBusy(false);}
  }
  function handleCodeSubmit(){const [recipient,amount="",...extra]=transferCode.trim().split(":");if(extra.length||!/^@?[A-Za-z0-9_.-]{3,32}$/.test(recipient)||amount&&!/^\d{1,22}(\.\d{1,2})?$/.test(amount)){setCodeError("Invalid transfer code");return;}setFormData({recipient,amount});setShowCodeInput(false);setTransferCode("");}
  async function perform(retryMode=false){
- if(lock.current)return;lock.current=true;setBusy(true);setReview(false);setNotice("");
+ if(lock.current || (!retryMode && highFee && !highFeeAccepted))return;lock.current=true;setBusy(true);setReview(false);setNotice("");
  try{const r=await runOperation(userId,"phonix_transfer_confirm",{p_quote:quote?.quote_id||quote?.id||""},"Send "+raw+" CRS to "+formData.recipient,retryMode);
  if(r.kind==="transfer")setReceipt({id:r.request_id,amount:r.amount_crs,recipient:r.recipient||quote?.recipient||formData.recipient,date:r.created_at,total:r.total_crs,net:r.net_crs,tax:r.tax_crs,tariff:r.tariff_crs});else setNotice("Pending operation completed.");
- onCommitted();}catch(e){setNotice(e instanceof Error?e.message:"Unable to complete transfer");}finally{setPending(pendingOperation(userId));setBusy(false);lock.current=false;}
+ }catch(e){setNotice(e instanceof Error?e.message:"Unable to complete transfer");}finally{setPending(pendingOperation(userId));setBusy(false);lock.current=false;}
  }
 
  const send=()=>perform();const retry=()=>perform(true);
- if(showScanner)return <OriginalQRScanner onClose={()=>setShowScanner(false)} onScan={(recipient,amount)=>{setFormData({recipient,amount});setShowScanner(false);}}/>;
+ if(showScanner)return <Suspense fallback={<p role="status" className="p-8">Loading scanner…</p>}><OriginalQRScanner onClose={()=>setShowScanner(false)} onScan={(recipient,amount)=>{setFormData({recipient,amount});setShowScanner(false);}}/></Suspense>;
   const downloadReceipt = async () => {
     if (!receiptRef.current) return;
     setIsDownloading(true);
     try {
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(receiptRef.current, {
         backgroundColor: null,
         scale: 2,
@@ -87,6 +104,7 @@ const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string}
   const shareReceipt = async () => {
     if (!receiptRef.current) return;
     try {
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(receiptRef.current, {
         backgroundColor: null,
         scale: 2,
@@ -270,8 +288,8 @@ const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string}
                 id="amount"
                 name="amount"
                 type="text"
-                inputMode="decimal"
-                placeholder="0.00"
+                inputMode="text"
+                placeholder="0.00 or 1M"
                 className={`pl-8 pr-10 h-12 rounded-xl text-lg font-semibold ${amountStatus==='found'?'border-green-500':amountStatus==='not_found'?'border-destructive':''}`}
                 value={formData.amount}
                 onChange={handleAmountChange} disabled={busy}
@@ -281,8 +299,9 @@ const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string}
             {validationError&&<p role="status" className="text-xs text-muted-foreground">Validation unavailable. Edit the recipient or amount to retry.</p>}
             {amountStatus==='not_found'&&<p className="text-sm text-destructive">{insufficientFunds?'Insufficient funds including applicable fees.':'Enter a supported amount for this recipient.'}</p>}
             <p className={`text-sm ${insufficientFunds ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
-              {'Available: '+formatNumberWithCommas(user.balance)+' CRS'}
+              Available: <CompactAmount value={user.balance}/>
             </p>
+            {amountValid && <p className="text-xs text-muted-foreground">Amount entered: {formatExactCRS(raw)} CRS. You can enter 1K, 1M or 2.5M.</p>}
             {isFormValid && <p className="text-xs text-muted-foreground">Review the exact tax, tariff and recipient amount on the next screen.</p>}
           </div>
 
@@ -296,7 +315,13 @@ const Transfer=({user,userId,onCommitted}:{user:{username:string;balance:string}
         </div>
       </div>
 
-      <Dialog open={review} onOpenChange={setReview}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Confirm transfer</DialogTitle></DialogHeader>{quote&&<><p>Send {formatCRS(quote.amount_crs)} CRS to @{quote.recipient||quote.username}?</p><div className="glass-card rounded-2xl p-4 space-y-2 text-sm">{[["Amount",quote.amount_crs],["Tax",quote.tax_crs],["Tariff",quote.tariff_crs],["Total debit",quote.total_crs],["Recipient receives",quote.net_crs]].map(([label,value])=><div key={label} className="flex justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-semibold">{formatCRS(value)} CRS</span></div>)}</div><p className="text-xs text-muted-foreground">Quote expires at {new Date(quote.expires_at).toLocaleTimeString()}.</p><HapticButton className="gradient-primary w-full" disabled={busy} onClick={send}>Confirm transfer</HapticButton></>}</DialogContent></Dialog>
+      <Dialog open={review} onOpenChange={setReview}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Confirm transfer</DialogTitle></DialogHeader>{quote && <>
+        <p>To <strong>@{quote.recipient || quote.username}</strong> · from your available wallet balance</p>
+        <div className="glass-card rounded-2xl p-4 space-y-2 text-sm">{[['Base transfer', quote.amount_crs], ['Tax withheld from recipient', quote.tax_crs], ['Tariff added to sender (' + tariffPercent + '%)', quote.tariff_crs], ["Your total debit", quote.total_crs], ['Recipient receives', quote.net_crs]].map(([label, value]) => <div key={label} className="flex justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-semibold text-right break-words">{formatExactCRS(value)} CRS</span></div>)}</div>
+        <p className="text-xs text-muted-foreground">{quote.sender_region} → {quote.recipient_region}. Taxes and tariffs go to PhonixPayTaxes. Quote expires at {new Date(quote.expires_at).toLocaleTimeString()}.</p>
+        {highFee && <div className="rounded-xl border border-amber-500 p-3 space-y-2 text-sm"><p className="font-semibold">High tariff: the added tariff is at least 100% of the base transfer.</p><p>Your wallet will be charged {formatExactCRS(quote.total_crs)} CRS. @{quote.recipient || quote.username} receives {formatExactCRS(quote.net_crs)} CRS.</p><label className="flex gap-2 items-start"><input type="checkbox" className="mt-1" checked={highFeeAccepted} onChange={event => setHighFeeAccepted(event.target.checked)}/>I have reviewed this total debit and recipient amount.</label></div>}
+        <HapticButton className="gradient-primary w-full" disabled={busy || (highFee && !highFeeAccepted)} onClick={send}>Confirm transfer · {formatExactCRS(quote.total_crs)} CRS</HapticButton>
+      </>}</DialogContent></Dialog>
       {/* Transfer Code Input Dialog */}
       <Dialog open={showCodeInput} onOpenChange={setShowCodeInput}>
         <DialogContent className="sm:max-w-md">

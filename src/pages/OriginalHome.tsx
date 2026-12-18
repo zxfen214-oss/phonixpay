@@ -1,5 +1,8 @@
 import { PayoutReason } from '@/components/PayoutReason';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CompactAmount } from '@/components/CompactAmount';
+import { getPreference, setPreference } from '@/lib/preferences';
+import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownLeft, DollarSign, TrendingUp, Eye, EyeOff } from 'lucide-react';
 import { HapticButton } from '@/components/HapticButton';
@@ -13,8 +16,25 @@ const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activit
   const items = (activity?.items || []).map(item => ({ ...item, type: activityType(item), title: activityTitle(item), amount: item.delta_crs.replace(/^-/, ''), status: 'Completed' }));
   const [filter, setFilter] = useState<'all' | 'sent' | 'received' | 'sale'>('all');
   const [hidePrivate, setHidePrivate] = useState(false);
-  const [hideBalance, setHideBalance] = useState(() => localStorage.getItem('phoenixpay_hide_balance') !== 'false');
-  const toggleBalance = () => setHideBalance(value => { localStorage.setItem('phoenixpay_hide_balance', String(!value)); return !value; });
+  const [hideBalance, setHideBalance] = useState(() => getPreference('phoenixpay_hide_balance') !== 'false');
+  const toggleBalance = () => setHideBalance(value => { setPreference('phoenixpay_hide_balance', String(!value)); return !value; });
+  const [holdings, setHoldings] = useState<{wallet_balance:string;card_balance:string;bank_balance:string;total_holdings:string;outstanding_loans:string;as_of:string} | null>(null);
+  const [holdingsError, setHoldingsError] = useState(false);
+  const holdingsSequence = useRef(0);
+  useEffect(() => {
+    setHoldings(null);
+    const load = async () => {
+      const sequence = ++holdingsSequence.current;
+      try {
+        const {data,error} = await (supabase as any).rpc('phonix_holdings');
+        if (error || !data || !data.as_of) throw error || new Error('Holdings unavailable');
+        if (sequence === holdingsSequence.current) { setHoldings(data); setHoldingsError(false); }
+      } catch { if (sequence === holdingsSequence.current) setHoldingsError(true); }
+    };
+    void load();
+    window.addEventListener('phonix:data-refresh', load);
+    return () => { holdingsSequence.current++; window.removeEventListener('phonix:data-refresh', load); };
+  }, [account.id, account.username]);
   const filtered = filter === 'all' ? items : items.filter(item => item.type === filter);
   const loading = false;
   const getIcon = (type: string) => type === 'sent' ? <ArrowUpRight className="w-4 h-4 text-destructive" /> : type === 'received' ? <ArrowDownLeft className="w-4 h-4 text-success" /> : <DollarSign className="w-4 h-4 text-success" />;
@@ -40,7 +60,7 @@ const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activit
         <div className="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
         <div className="relative z-10 space-y-3">
           <div className="flex items-center gap-2">
-            <p className="text-xs uppercase tracking-wider opacity-90 font-semibold">Total Balance</p>
+            <p className="text-xs uppercase tracking-wider opacity-90 font-semibold">Available wallet balance</p>
             <span className="inline-flex items-center gap-1 bg-white/20 backdrop-blur-sm rounded-full px-2 py-0.5 text-[10px] font-semibold">
               <TrendingUp className="w-2.5 h-2.5" />
               Active
@@ -58,10 +78,15 @@ const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activit
             className="font-display font-bold tracking-tight tabular-nums leading-none text-3xl md:text-4xl break-all"
             style={{ fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"ss01","cv11","tnum"' }}
           >
-            {hideBalance ? '••••••' : `${formatCRS(user.balance)} CRS`}
+            {hideBalance ? '••••••' : <CompactAmount value={user.balance} label="Available wallet balance" />}
           </p>
 
           <p className="text-xs opacity-80 text-left">{user.clubName} · CRS</p>
+          {holdings && <div className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-white/20 pt-3 text-xs">
+            {([['Card funds',holdings.card_balance],['Bank funds',holdings.bank_balance],['Total holdings',holdings.total_holdings],['Loans outstanding',holdings.outstanding_loans]] as const).map(([label,value]) => <div key={label}><p className="opacity-75">{label}</p><p className="mt-0.5 font-semibold">{hideBalance ? '••••' : <CompactAmount value={value} label={label} />}</p></div>)}
+            <p className="col-span-2 opacity-75">Total holdings includes wallet, cards and banks. Loans are shown separately.</p>
+          </div>}
+          {holdingsError && <p role="status" className="text-xs opacity-80">{holdings ? 'Holdings refresh unavailable. Showing the last snapshot.' : 'Card and bank totals are temporarily unavailable.'}</p>}
         </div>
 
         {/* Quick Actions tucked into balance card */}
@@ -93,14 +118,16 @@ const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activit
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Money in this month</p>
-          <p className="text-lg font-bold text-success tabular-nums break-all">{hideBalance ? '••••' : `${formatCRS(activity?.credits_crs)} CRS`}</p>
+          <p className="text-xs text-muted-foreground">Gross money in this month</p>
+          <p className="text-lg font-bold text-success tabular-nums break-all">{hideBalance ? '••••' : <CompactAmount value={activity?.credits_crs} label="Gross money in" />}</p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Money out this month</p>
-          <p className="text-lg font-bold text-destructive tabular-nums break-all">{hideBalance ? '••••' : `${formatCRS(activity?.debits_crs)} CRS`}</p>
+          <p className="text-xs text-muted-foreground">Gross money out this month</p>
+          <p className="text-lg font-bold text-destructive tabular-nums break-all">{hideBalance ? '••••' : <CompactAmount value={activity?.debits_crs} label="Gross money out" />}</p>
         </div>
       </div>
+
+      <p className="text-xs text-muted-foreground">Gross flows include reversals and exclude transfers between your own wallet, cards and banks. Activity shows each entry and its exact amount.</p>
 
       {/* Recent Activity */}
       <div className="space-y-4">
@@ -189,7 +216,7 @@ const Home = ({ account, activity, onRefresh }: { account: FreshAccount; activit
                   title={`${item.type === 'sent' ? '-' : '+'}${formatCRS(item.amount)} CRS`}
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
-                  {item.type === 'sent' ? '-' : '+'}{formatCRS(item.amount)} CRS
+                  {item.type === 'sent' ? '-' : '+'}<CompactAmount value={item.amount} label="Transaction amount" />
                 </p>
               </div>
             ))}

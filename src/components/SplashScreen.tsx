@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import phonixBird from '@/assets/phonix-bird-logo.png';
+import { getSessionPreference, setSessionPreference } from '@/lib/preferences';
 
 const SPLASH_KEY = 'phonixpay_splash_shown';
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -10,33 +11,33 @@ interface SplashScreenProps {
 }
 
 const SplashScreen = ({ children }: SplashScreenProps) => {
+  const reducedMotion = useReducedMotion();
   const [phase, setPhase] = useState<'logo' | 'slide' | 'fadeout' | 'done'>(() => {
-    const alreadyShown = sessionStorage.getItem(SPLASH_KEY);
-    return alreadyShown ? 'done' : 'logo';
+    const alreadyShown = getSessionPreference(SPLASH_KEY);
+    return alreadyShown || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'done' : 'logo';
   });
 
   useEffect(() => {
-    if (phase === 'done') return;
+    if (phase === 'done') { setSessionPreference(SPLASH_KEY, 'true'); return; }
+    if (reducedMotion) { setPhase('done'); setSessionPreference(SPLASH_KEY, 'true'); return; }
     const timers = [
       setTimeout(() => setPhase('slide'), 950),
       setTimeout(() => setPhase('fadeout'), 2200),
       setTimeout(() => {
         setPhase('done');
-        sessionStorage.setItem(SPLASH_KEY, 'true');
+        setSessionPreference(SPLASH_KEY, 'true');
       }, 2900),
     ];
     return () => timers.forEach(clearTimeout);
-  }, []);
-
-  if (phase === 'done') {
-    return <>{children}</>;
-  }
+  }, [reducedMotion]);
 
   const showPay = phase === 'slide' || phase === 'fadeout';
 
   return (
     <>
-      <div style={{ display: 'none' }}>{children}</div>
+      {/* Keep the same parent for the app throughout the splash. Replacing it
+          remounts authentication and duplicates every initial account read. */}
+      <div data-app-shell hidden={phase !== 'done'}>{children}</div>
 
       <AnimatePresence>
         {(phase === 'logo' || phase === 'slide' || phase === 'fadeout') && (

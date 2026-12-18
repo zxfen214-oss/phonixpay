@@ -1,0 +1,51 @@
+// Pure regression gates for monetary precision, complete history export, and product validation.
+// No network or database mutations. Run: node migration/tests/money-data-regressions.mjs
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const temp = await mkdtemp(join(tmpdir(), 'phonix-money-data-'));
+let count = 0;
+const check = (description, run) => { run(); count++; console.log('PASS: ' + description); };
+try {
+  const result = await build({ stdin: { contents: `export * from './src/lib/compactMoney'; export * from './src/lib/activityHistory'; export * from './src/lib/productValidation'; export * from './src/lib/checkoutBreakdown'; export * from './src/lib/treasuryChart'; export * from './src/lib/stockValuation';`, resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', tsconfig: join(root,'tsconfig.app.json') });
+  const modulePath=join(temp,'helpers.mjs'); await writeFile(modulePath,result.outputFiles[0].contents);
+  const m=await import(pathToFileURL(modulePath));
+  for (const [input,expected] of [['1M','1000000.00'],['2.5m','2500000.00'],['1,250.50','1250.50'],['10,00,000.01','1000000.01'],['100000000000000.01','100000000000000.01'],['0.00000001M','0.01'],['9999999999999999999999.99','9999999999999999999999.99']]) check(`Exact input ${input}`,()=>assert.equal(m.parseCRSInput(input),expected));
+  for (const value of ['1,00,0000','1,2','1.001','1.000000001M','1e6','-1','NaN','Infinity','1Mgarbage','10000000000000000000000','', '.5']) check(`Reject invalid input ${JSON.stringify(value)}`,()=>assert.throws(()=>m.parseCRSInput(value)));
+  for(const [input,expected] of [['1000000','1M'],['1100000000','1.1B'],['96650000','96.65M'],['1003350000','≈1B'],['999999.99','≈1M'],['-1100000000','-1.1B'],['0.01','0.01']]) check(`Compact exact summary ${input}`,()=>assert.equal(m.formatCompactCRS(input),expected));
+  check('Five-place compact precision preserves fractional billions',()=>assert.equal(m.formatCompactCRS('1003350000',5),'1.00335B'));
+  check('Very large cents retain exact value',()=>assert.equal(m.formatExactCRS('100000000000000.01'),'100,000,000,000,000.01'));
+  check('Unsafe numeric cents are not invented',()=>assert.equal(m.formatExactCRS(Number('100000000000000.01')),'—'));
+  check('Negative decimal cents remain exact',()=>assert.equal(m.subtractCRS('50.00','17.50'),'32.50'));
+  check('Large chart tooltip uses original decimal string',()=>{const rows=m.treasuryChartRows([{day:'2026-12-18',printed_crs:'100000000000000.01',transferred_crs:'9999999999999999999999.99'}]);assert.equal(m.treasuryTooltipAmount('printed',rows[0]),'100,000,000,000,000.01 CRS');assert.equal(m.treasuryTooltipAmount('transferred',rows[0]),'9,999,999,999,999,999,999,999.99 CRS');});
+  check('Platinum receipt reconciles full merchant settlement',()=>assert.deepEqual(m.checkoutBreakdown({amount_crs:'50.00',discount_crs:'50.00',cashback_crs:'17.50',merchant_crs:'100.00'}),{listed:'100.00',gross:'50.00',discount:'50.00',cashback:'17.50',net:'32.50',merchant:'100.00',subsidy:'67.50'}));
+  check('Ordinary card receipt preserves merchant-funded benefits',()=>{const result=m.checkoutBreakdown({amount_crs:'90.00',discount_crs:'10.00',cashback_crs:'1.80',merchant_crs:'88.20'});assert.equal(result.net,'88.20');assert.equal(result.subsidy,null);});
+  check('Missing receipt data is never silently treated as zero',()=>{const result=m.checkoutBreakdown({amount_crs:'90.00'});assert.equal(result.net,null);assert.equal(result.listed,null);});
+  const product={id:'msb-platinum',name:'MSB Platinum',region:'MLC',price_crs:'12500.00',network:'visa',cashback_percent:'35',discount_percent:'50',benefits:'Premium rewards'};
+  check('Platinum accepts its approved 35%/50%',()=>assert.deepEqual(m.validateCardProduct(product,['MLC']),{}));
+  check('Other products retain 25% cashback cap',()=>assert.ok(m.validateCardProduct({...product,id:'msb-business'},['MLC']).cashback_percent));
+  check('Product ID/network/region/name errors identify exact fields',()=>{const errors=m.validateCardProduct({...product,id:'Bad ID',network:'unknown',region:'NMC',name:''},['MLC']);for(const key of ['id','network','region','name'])assert.ok(errors[key]);});
+  const filters={query:' paid ',kind:'all',from:'2026-12-01',to:'2026-12-18'};
+  check('History filter date boundaries are inclusive calendar days',()=>{const request=m.historyRequest(filters);assert.equal(request.p_query,'paid');assert.equal(new Date(request.p_from).getDate(),1);assert.equal(new Date(request.p_to).getDate(),19);});
+  check('Impossible and reversed history dates are rejected',()=>{assert.throws(()=>m.historyRequest({...filters,from:'2026-02-30'}));assert.throws(()=>m.historyRequest({...filters,from:'2026-12-19'}));});
+  const as_of='2026-12-18T12:00:00.000Z';
+  const entries=Array.from({length:451},(_,i)=>({id:'entry-'+i,request_id:'request-'+i,public_reference:'PP_'+i,kind:'transfer_received',delta_crs:'100000000000000.01',balance_crs:'100000000000000.01',created_at:as_of,description:i===450?'Beyond first 100':'Example'}));
+  const cursors=[];
+  const all=await m.collectHistoryPages(async cursor=>{cursors.push(cursor);const offset=cursor?Number(cursor.id):0;return{items:entries.slice(offset,offset+200),next_cursor:offset+200<entries.length?{id:String(offset+200),created_at:as_of,as_of}:null,total_count:entries.length,as_of};});
+  check('Full export crosses 100 entries and consumes every server page',()=>{assert.equal(all.length,451);assert.equal(cursors.length,3);assert.equal(cursors[1].as_of,as_of);assert.match(m.historyCsv(all),/Beyond first 100/);assert.equal(m.historyCsv(all).split('\r\n').length,452);});
+  check('Exact CSV cents and full IDs are retained',()=>{const csv=m.historyCsv([entries[0]]);assert.match(csv,/100000000000000\.01/);assert.match(csv,/request-0/);});
+  await assert.rejects(m.collectHistoryPages(async cursor=>({items:cursor?[entries[0]]:[entries[0]],next_cursor:cursor?null:{id:'200',created_at:as_of,as_of},as_of,total_count:2})),/overlapped/);count++;console.log('PASS: Duplicate pages fail the full export instead of producing misleading rows');
+  await assert.rejects(m.collectHistoryPages(async()=>({items:[],next_cursor:null,total_count:0,as_of}),()=>false),/cancelled/);count++;console.log('PASS: Account/filter changes cancel export before download');
+  check('Internal movements and full reversals are distinguishable',()=>{assert.equal(m.historyCategory({...entries[0],kind:'card_deposit'}),'Internal move');assert.equal(m.historyCategory({...entries[0],kind:'card_move'}),'Internal move');const original={...entries[0],reversal_reference:'PP_99',reversed_request_id:'old',reversal_status:'reversed'};const reversal={...entries[0],reversal_reference:'PP_99',reversed_request_id:'old',reversal_status:'reversal'};assert.equal(m.historyCategory(original),'Received');assert.equal(m.historyStatus(original),'Reversed');assert.equal(m.historyCategory(reversal),'Reversal');assert.equal(m.historyStatus(reversal),'Completed');});
+  check('Stored eight-decimal stock average retains nonzero cost basis',()=>assert.equal(m.stockCostCents('100.00000000',2),20000n));
+  check('Fractional average rounds the whole position, not each share',()=>assert.equal(m.stockCostCents('0.33333333',3),100n));
+  check('Large weighted stock averages retain their cents exactly',()=>assert.equal(m.stockCostCents('100000000000000.01000000',2),20000000000000002n));
+  check('Invalid average is not invented as a zero-cost position',()=>assert.equal(m.stockCostCents('unavailable',2),null));
+  check('Negative CSV amounts stay numeric while formula text stays escaped',()=>{const csv=m.historyCsv([{...entries[0],delta_crs:'-100.01',description:'=1+1'}]);assert.match(csv,/"-100\.01"/);assert.doesNotMatch(csv,/"'-100/);assert.match(csv,/"'=1\+1"/);});
+  check('CSV refuses unvalidated numeric formulas',()=>assert.throws(()=>m.historyCsv([{...entries[0],delta_crs:'-1+2'}]),/invalid monetary/));
+  console.log(`Passed ${count} money/data regression checks.`);
+} finally { await rm(temp,{recursive:true,force:true}); }
