@@ -13,6 +13,17 @@ export const CLUB_CARD_ART: Record<string, string> = {
   'adb-club-debit': '/card-art/adb-club-debit.webp',
   'adb-club-credit': '/card-art/adb-club-credit.webp',
   'adb-club-platinum': '/card-art/adb-club-platinum.webp',
+  'qi-bank-debit': '/card-art/qi-bank-debit.webp',
+  'qi-bank-credit': '/card-art/qi-bank-credit.webp',
+  'qi-bank-business': '/card-art/qi-bank-business.webp',
+  'qi-bank-platinum': '/card-art/qi-bank-platinum.webp',
+  'rcc-ibw-debit': '/card-art/rcc-ibw-debit.webp',
+  'rcc-ibw-business': '/card-art/rcc-ibw-business.webp',
+  'rcc-ibw-platinum': '/card-art/rcc-ibw-platinum.webp',
+  'rcc-ibw-royal': '/card-art/rcc-ibw-royal.webp',
+  'huz-hbl-base': '/card-art/huz-hbl-base.webp',
+  'huz-hbl-premium': '/card-art/huz-hbl-premium.webp',
+  'huz-hbl-business': '/card-art/huz-hbl-business.webp',
 };
 export const CARD_ART: Record<string, string> = {
   huz: '/card-art/huz-card.png',

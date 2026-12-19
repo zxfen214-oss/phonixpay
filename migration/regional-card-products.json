@@ -89,8 +89,8 @@
       "allowed_regions": null,
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/iq-club-silver.webp",
-      "sha256": "b3108c7c2140fb01d21a19f9e92e8b1858ae7f6880d53d62dc41b550c7cba5ad",
-      "bytes": 77696
+      "sha256": "e0c211f493eda1fd38e112243ddcad7cde58ab6b9eb101e555f2f90ccd45bb08",
+      "bytes": 14650
     },
     {
       "id": "iq-club-savor",
@@ -104,8 +104,8 @@
       "allowed_regions": null,
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/iq-club-savor.webp",
-      "sha256": "25e0013fc3391fb2144d98e31af73a0be3d92885d622b7322895f93619a988ab",
-      "bytes": 108462
+      "sha256": "85b697f3feadb60cd26f3c9518383a6c4778daee67c636b9ca689dabbac15550",
+      "bytes": 15330
     },
     {
       "id": "iq-club-venture",
@@ -119,8 +119,8 @@
       "allowed_regions": null,
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/iq-club-venture.webp",
-      "sha256": "571b90013164d931b2c844b84a8470da885b66f7b5171bd0447d56c2f883f73e",
-      "bytes": 70176
+      "sha256": "6d989df7396af2358a5f74544db526b406625efb81658e66d3c62096c0a1e7ad",
+      "bytes": 15872
     },
     {
       "id": "iq-club-platinum",
@@ -134,8 +134,8 @@
       "allowed_regions": null,
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/iq-club-platinum.webp",
-      "sha256": "5e7e65808363121039c03c8456d8d7b7c2e14188e960ae17a1fdb2714d5b1ab3",
-      "bytes": 90100
+      "sha256": "ce2ed33fcea59a8a62656f57404bb6bc4065afb7abf4b02b2f05d53f60f8d7fe",
+      "bytes": 15912
     },
     {
       "id": "adb-club-debit",
@@ -190,7 +190,172 @@
       "artwork": "public/card-art/adb-club-platinum.webp",
       "sha256": "130627769e07babd825591896c8fb7057c1400250b036eab8438fc8ccd0bb803",
       "bytes": 65278
+    },
+    {
+      "id": "qi-bank-debit",
+      "name": "Bank of QI Debit",
+      "region": "QI",
+      "card_category": "debit",
+      "network": "visa",
+      "price_crs": 50,
+      "cashback_percent": 2,
+      "discount_percent": 3,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/qi-bank-debit.webp",
+      "bytes": 58760,
+      "sha256": "ff54d13b048355d38b004a6f5b3192f85cdd844315d6391c48f55ef3954b75ba"
+    },
+    {
+      "id": "qi-bank-credit",
+      "name": "Bank of QI Credit",
+      "region": "QI",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 150,
+      "cashback_percent": 3,
+      "discount_percent": 5,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/qi-bank-credit.webp",
+      "bytes": 67606,
+      "sha256": "3f0fd4f94b713ae600f15d62ac96b2f3fc311875c75bad3bba30062f5d87e3e4"
+    },
+    {
+      "id": "qi-bank-business",
+      "name": "Bank of QI Business",
+      "region": "QI",
+      "card_category": "business",
+      "network": "visa",
+      "price_crs": 2500,
+      "cashback_percent": 7,
+      "discount_percent": 10,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/qi-bank-business.webp",
+      "bytes": 60902,
+      "sha256": "0d251769d182c7d89d4a22c1baddfef4968fd057d17f4c533cac03100fd9fadf"
+    },
+    {
+      "id": "qi-bank-platinum",
+      "name": "Bank of QI Platinum",
+      "region": "QI",
+      "card_category": "platinum",
+      "network": "visa",
+      "price_crs": 6000,
+      "cashback_percent": 10,
+      "discount_percent": 15,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/qi-bank-platinum.webp",
+      "bytes": 58290,
+      "sha256": "2008d4e8d09dd460a16d3cb3055f0e8b86b134801437d69c8d32cd20ea4bbab3"
+    },
+    {
+      "id": "rcc-ibw-debit",
+      "name": "IBW Debit",
+      "region": "RCC",
+      "card_category": "debit",
+      "network": "visa",
+      "price_crs": 100,
+      "cashback_percent": 2.5,
+      "discount_percent": 4,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/rcc-ibw-debit.webp",
+      "bytes": 72408,
+      "sha256": "c7f2d6c0863a11317898a5808a23e049c07a5d9d56834c7d59331587fe1e7c28"
+    },
+    {
+      "id": "rcc-ibw-business",
+      "name": "IBW Business",
+      "region": "RCC",
+      "card_category": "business",
+      "network": "visa",
+      "price_crs": 2500,
+      "cashback_percent": 7,
+      "discount_percent": 10,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/rcc-ibw-business.webp",
+      "bytes": 76268,
+      "sha256": "5bbeeae4212bc87a085cb356fee6d7e2d21ae9ff4f07b5bf09ef4164ef1da3d4"
+    },
+    {
+      "id": "rcc-ibw-platinum",
+      "name": "IBW Platinum Credit",
+      "region": "RCC",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 6500,
+      "cashback_percent": 12,
+      "discount_percent": 15,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/rcc-ibw-platinum.webp",
+      "bytes": 81540,
+      "sha256": "5ea925323254b8ae620fb6e03e9c1ffaaa686f2471026e5290263c83093f60ab"
+    },
+    {
+      "id": "rcc-ibw-royal",
+      "name": "IBW Royal",
+      "region": "RCC",
+      "card_category": "platinum",
+      "network": "visa",
+      "price_crs": 15000,
+      "cashback_percent": 20,
+      "discount_percent": 20,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/rcc-ibw-royal.webp",
+      "bytes": 101830,
+      "sha256": "af49d45b33fbcf1ecf704ac2e6a7a5707e1ca9ee3762d174c16bee2b53366322"
+    },
+    {
+      "id": "huz-hbl-base",
+      "name": "HBL Base",
+      "region": "HUZ",
+      "card_category": "debit",
+      "network": "visa",
+      "price_crs": 50,
+      "cashback_percent": 2,
+      "discount_percent": 3,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/huz-hbl-base.webp",
+      "bytes": 27734,
+      "sha256": "a0c57cab6952c065455a76603cf25994d1320b717b69ac960be58d943c04b8fc"
+    },
+    {
+      "id": "huz-hbl-premium",
+      "name": "HBL Premium",
+      "region": "HUZ",
+      "card_category": "credit",
+      "network": "visa",
+      "price_crs": 1500,
+      "cashback_percent": 6,
+      "discount_percent": 8,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/huz-hbl-premium.webp",
+      "bytes": 72062,
+      "sha256": "71ee8de50dcef1917c3778eb79b2cabe2efe2d1a305def3d6f2fb27bf8a8625a"
+    },
+    {
+      "id": "huz-hbl-business",
+      "name": "HBL Business",
+      "region": "HUZ",
+      "card_category": "business",
+      "network": "visa",
+      "price_crs": 5000,
+      "cashback_percent": 10,
+      "discount_percent": 12,
+      "allowed_regions": null,
+      "minimum_balance_crs": 0,
+      "artwork": "public/card-art/huz-hbl-business.webp",
+      "bytes": 59358,
+      "sha256": "72ab3c8605dd9e885802cbe5eaf1c5e491a046a3e7651de00506c6c767d01b2b"
     }
   ],
-  "note": "The previously generated SNB Credit artwork displays Visa, so its network is Visa. IQ cards use Visa; all prices and regions for the existing products are unchanged."
+  "note": "22 additions across SUS, IQ, ADB, QI, RCC and HUZ. IQ Club artwork is minimalist gradient. Earlier SUS/IQ/ADB commercial terms and existing products are retained. QI/RCC/HUZ are available in all regions with card services enabled; no extra minimum balances. Royal is represented by the existing platinum tier; IBW Platinum Credit issues as credit. All 22 use existing card settlement, not the special MSB Platinum subsidy."
 }

@@ -1,24 +1,68 @@
-# Regional card collection release
+# Complete regional card collection (22 new products)
 
-This branch contains the code, product manifest, installer and readiness check for all 11 new cards. **Before building, extract the supplied artwork ZIP into the repository root.** The build deliberately fails until every expected WebP is present and passes its checksum. No existing product is overwritten. Do not apply the SQL before the artwork is ready.
+This supersedes the earlier 11-card release. It retains the original desktop navigation, mobile Liquid Glass navigation, previous payment recovery changes and MSB benefits.
 
-## Windows deployment
+**Before building:** extract the new `PhonixPay_all_regional_cards_artwork.zip` into the repository root. It replaces the earlier 11-card artwork ZIP and includes all 22 matching WebP files. The build verifies the artwork checksums and product policy manifest; it deliberately fails if the wrong assets are present.
 
-1. In the existing PhonixPay folder, fetch and switch to `regional-cards-release`.
-2. Extract `phonixpay-regional-cards-artwork.zip` into the repository root. Its files are under `public/card-art/`.
-3. Run `node .\migration\tests\verify-regional-card-assets.mjs`.
-4. Stage the 11 new WebP paths listed in `migration/regional-card-products.json`, then commit and push them to this branch. Leave unrelated local edits untouched.
-5. Stage a candidate with `npx vercel --prod --skip-domain --scope zxfen214-oss-projects`.
-6. When the build is ready, run the entire `migration/regional-cards-update.sql` in the Supabase SQL Editor. In PowerShell, `Get-Content -Raw .\migration\regional-cards-update.sql | Set-Clipboard` copies the SQL; paste the clipboard into the SQL Editor, not the PowerShell command.
-7. Run `migration/regional-cards-check.sql` the same way. All 16 checks should be true.
-8. Open the staged URL and verify the new card images, price/region gates and ADB Platinum minimum. Promote only the reviewed staged deployment.
+## Deploy from Windows PowerShell
 
-## Rules
+```powershell
+git status
+git fetch origin regional-cards-release
+git switch regional-cards-release
+git pull --ff-only origin regional-cards-release
+Expand-Archive -Path "$env:USERPROFILE\Downloads\PhonixPay_all_regional_cards_artwork.zip" -DestinationPath . -Force
+node .\migration\tests\verify-regional-card-assets.mjs
+$art = (Get-Content -Raw .\migration\regional-card-products.json | ConvertFrom-Json).products.artwork
+git add -- $art
+git commit -m "Add complete regional card artwork"
+git push origin regional-cards-release
+npx vercel --prod --skip-domain --scope zxfen214-oss-projects
+```
 
-- SUS: SNB debit/credit 20 CRS, 1.5% cashback, 2.5% discount; SIB debit/credit 80 CRS, 2.5% cashback, 5% discount. ADB, CC and IQ accounts only.
-- IQ: Silver 1,300, Savor 3,000, Venture 5,500, Platinum 8,500 CRS; 8% cashback and 10% discount. All regions subject to existing regional service availability.
-- ADB: Club debit/credit 30 CRS, 1.5% cashback, 3% discount; Platinum 7,500 CRS, 16% cashback, 15% discount and 50M main-wallet minimum before purchase. CC and SUS accounts only.
-- Existing products, mobile and desktop navigation, exact money calculations, payment recovery and MSB Platinum's issuer-funded full merchant settlement remain unchanged.
-- SNB Credit matches the approved Visa artwork; SIB Credit is Mastercard. IQ cards use Visa. Premium categories retain the installed wallet issuance semantics; no new credit line or borrowing policy is introduced.
+Preserve unrelated local modifications and Vercel configuration. If no artwork changes are staged, skip the commit. Use the new ZIP, not the previous 11-card ZIP.
 
-The new product installer was validated in a rolled-back database test; the real catalogue remains unchanged until the owner runs the installer. The independent readiness query and staged browser test remain required.
+After the production candidate builds, copy the entire SQL installer in PowerShell:
+
+```powershell
+Get-Content -Raw .\migration\regional-cards-update.sql | Set-Clipboard
+```
+
+Paste the clipboard into the project's Supabase SQL Editor and run. Then run the separate check file:
+
+```powershell
+Get-Content -Raw .\migration\regional-cards-check.sql | Set-Clipboard
+```
+
+All 27 rows must be true. Confirm card artwork, catalogue grouping, and purchase requirements on the candidate before promoting it. Do not paste PowerShell commands into SQL Editor.
+
+## Catalogue rules
+
+| Card | Region | Price CRS | Cashback % | Discount % | Availability | Minimum CRS |
+|---|---|---:|---:|---:|---|---:|
+| SNB Debit | SUS | 20 | 1.5 | 2.5 | ADB, CC, IQ | 0 |
+| SNB Credit | SUS | 20 | 1.5 | 2.5 | ADB, CC, IQ | 0 |
+| SIB Debit | SUS | 80 | 2.5 | 5 | ADB, CC, IQ | 0 |
+| SIB Credit | SUS | 80 | 2.5 | 5 | ADB, CC, IQ | 0 |
+| IQ Club Silver | IQ | 1300 | 8 | 10 | All enabled regions | 0 |
+| IQ Club Savor | IQ | 3000 | 8 | 10 | All enabled regions | 0 |
+| IQ Club Venture | IQ | 5500 | 8 | 10 | All enabled regions | 0 |
+| IQ Club Platinum | IQ | 8500 | 8 | 10 | All enabled regions | 0 |
+| ADB Club Debit | ADB | 30 | 1.5 | 3 | CC, SUS | 0 |
+| ADB Club Credit | ADB | 30 | 1.5 | 3 | CC, SUS | 0 |
+| ADB Club Platinum | ADB | 7500 | 16 | 15 | CC, SUS | 50000000 |
+| Bank of QI Debit | QI | 50 | 2 | 3 | All enabled regions | 0 |
+| Bank of QI Credit | QI | 150 | 3 | 5 | All enabled regions | 0 |
+| Bank of QI Business | QI | 2500 | 7 | 10 | All enabled regions | 0 |
+| Bank of QI Platinum | QI | 6000 | 10 | 15 | All enabled regions | 0 |
+| IBW Debit | RCC | 100 | 2.5 | 4 | All enabled regions | 0 |
+| IBW Business | RCC | 2500 | 7 | 10 | All enabled regions | 0 |
+| IBW Platinum Credit | RCC | 6500 | 12 | 15 | All enabled regions | 0 |
+| IBW Royal | RCC | 15000 | 20 | 20 | All enabled regions | 0 |
+| HBL Base | HUZ | 50 | 2 | 3 | All enabled regions | 0 |
+| HBL Premium | HUZ | 1500 | 6 | 8 | All enabled regions | 0 |
+| HBL Business | HUZ | 5000 | 10 | 12 | All enabled regions | 0 |
+
+The minimum is measured before deducting the card price. RCC's Platinum Credit uses the existing credit category; Royal uses the existing platinum category. The new cards follow the existing ordinary settlement rules. MSB Platinum remains the only full-recipient-price subsidized product. Existing card products are not overwritten. No new balance or credit issuance feature is introduced.
+
+The installer validates the existing server eligibility and settlement guards, creates missing products atomically, and refuses to overwrite differing product settings. Existing matching rows are safe on retry.

@@ -9,8 +9,8 @@ const { products } = JSON.parse(readFileSync(join(root, 'migration/regional-card
 const map = readFileSync(join(root, 'src/lib/regionalCards.ts'), 'utf8');
 const face = readFileSync(join(root, 'src/components/OriginalWalletCardFace.tsx'), 'utf8');
 const sql = readFileSync(join(root, 'migration/regional-cards-update.sql'), 'utf8');
-assert.equal(products.length, 11);
-assert.equal(new Set(products.map(p => p.id)).size, 11);
+assert.equal(products.length, 22);
+assert.equal(new Set(products.map(p => p.id)).size, 22);
 for (const p of products) {
   assert.equal(p.artwork, 'public/card-art/' + p.id + '.webp');
   const file = readFileSync(join(root, p.artwork));
@@ -24,7 +24,7 @@ for (const p of products) {
   assert.ok(sql.includes('(' + row + ')'), p.id + ': policy/SQL mismatch');
   assert.ok(p.cashback_percent >= 0 && p.cashback_percent <= 25 && p.discount_percent >= 0 && p.discount_percent <= 50);
   if (p.region === 'SUS') assert.deepEqual(p.allowed_regions, ['ADB','CC','IQ']);
-  if (p.region === 'IQ') assert.equal(p.allowed_regions, null);
+  if (['IQ','QI','RCC','HUZ'].includes(p.region)) assert.equal(p.allowed_regions, null);
   if (p.region === 'ADB') assert.deepEqual(p.allowed_regions, ['CC','SUS']);
   console.log('PASS: ' + p.id + ' artwork and exact catalogue policy');
 }
@@ -47,4 +47,4 @@ for (const p of products) {
 assert.equal(cents(50_000_000) - cents(platinum.price_crs), 4_999_250_000n);
 assert.match(sql, /ON CONFLICT \(id\) DO NOTHING/);
 assert.match(sql, /IS DISTINCT FROM ROW/);
-console.log('PASS: all 99 region combinations, exact eligibility boundaries and asset checks.');
+console.log('PASS: all 198 region combinations, exact eligibility boundaries and asset checks.');
