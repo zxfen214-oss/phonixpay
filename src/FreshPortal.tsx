@@ -12,6 +12,7 @@ import PhonixLogo from "@/components/PhonixLogo";
 const OriginalAdmin = lazy(() => import("./pages/OriginalAdmin"));
 import OriginalHome from "./pages/OriginalHome";
 const OriginalBusiness = lazy(() => import("./pages/OriginalBusiness"));
+const Community = lazy(() => import("./pages/Community"));
 const OriginalCheckoutPay = lazy(() => import("./pages/OriginalCheckoutPay"));
 const OriginalSalesHistory = lazy(() => import("./pages/OriginalSalesHistory"));
 const OriginalCRSManagement = lazy(() => import("./pages/OriginalCRSManagement"));
@@ -20,6 +21,7 @@ const OriginalTransactionLookup = lazy(() => import("./pages/OriginalTransaction
 const OriginalConnect = lazy(() => import("./pages/OriginalConnect"));
 import { useRegions, normalizeRegion, regionLabel } from "@/lib/regions";
 import { type FreshAccount, type FreshActivity, activityTitle, formatCRS } from "@/lib/freshData";
+import type { CommunityAccess } from "@/lib/community";
 import { sendNotification } from "@/lib/notifications";
 const OriginalTransfer = lazy(() => import("./pages/OriginalTransfer"));
 const OriginalReceive = lazy(() => import("./pages/OriginalReceive"));
@@ -57,6 +59,7 @@ function Portal(){
   const [ready,setReady] = useState(false);
   const [account,setAccount] = useState<Account|null>(null);
   const [activity,setActivity] = useState<Activity|null>(null);
+  const [communityAccess,setCommunityAccess] = useState<CommunityAccess|null>(null);
   const [syncError,setSyncError] = useState(false);
   const [loading,setLoading] = useState(true);
   const refreshRef = useRef<(reason: string) => void>(() => {});
@@ -79,7 +82,7 @@ function Portal(){
     const {data} = supabase.auth.onAuthStateChange((event,next) => {
       if(event==="PASSWORD_RECOVERY" && window.location.pathname==="/reset-password") setRecovering(true);
       if(event==="SIGNED_OUT") setRecovering(false);
-      if(lastUser.current!==next?.user.id){setAccount(null);setActivity(null);setSyncError(false);setLoading(true);notificationIds.current=null;lastUser.current=next?.user.id;}
+      if(lastUser.current!==next?.user.id){setAccount(null);setActivity(null);setCommunityAccess(null);setSyncError(false);setLoading(true);notificationIds.current=null;lastUser.current=next?.user.id;}
       setSession(next);
       setReady(true);
     });
@@ -98,13 +101,15 @@ function Portal(){
       inFlight = true;
       window.dispatchEvent(new CustomEvent('phonix:data-refresh', { detail: { userId, reason } }));
       try {
-        const [result, history] = await Promise.all([
+        const [result, history, community] = await Promise.all([
           (supabase as any).rpc('phonix_my_account'),
-          (supabase as any).rpc('phonix_my_activity')
+          (supabase as any).rpc('phonix_my_activity'),
+          Promise.resolve((supabase as any).rpc('phonix_community_access')).catch(() => ({ data: null, error: true }))
         ]);
         if (!active) return;
         if (result.error) throw result.error;
         setAccount(result.data ?? null);
+        setCommunityAccess(community.error ? null : community.data ?? null);
         if (!history.error && history.data) {
           const nextActivity = history.data;
           setActivity(nextActivity);
@@ -223,7 +228,7 @@ function Portal(){
     }catch{setNotice("Could not complete the reset. Request a new reset link if this link has expired.");}
     finally{setBusy(false);}
   }
-  async function logout(){setAccount(null);setNotice("");const {error}=await supabase.auth.signOut();if(error){setNotice("Could not sign out.");requestRefresh('manual');}else navigate("/",{replace:true});}
+  async function logout(){setAccount(null);setCommunityAccess(null);setNotice("");const {error}=await supabase.auth.signOut();if(error){setNotice("Could not sign out.");requestRefresh('manual');}else navigate("/",{replace:true});}
   const regionField=<div className="space-y-2"><Label>Region <span className="text-destructive">*</span></Label><Select value={region} onValueChange={setRegion}><SelectTrigger className="h-12 rounded-xl"><SelectValue placeholder="Select your region"/></SelectTrigger><SelectContent>{regions.map(r=><SelectItem key={r} value={r}>{regionLabel(r)}</SelectItem>)}</SelectContent></Select></div>;
   const usernameField=<div className="space-y-2"><Label htmlFor="username">Username</Label><Input id="username" placeholder="Enter your username" className="h-12 rounded-xl" value={username} onChange={e=>setUsername(e.target.value)} pattern="[A-Za-z0-9_.-]{3,32}" minLength={3} maxLength={32} autoComplete="username" required/></div>;
   if(!ready || (session && loading && !account && !recovering))return <main className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background"><PhonixLogo size="lg"/><p className="text-sm text-muted-foreground" role="status">Loading PhonixPay…</p></main>;
@@ -248,12 +253,13 @@ function Portal(){
       case '/transaction-lookup': page=<OriginalTransactionLookup/>;break;
       case '/business': page=account.account_type==='business'?<OriginalBusiness {...shared} balance={account.balance}/>:<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
       case '/sales-history': page=account.account_type==='business'?<OriginalSalesHistory userId={session.user.id}/>:<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
+      case '/community': page=communityAccess?.enabled===true?<Community userId={session.user.id}/>:<div className="p-8 text-center text-muted-foreground">Community is available to participating city accounts.</div>;break;
       case '/api-docs': page=account.account_type==='business'?<OriginalApiDocs userId={session.user.id}/>:<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
       case '/crs-management': page=account.role==='admin'||account.is_crs_manager?<OriginalCRSManagement {...shared}/>:<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
       case '/': case '/home': case '/login': case '/register': page=<OriginalHome account={account} activity={activity} onRefresh={onCommitted}/>;break;
       default: page=<div className="p-8 text-center space-y-4"><h1 className="text-xl font-bold">Page not found</h1><HapticButton onClick={()=>navigate('/home')}>Back to Home</HapticButton></div>;
     }
-    return <FreshAppLayout isAdmin={account.role==='admin'} isBusiness={account.account_type==='business'} isCrsManager={!!account.is_crs_manager} onLogout={logout}>
+    return <FreshAppLayout isAdmin={account.role==='admin'} isBusiness={account.account_type==='business'} isCrsManager={!!account.is_crs_manager} hasCommunity={communityAccess?.enabled===true} onLogout={logout}>
       <PendingOperationRecovery key={session.user.id + "-pending"} userId={session.user.id}/><FeatureBoundary key={location.pathname}><Suspense fallback={screenLoading}><div key={session.user.id}>{page}</div></Suspense></FeatureBoundary>
       {syncError&&<p role="status" className="px-4 py-2 text-sm text-center text-amber-600">{navigator.onLine ? 'Could not refresh. Displayed balances may be out of date.' : 'Offline. Displayed balances may be out of date. Reconnect before paying.'}</p>}
       {notice&&<p role="status" className="text-sm text-center">{notice}</p>}

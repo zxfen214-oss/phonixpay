@@ -5,7 +5,7 @@ import {
   Home, ArrowUpRight, ArrowDownLeft, Receipt, CreditCard, History,
   ShoppingBag, Settings, ShieldCheck, Menu, LogOut, BarChart3, Code,
   Users, ArrowLeftRight, HandCoins, Coins, MoreHorizontal,
-  Search, type LucideIcon,
+  Search, MessageSquare, type LucideIcon,
 } from 'lucide-react';
 import PhonixLogo from '@/components/PhonixLogo';
 import { HapticButton } from '@/components/HapticButton';
@@ -16,6 +16,7 @@ interface AppLayoutProps {
   isAdmin: boolean;
   isBusiness: boolean;
   isCrsManager?: boolean;
+  hasCommunity?: boolean;
   onLogout: () => void;
 }
 
@@ -44,7 +45,7 @@ const BUSINESS_ITEMS: Destination[] = [
   { label: 'API', icon: Code, route: '/api-docs' },
 ];
 
-const NAV_ITEMS: (Destination & { businessOnly?: boolean; crsManagerOnly?: boolean })[] = [
+const NAV_ITEMS: (Destination & { businessOnly?: boolean; crsManagerOnly?: boolean; communityOnly?: boolean })[] = [
   { label: 'Home', icon: Home, route: '/home' },
   { label: 'Send', icon: ArrowUpRight, route: '/transfer' },
   { label: 'Receive', icon: ArrowDownLeft, route: '/receive' },
@@ -54,6 +55,7 @@ const NAV_ITEMS: (Destination & { businessOnly?: boolean; crsManagerOnly?: boole
   { label: 'History', icon: History, route: '/transactions' },
   { label: 'Business', icon: Users, route: '/business', businessOnly: true },
   { label: 'Sales', icon: ShoppingBag, route: '/sales-history', businessOnly: true },
+  { label: 'Community', icon: MessageSquare, route: '/community', communityOnly: true },
   { label: 'Stocks', icon: BarChart3, route: '/stocks' },
   { label: 'API', icon: Code, route: '/api-docs', businessOnly: true },
   { label: 'CRS Treasury', icon: Coins, route: '/crs-management', crsManagerOnly: true },
@@ -68,13 +70,13 @@ function sectionFor(path: string): Section {
   return 'more';
 }
 
-const AppLayout = ({ children, isAdmin, isBusiness, isCrsManager, onLogout }: AppLayoutProps) => {
+const AppLayout = ({ children, isAdmin, isBusiness, isCrsManager, hasCommunity, onLogout }: AppLayoutProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const reducedMotion = useReducedMotion();
   const section = sectionFor(location.pathname);
   const [menu, setMenu] = useState<'all' | 'more' | null>(null);
-  const navItems = NAV_ITEMS.filter(item => (!item.businessOnly || isBusiness) && (!item.crsManagerOnly || isCrsManager || isAdmin));
+  const navItems = NAV_ITEMS.filter(item => (!item.businessOnly || isBusiness) && (!item.crsManagerOnly || isCrsManager || isAdmin) && (!item.communityOnly || hasCommunity));
   useEffect(() => { setMenu(null); }, [location.pathname, location.search, section]);
 
   const go = (route: string) => { navigate(route); setMenu(null); };
@@ -85,6 +87,7 @@ const AppLayout = ({ children, isAdmin, isBusiness, isCrsManager, onLogout }: Ap
   const destination = (item: Destination) => <button key={item.route} type="button" className={navClass(isCurrent(item.route))} aria-current={isCurrent(item.route) ? 'page' : undefined} onClick={() => go(item.route)}><item.icon className="w-[18px] h-[18px] shrink-0" aria-hidden /><span>{item.label}</span></button>;
   const moreItems = <>
     {MORE_ITEMS.map(destination)}
+    {hasCommunity && destination({ label: 'Community', icon: MessageSquare, route: '/community' })}
     {isBusiness && <section aria-label="Business tools" className="pt-3"><p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Business</p>{BUSINESS_ITEMS.map(destination)}</section>}
     {(isAdmin || isCrsManager) && <section aria-label="Administration" className="pt-3"><p className="px-4 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Administration</p>{isAdmin && destination({ label: 'Admin', icon: ShieldCheck, route: '/admin' })}{destination({ label: 'CRS Treasury', icon: Coins, route: '/crs-management' })}</section>}
   </>;
