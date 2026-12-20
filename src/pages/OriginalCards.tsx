@@ -95,7 +95,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
   const disabled = busy || !!pending;
   const allFrozen = cards.length > 0 && cards.every(card => !card.is_active);
   const deleteCard = cards.find(card => card.id === deleteCardId);
-  const pendingNeedsPassword = !!pending && ['phonix_card_purchase', 'phonix_card_issue', 'phonix_legacy_card_claim'].includes(pending.fn);
+  const pendingNeedsPassword = !!pending && ['phonix_card_issue', 'phonix_legacy_card_claim'].includes(pending.fn);
 
   const load = useCallback(async function refreshCards(refreshAfterCurrent = false): Promise<void> {
     if (readInFlight.current) {
@@ -196,8 +196,8 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
     }
   }
 
-  async function purchase(product: CardProduct, password: string) {
-    const purchased = await perform('phonix_card_purchase', { p_product: product.id, p_nickname: '', p_password: password, p_expected_price: product.price_crs }, `Purchase ${product.name}`);
+  async function purchase(product: CardProduct) {
+    const purchased = await perform('phonix_card_purchase', { p_product: product.id, p_nickname: '', p_password: null, p_expected_price: product.price_crs }, `Purchase ${product.name}`);
     if (!purchased && !pendingOperation(userId)) await load();
     return purchased;
   }
@@ -365,7 +365,7 @@ export default function OriginalCards({ userId, balance, onCommitted, isBusiness
                       id={`wallet-card-${card.id}`}
                       data-wallet-card={card.id}
                       data-expanded={isOpen}
-                      className="wallet-card-item"
+                      className="wallet-card-item lg:max-w-[460px] lg:mx-auto"
                       style={{
                         marginTop: stacked ? (index === 0 ? 0 : index === 1 && activeCardId ? 24 : -132) : undefined,
                         zIndex: stacked ? index + 1 : undefined,

@@ -20,7 +20,7 @@ const allowed = new Set([
 ]);
 const locks = new Set<string>();
 const sensitive = (key: string) => /password|passcode|secret|token|api_key|cvv|security|card_number|^p_number$/i.test(key);
-const passwordRequired = new Set(['phonix_card_purchase', 'phonix_card_issue', 'phonix_legacy_card_claim', 'phonix_admin_product_save']);
+const passwordRequired = new Set(['phonix_card_issue', 'phonix_legacy_card_claim', 'phonix_admin_product_save']);
 const keyFor = (uid: string) => 'phonix_pending_v3_' + uid;
 const oldKey = (uid: string) => 'phonix_pending_v2_' + uid;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -160,6 +160,8 @@ export async function runOperation(uid: string, fn: string, args: OperationArgs,
     }
     const requestArgs = { ...pending.args };
     if (retry) for (const [key, value] of Object.entries(args)) if (sensitive(key)) requestArgs[key] = value;
+    // Preserve the original RPC signature when recovery has stripped sensitive fields.
+    if (pending.fn === 'phonix_card_purchase' && requestArgs.p_password == null) requestArgs.p_password = null;
     if (passwordRequired.has(pending.fn) && (typeof requestArgs.p_password !== 'string' || !requestArgs.p_password)) {
       throw new Error('Confirm your current password in ' + (pending.fn === 'phonix_admin_product_save' ? 'Admin' : 'Cards') + ' to complete this pending request.');
     }

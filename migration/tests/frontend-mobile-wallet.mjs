@@ -97,7 +97,7 @@ try {
   const context = await browser.newContext({ viewport:{width:390,height:844},isMobile:true,hasTouch:true });
   await mock(context); page=await context.newPage(); page.setDefaultTimeout(15000); page.on('pageerror',error => errors.push(error.message));
 
-  for (const count of [1,3,10]) {
+  for (const count of [1,3,10,12]) {
     await openWallet(count);
     assert.deepEqual(await page.locator('[data-wallet-card]').evaluateAll(nodes => nodes.map(n => n.dataset.walletCard)),cards.map(c=>c.id));
     if (count===1) { assert.equal(await page.locator('[data-wallet-card]').first().getAttribute('data-expanded'),'true'); continue; }
@@ -108,7 +108,7 @@ try {
     await page.getByRole('button',{name:'Collapse Card 3 card',exact:true}).click({position:{x:20,y:20}});
     assert.deepEqual(await page.locator('[data-wallet-card]').evaluateAll(nodes => nodes.map(n => n.dataset.walletCard)),cards.map(c=>c.id));
   }
-  record('Wallets with 1, 3 and 10 cards retain newest-first default; selected third card moves first, reserves its full detail height, and restores order on collapse.');
+  record('Wallets with 1, 3, 10 and 12 cards retain newest-first default; selected third card moves first, reserves its full detail height, and restores order on collapse.');
 
   await openWallet(3);
   await page.getByRole('button',{name:'Expand Card 2 card',exact:true}).click({position:{x:20,y:20}});
@@ -192,6 +192,7 @@ try {
     assert.equal(await desktop.isVisible(),true);
     assert.deepEqual(await desktop.getByRole('button').allTextContents(),['Home','Send','Receive','Bills','Cards','Loans','History','Stocks','Settings','Log Out']);
     assert.equal(await desktop.getByRole('button',{name:'Cards',exact:true}).getAttribute('aria-current'),'page');
+    assert.ok(await page.locator('.wallet-card-face').first().evaluate(el=>el.getBoundingClientRect().width<=461),'Desktop card width is capped at 460px');
   }
   await page.waitForFunction(()=>document.querySelectorAll('[data-wallet-card][data-expanded="true"]').length===3);
   record('Phone navigation fits narrow widths; the original sidebar returns at 1024px and wider with the correct role-gated items and expanded cards.');

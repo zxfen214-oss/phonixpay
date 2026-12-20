@@ -151,21 +151,18 @@ try {
   await screenshot(`${output}/catalogue-msb-business-mobile.png`);
   record('Distinct issuing-region sections; four MSB cards listed once under MLC alongside original MLC card; actual assets load at 390px without horizontal overflow.');
 
-  console.log('Checking selection/password resets');
-  // Switching a region/filter and reopening the dialog must clear both selection and password.
-  await selectProduct('msb-credit').click(); await picker().getByLabel('Account password').fill('fixture-password');
-  console.log('Switching selected MLC to IQ');
-  await chooseRegion('IQ'); assert.equal(await picker().getByLabel('Account password').count(), 0);
+  console.log('Checking session-only selection resets');
+  const buyButton = () => picker().getByRole('button', { name: /^Buy for / });
+  await selectProduct('msb-credit').click(); assert.equal(await buyButton().isEnabled(), true);
+  assert.equal(await picker().getByLabel('Account password').count(), 0);
+  await chooseRegion('IQ'); assert.equal(await buyButton().count(), 0);
   await chooseRegion('MLC'); await selectProduct('msb-credit').click();
-  assert.equal(await picker().getByLabel('Account password').inputValue(), '');
-  await picker().getByLabel('Account password').fill('fixture-password');
-  await picker().getByRole('checkbox').check(); assert.equal(await picker().getByLabel('Account password').count(), 0);
+  await picker().getByRole('checkbox').check(); assert.equal(await buyButton().count(), 0);
   await picker().getByRole('checkbox').uncheck(); await selectProduct('msb-credit').click();
-  await picker().getByLabel('Account password').fill('fixture-password');
   await picker().getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Choose a new card' }).click();
-  assert.equal(await picker().getByLabel('Account password').count(), 0);
-  record('Region/filter changes and closing/reopening clear stale selection and password.');
+  assert.equal(await buyButton().count(), 0);
+  record('Region/filter changes and closing/reopening clear selection. Purchases require no password field.');
 
   for (const region of ['MLC', 'IQ', 'CC']) {
     await openPicker(region);
@@ -199,11 +196,11 @@ try {
   record('Exact inclusive 5M/1B eligibility boundaries, one-cent-below failures, compact and expanded minimum labels, and distinct 5000/12500 prices; Credit/Debit 100 CRS price boundary.');
 
   await openPicker('MLC', '5000000.00'); await selectProduct('msb-business').click();
-  await picker().getByLabel('Account password').fill('fixture-password');
+  assert.equal(await picker().getByLabel('Account password').count(), 0);
   const before = calls.length;
   await refreshBalance('4999999.99');
   await picker().getByRole('button', { name: 'Purchase requirements not met', exact: true }).waitFor();
-  assert.equal(await picker().getByLabel('Account password').isDisabled(), true);
+  assert.equal(await picker().getByLabel('Account password').count(), 0);
   assert.equal(await picker().getByRole('button', { name: 'Purchase requirements not met', exact: true }).isDisabled(), true);
   assert.equal(calls.length, before);
   await refreshBalance('5000000.00');
@@ -211,11 +208,11 @@ try {
   await picker().getByRole('button', { name: 'Buy for ₡5,000.00 CRS', exact: true }).click();
   await picker().waitFor({ state: 'hidden' });
   const purchase = calls.at(-1); assert.equal(purchase.name, 'phonix_card_purchase');
-  assert.equal(purchase.args.p_product, 'msb-business'); assert.equal(purchase.args.p_expected_price, '5000.00'); assert.equal(purchase.args.p_password, 'fixture-password');
+  assert.equal(purchase.args.p_product, 'msb-business'); assert.equal(purchase.args.p_expected_price, '5000.00'); assert.equal(purchase.args.p_password, null);
   assert.equal(account.balance, '4995000.00'); assert.equal(cards[0].balance_crs, '0.00');
   assert.ok(!('minimum_balance_crs' in purchase.args));
   assert.equal(await page.evaluate(() => Object.keys(sessionStorage).some(key => key.startsWith('phonix_pending_v2_'))), false);
-  record('Selected purchase disables after fresh balance drops; exact threshold re-enables; request sends stable ID, current password and 5000 price, not 5M threshold; receipt clears pending state.');
+  record('Selected purchase disables after fresh balance drops; exact threshold re-enables; request sends stable ID, null password and 5000 price, not 5M threshold; receipt clears pending state.');
   }
 
   // Check every actual MSB image in the original phone wallet, including hidden details and control placement.
