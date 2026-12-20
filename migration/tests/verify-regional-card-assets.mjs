@@ -24,7 +24,8 @@ for (const p of products) {
   assert.ok(sql.includes('(' + row + ')'), p.id + ': policy/SQL mismatch');
   assert.ok(p.cashback_percent >= 0 && p.cashback_percent <= 25 && p.discount_percent >= 0 && p.discount_percent <= 50);
   if (p.region === 'SUS') assert.deepEqual(p.allowed_regions, ['ADB','CC','IQ']);
-  if (['IQ','QI','RCC','HUZ'].includes(p.region)) assert.equal(p.allowed_regions, null);
+  if (p.region === 'IQ') assert.equal(p.allowed_regions, null);
+  if (['QI','RCC','HUZ'].includes(p.region)) assert.deepEqual(p.allowed_regions, [p.region,'CC']);
   if (p.region === 'ADB') assert.deepEqual(p.allowed_regions, ['CC','SUS']);
   console.log('PASS: ' + p.id + ' artwork and exact catalogue policy');
 }

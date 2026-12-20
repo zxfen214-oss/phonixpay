@@ -11,17 +11,17 @@ WITH expected(id,name,region,card_category,network,price_crs,cashback_percent,di
   ('adb-club-debit', 'ADB Club Debit', 'ADB', 'debit', 'visa', 30::numeric, 1.5::numeric, 3::numeric, ARRAY['CC','SUS']::text[], 0::numeric, '1.5% cashback and 3% payment discount.'),
   ('adb-club-credit', 'ADB Club Credit', 'ADB', 'credit', 'visa', 30::numeric, 1.5::numeric, 3::numeric, ARRAY['CC','SUS']::text[], 0::numeric, '1.5% cashback and 3% payment discount.'),
   ('adb-club-platinum', 'ADB Club Platinum', 'ADB', 'platinum', 'visa', 7500::numeric, 16::numeric, 15::numeric, ARRAY['CC','SUS']::text[], 50000000::numeric, '16% cashback and 15% payment discount.'),
-  ('qi-bank-debit', 'Bank of QI Debit', 'QI', 'debit', 'visa', 50::numeric, 2::numeric, 3::numeric, NULL::text[], 0::numeric, '2% cashback and 3% payment discount.'),
-  ('qi-bank-credit', 'Bank of QI Credit', 'QI', 'credit', 'visa', 150::numeric, 3::numeric, 5::numeric, NULL::text[], 0::numeric, '3% cashback and 5% payment discount.'),
-  ('qi-bank-business', 'Bank of QI Business', 'QI', 'business', 'visa', 2500::numeric, 7::numeric, 10::numeric, NULL::text[], 0::numeric, '7% cashback and 10% payment discount.'),
-  ('qi-bank-platinum', 'Bank of QI Platinum', 'QI', 'platinum', 'visa', 6000::numeric, 10::numeric, 15::numeric, NULL::text[], 0::numeric, '10% cashback and 15% payment discount.'),
-  ('rcc-ibw-debit', 'IBW Debit', 'RCC', 'debit', 'visa', 100::numeric, 2.5::numeric, 4::numeric, NULL::text[], 0::numeric, '2.5% cashback and 4% payment discount.'),
-  ('rcc-ibw-business', 'IBW Business', 'RCC', 'business', 'visa', 2500::numeric, 7::numeric, 10::numeric, NULL::text[], 0::numeric, '7% cashback and 10% payment discount.'),
-  ('rcc-ibw-platinum', 'IBW Platinum Credit', 'RCC', 'credit', 'visa', 6500::numeric, 12::numeric, 15::numeric, NULL::text[], 0::numeric, '12% cashback and 15% payment discount.'),
-  ('rcc-ibw-royal', 'IBW Royal', 'RCC', 'platinum', 'visa', 15000::numeric, 20::numeric, 20::numeric, NULL::text[], 0::numeric, '20% cashback and 20% payment discount.'),
-  ('huz-hbl-base', 'HBL Base', 'HUZ', 'debit', 'visa', 50::numeric, 2::numeric, 3::numeric, NULL::text[], 0::numeric, '2% cashback and 3% payment discount.'),
-  ('huz-hbl-premium', 'HBL Premium', 'HUZ', 'credit', 'visa', 1500::numeric, 6::numeric, 8::numeric, NULL::text[], 0::numeric, '6% cashback and 8% payment discount.'),
-  ('huz-hbl-business', 'HBL Business', 'HUZ', 'business', 'visa', 5000::numeric, 10::numeric, 12::numeric, NULL::text[], 0::numeric, '10% cashback and 12% payment discount.')
+  ('qi-bank-debit', 'Bank of QI Debit', 'QI', 'debit', 'visa', 50::numeric, 2::numeric, 3::numeric, ARRAY['QI','CC']::text[], 0::numeric, '2% cashback and 3% payment discount.'),
+  ('qi-bank-credit', 'Bank of QI Credit', 'QI', 'credit', 'visa', 150::numeric, 3::numeric, 5::numeric, ARRAY['QI','CC']::text[], 0::numeric, '3% cashback and 5% payment discount.'),
+  ('qi-bank-business', 'Bank of QI Business', 'QI', 'business', 'visa', 2500::numeric, 7::numeric, 10::numeric, ARRAY['QI','CC']::text[], 0::numeric, '7% cashback and 10% payment discount.'),
+  ('qi-bank-platinum', 'Bank of QI Platinum', 'QI', 'platinum', 'visa', 6000::numeric, 10::numeric, 15::numeric, ARRAY['QI','CC']::text[], 0::numeric, '10% cashback and 15% payment discount.'),
+  ('rcc-ibw-debit', 'IBW Debit', 'RCC', 'debit', 'visa', 100::numeric, 2.5::numeric, 4::numeric, ARRAY['RCC','CC']::text[], 0::numeric, '2.5% cashback and 4% payment discount.'),
+  ('rcc-ibw-business', 'IBW Business', 'RCC', 'business', 'visa', 2500::numeric, 7::numeric, 10::numeric, ARRAY['RCC','CC']::text[], 0::numeric, '7% cashback and 10% payment discount.'),
+  ('rcc-ibw-platinum', 'IBW Platinum Credit', 'RCC', 'credit', 'visa', 6500::numeric, 12::numeric, 15::numeric, ARRAY['RCC','CC']::text[], 0::numeric, '12% cashback and 15% payment discount.'),
+  ('rcc-ibw-royal', 'IBW Royal', 'RCC', 'platinum', 'visa', 15000::numeric, 20::numeric, 20::numeric, ARRAY['RCC','CC']::text[], 0::numeric, '20% cashback and 20% payment discount.'),
+  ('huz-hbl-base', 'HBL Base', 'HUZ', 'debit', 'visa', 50::numeric, 2::numeric, 3::numeric, ARRAY['HUZ','CC']::text[], 0::numeric, '2% cashback and 3% payment discount.'),
+  ('huz-hbl-premium', 'HBL Premium', 'HUZ', 'credit', 'visa', 1500::numeric, 6::numeric, 8::numeric, ARRAY['HUZ','CC']::text[], 0::numeric, '6% cashback and 8% payment discount.'),
+  ('huz-hbl-business', 'HBL Business', 'HUZ', 'business', 'visa', 5000::numeric, 10::numeric, 12::numeric, ARRAY['HUZ','CC']::text[], 0::numeric, '10% cashback and 12% payment discount.')
 ), checks AS (
  SELECT 'Product: '||e.id AS check_name,
   coalesce(ROW(p.name,p.region,p.card_category,p.network,p.price_crs,p.cashback_percent,p.discount_percent,p.allowed_regions,p.minimum_balance_crs,p.benefits,p.is_active)

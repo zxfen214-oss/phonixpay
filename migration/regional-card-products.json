@@ -200,7 +200,10 @@
       "price_crs": 50,
       "cashback_percent": 2,
       "discount_percent": 3,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "QI",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/qi-bank-debit.webp",
       "bytes": 58760,
@@ -215,7 +218,10 @@
       "price_crs": 150,
       "cashback_percent": 3,
       "discount_percent": 5,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "QI",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/qi-bank-credit.webp",
       "bytes": 67606,
@@ -230,7 +236,10 @@
       "price_crs": 2500,
       "cashback_percent": 7,
       "discount_percent": 10,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "QI",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/qi-bank-business.webp",
       "bytes": 60902,
@@ -245,7 +254,10 @@
       "price_crs": 6000,
       "cashback_percent": 10,
       "discount_percent": 15,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "QI",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/qi-bank-platinum.webp",
       "bytes": 58290,
@@ -260,7 +272,10 @@
       "price_crs": 100,
       "cashback_percent": 2.5,
       "discount_percent": 4,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "RCC",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/rcc-ibw-debit.webp",
       "bytes": 72408,
@@ -275,7 +290,10 @@
       "price_crs": 2500,
       "cashback_percent": 7,
       "discount_percent": 10,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "RCC",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/rcc-ibw-business.webp",
       "bytes": 76268,
@@ -290,7 +308,10 @@
       "price_crs": 6500,
       "cashback_percent": 12,
       "discount_percent": 15,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "RCC",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/rcc-ibw-platinum.webp",
       "bytes": 81540,
@@ -305,7 +326,10 @@
       "price_crs": 15000,
       "cashback_percent": 20,
       "discount_percent": 20,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "RCC",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/rcc-ibw-royal.webp",
       "bytes": 101830,
@@ -320,7 +344,10 @@
       "price_crs": 50,
       "cashback_percent": 2,
       "discount_percent": 3,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "HUZ",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/huz-hbl-base.webp",
       "bytes": 27734,
@@ -335,7 +362,10 @@
       "price_crs": 1500,
       "cashback_percent": 6,
       "discount_percent": 8,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "HUZ",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/huz-hbl-premium.webp",
       "bytes": 72062,
@@ -350,12 +380,15 @@
       "price_crs": 5000,
       "cashback_percent": 10,
       "discount_percent": 12,
-      "allowed_regions": null,
+      "allowed_regions": [
+        "HUZ",
+        "CC"
+      ],
       "minimum_balance_crs": 0,
       "artwork": "public/card-art/huz-hbl-business.webp",
       "bytes": 59358,
       "sha256": "72ab3c8605dd9e885802cbe5eaf1c5e491a046a3e7651de00506c6c767d01b2b"
     }
   ],
-  "note": "22 additions across SUS, IQ, ADB, QI, RCC and HUZ. IQ Club artwork is minimalist gradient. Earlier SUS/IQ/ADB commercial terms and existing products are retained. QI/RCC/HUZ are available in all regions with card services enabled; no extra minimum balances. Royal is represented by the existing platinum tier; IBW Platinum Credit issues as credit. All 22 use existing card settlement, not the special MSB Platinum subsidy."
+  "note": "22 additions across SUS, IQ, ADB, QI, RCC and HUZ. IQ Club artwork is minimalist gradient. Earlier SUS/IQ/ADB commercial terms and existing products are retained. QI/RCC/HUZ are available only to their own region and CC, subject to existing regional card services; no extra minimum balances. Royal is represented by the existing platinum tier; IBW Platinum Credit issues as credit. All 22 use existing card settlement, not the special MSB Platinum subsidy."
 }
